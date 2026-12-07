@@ -485,7 +485,7 @@ def build_presentation_figures_html(
 
 def sanitize_run_settings_line(line: str) -> str:
     """Strip absolute paths from run settings for front-facing display."""
-    from pathlib import Path
+    from pathlib import PurePosixPath, PureWindowsPath
 
     out: list[str] = []
     for token in (line or "").split(" | "):
@@ -494,8 +494,11 @@ def sanitize_run_settings_line(line: str) -> str:
             continue
         if "=" in token:
             key, val = token.split("=", 1)
+            # PureWindowsPath understands both separators, so this works on any OS.
             if ":\\" in val or ":/" in val or val.startswith("\\\\"):
-                val = Path(val).name
+                val = PureWindowsPath(val).name
+            elif val.startswith("/") and "/" in val[1:]:
+                val = PurePosixPath(val).name
             out.append(f"{key}={val}")
         else:
             out.append(token)

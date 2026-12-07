@@ -1058,7 +1058,7 @@ def build_spectrum_body_html(
             f"<h3>Evidence (bands)</h3>{band_evidence}",
             f"<h3>Diagnostics</h3>{guard_html}{art_html}",
             f"<h3>Ambiguity</h3>{amb_html}",
-            f"<h3>ML refinement</h3>{ml_flat or '<p class=\"muted\">ML disabled.</p>'}",
+            "<h3>ML refinement</h3>" + (ml_flat or '<p class="muted">ML disabled.</p>'),
             f"<h3>Details</h3>{just_html}",
             cons_full,
             caut_full,
