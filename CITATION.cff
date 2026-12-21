@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use SpectraReason, please cite it using the metadata in this file."
+title: "SpectraReason: Evidence-first, ambiguity-aware FTIR interpretation"
+type: software
+authors:
+  - family-names: Salierno
+    given-names: Gabriel
+    orcid: "https://orcid.org/0000-0002-2903-0575"
+    affiliation: "Toxics Use Reduction Institute (TURI), University of Massachusetts Lowell"
+license: MIT
+repository-code: "https://github.com/glsalierno/SpectraReason"
+url: "https://github.com/glsalierno/SpectraReason"
+abstract: >-
+  SpectraReason is an evidence-first, ambiguity-aware pipeline for FTIR
+  interpretation. Band evidence and rules drive supported versus tentative
+  functional-group assignments, calibrated support-vector advisory models add
+  optional scores, and results are delivered as explainable HTML spectroscopy
+  reports.
+keywords:
+  - FTIR
+  - infrared spectroscopy
+  - cheminformatics
+  - spectroscopy
+  - machine learning
