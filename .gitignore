@@ -114,3 +114,7 @@ HANDOFF_CURSOR_PARALLEL.md
 context.md
 examples/_evidence_pipeline_report/
 CANONICAL_OUTPUTS.md
+
+# Local configs & secrets
+config.local.*
+*.local.*
