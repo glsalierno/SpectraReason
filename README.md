@@ -1,10 +1,16 @@
 # SpectraReason
 
+[![CI](https://github.com/glsalierno/SpectraReason/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/glsalierno/SpectraReason/actions/workflows/ci.yml)
+[![path-hygiene](https://github.com/glsalierno/SpectraReason/actions/workflows/path-hygiene.yml/badge.svg?branch=main)](https://github.com/glsalierno/SpectraReason/actions/workflows/path-hygiene.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+
 **Evidence-first, ambiguity-aware FTIR interpretation** with explainable spectroscopy
 reports and optional machine-learning advisory layers.
 
-SpectraReason is **not** a black-box classifier. Rules and band evidence drive
-supported vs tentative calls; calibrated SVMs add **advisory** scores (`fusion-mode annotate`).
+SpectraReason keeps every assignment traceable to spectral evidence. Rules and band
+evidence drive supported vs tentative calls, and calibrated SVMs add **advisory**
+scores alongside them (`fusion-mode annotate`).
 
 > **Local motifs ≠ functional groups ≠ consensus interpretation**
 
@@ -19,22 +25,22 @@ supported vs tentative calls; calibrated SVMs add **advisory** scores (`fusion-m
 ---
 ## What you get out of the box
 
-This repository includes **ready-to-use ML artifacts** (no NIST rebuild required for
-inference or retrain-on-bundled-data):
+This repository includes **ready-to-use ML artifacts**, so inference and
+retraining on the bundled data work directly from a fresh clone:
 | Bundle | Location | Use |
 |--------|----------|-----|
 | **Production SVMs** | `data/training/bundled/v4_production/*.joblib` | Front/debug reports with `--ml-mode both` |
 | **v4 training matrices** | `data/training/bundled/v4_production/*.npz` | ~15.6k NIST spectra, **434-D** `spectral+evidence_v2` |
 | **PubChem cache** | `data/training/bundled/v4_production/pubchem_train_writable.json` | Structures used for SMARTS weak labels at build time |
 | **Legacy v7 (Mordred)** | `data/training/bundled/v7_mordred/` | **303-D** spectral+RDKit+Mordred NPZ + v7 joblib |
-**Not in git:** NIST SQLite index (~GB). Optional local symlink: `data/external/nist_index.sqlite`.
+**Kept outside git:** the NIST SQLite index (~GB), needed only for a full dataset rebuild. Optional local symlink: `data/external/nist_index.sqlite`.
 
 Details: [`data/training/bundled/README.md`](data/training/bundled/README.md) · [`docs/ML_ARTIFACTS.md`](docs/ML_ARTIFACTS.md)
 
 ---
 ## Quickstart (with ML)
 
-**Before cloning:** Install Git, [Git LFS](https://git-lfs.com/), and Python 3.10+ (3.11 recommended on Windows). Use `git lfs pull` after cloning to fetch the actual bundled files, not just their pointers. The example uses bundled production models; you do not need to download or rebuild the NIST index.
+**Before cloning:** Install Git, [Git LFS](https://git-lfs.com/), and Python 3.10+ (3.11 recommended on Windows). Use `git lfs pull` after cloning to fetch the actual bundled files, not just their pointers. The example uses the bundled production models, so the NIST index is needed only for a full dataset rebuild.
 
 ### Windows (PowerShell)
 
@@ -83,6 +89,23 @@ bash scripts/setup_bundled_artifacts.sh
 ```
 
 **Expected result:** Open `reports/demo_front/REPORT.html` in your browser. Look for the spectrum, its band evidence, and a consensus table that distinguishes supported from tentative assignments. In this example the SVM scores are advisory.
+
+---
+## Benchmark results
+
+Held-out performance of the bundled v4 advisory SVMs (structure-derived SMARTS weak
+labels; OvR linear SVM with sigmoid calibration). Headline macro-F1 values are quoted
+from [`METHODS.md`](METHODS.md); dataset and split sizes come from the metadata stored
+in the bundled artifacts under `data/training/bundled/v4_production/`.
+
+| Model | Label heads | Spectra in dataset | Held-out test spectra | Test macro-F1 |
+|-------|------------:|-------------------:|----------------------:|--------------:|
+| Family v4 (`struct_fg_family_v4_ontology_latest.joblib`) | 8 | 15,635 | 3,127 | ≈ 0.76 |
+| Specific v4 (`struct_fg_specific_v4_ontology_latest.joblib`) | 27 | 15,751 | 3,151 | ≈ 0.54 |
+
+- **Split:** molecule-level (structure) holdout, 20% test, `random_state = 13` (`METHODS.md`; `meta.split` in each bundled joblib).
+- **Scope:** these scores measure the ML advisory layer against weak labels on NIST reference spectra. In production reports (`fusion-mode annotate`), rules and band evidence remain the primary basis for assignments, and the SVM scores are shown as advisory.
+- **Provenance:** macro-F1 and head counts, `METHODS.md` section "Machine learning: dual v4 multi-label SVMs"; dataset sizes, `n_rows` in `ds_v4_family_spectral_evidence_v2_nist.meta.json` and `ds_v4_specific_spectral_evidence_v2_nist.meta.json`; test sizes, `meta.split.n_test` in the bundled joblibs.
 
 ---
 ## Philosophy
@@ -156,7 +179,7 @@ SpectraReason/
 
 ---
 
-## Retrain on bundled data (no NIST)
+## Retrain on bundled data
 
 ```bash
 python -m ml.structural_fg_svm train \
@@ -201,4 +224,4 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md). Lab-only spectra stay in `data/experi
 
 ## Citation
 
-Cite the git commit from report metadata and `docs/PRODUCTION_DEFAULTS.md`. Methods: [`METHODS.md`](METHODS.md).
+Citation metadata is in [`CITATION.cff`](CITATION.cff); GitHub shows it under **Cite this repository**. Also record the git commit from report metadata and `docs/PRODUCTION_DEFAULTS.md`. Methods: [`METHODS.md`](METHODS.md).
