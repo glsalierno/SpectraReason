@@ -3,7 +3,7 @@
 [![CI](https://github.com/glsalierno/SpectraReason/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/glsalierno/SpectraReason/actions/workflows/ci.yml)
 [![path-hygiene](https://github.com/glsalierno/SpectraReason/actions/workflows/path-hygiene.yml/badge.svg?branch=main)](https://github.com/glsalierno/SpectraReason/actions/workflows/path-hygiene.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![Python 3.10–3.12](https://img.shields.io/badge/python-3.10–3.12-blue.svg)](https://www.python.org/)
 
 **Evidence-first, ambiguity-aware FTIR interpretation** with explainable spectroscopy
 reports and optional machine-learning advisory layers.
@@ -40,7 +40,7 @@ Details: [`data/training/bundled/README.md`](data/training/bundled/README.md) ·
 ---
 ## Quickstart (with ML)
 
-**Before cloning:** Install Git, [Git LFS](https://git-lfs.com/), and Python 3.10+ (3.11 recommended on Windows). Use `git lfs pull` after cloning to fetch the actual bundled files, not just their pointers. The example uses the bundled production models, so the NIST index is needed only for a full dataset rebuild.
+**Before cloning:** Install Git, [Git LFS](https://git-lfs.com/), and Python 3.10–3.12 (3.11 recommended; Python 3.13+ is not yet supported due to `mordred` dependency constraints). Use `git lfs pull` after cloning to fetch the actual bundled files, not just their pointers. The example uses the bundled production models, so the NIST index is needed only for a full dataset rebuild.
 
 ### Windows (PowerShell)
 
@@ -207,8 +207,8 @@ Full NIST rebuild: [`docs/COMMANDS.md`](docs/COMMANDS.md) · [`docs/EXTERNAL_DAT
 
 | Item | Notes |
 |------|--------|
-| **Python** | 3.10+ (3.11 recommended on Windows) |
-| **RDKit** | Required for SMARTS label rebuilds; optional for report-only |
+| **Python** | 3.10–3.12 (3.11 recommended; `mordred` does not yet support 3.13+) |
+| **RDKit** | Optional for report-only; required for SMARTS label rebuilds and v7 legacy models |
 | **Plotly** | Interactive reports |
 | **Git LFS** | Large `.npz` / PubChem JSON use LFS — run `git lfs install` after clone |
 
