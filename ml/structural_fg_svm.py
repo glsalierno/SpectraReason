@@ -367,9 +367,14 @@ def build_feature_row_layout(
 ) -> tuple[np.ndarray, bool]:
     """Assemble X row per ``feature_set`` (v3); ``legacy`` matches historical rdkit+mordret layout."""
     sp = featurize(np.asarray(wn, float), np.asarray(y, float)).ravel()
-    mol = mol_from_metadata(md)
     fs = _normalize_feature_set(feature_set)
     parts: list[np.ndarray] = [sp]
+
+    needs_mol = fs == "legacy" or "smarts" in fs or "mordred" in fs
+    mol: Any = None
+    if needs_mol:
+        mol = mol_from_metadata(md)
+
     if fs == "legacy":
         rk, _ = featurize_rdkit(mol)
         mo = featurize_mordred(mol, calc, n_cols=mordred_dim)
@@ -443,9 +448,14 @@ def build_feature_row_layout(
                 except Exception:
                     pass
             parts.append(np.asarray(dv_vec, dtype=float))
-    flag = 1.0 if mol is not None else 0.0
+
+    if needs_mol:
+        has_structure = mol is not None
+    else:
+        has_structure = has_parseable_structure_metadata(md)
+    flag = 1.0 if has_structure else 0.0
     parts.append(np.asarray([flag], dtype=float))
-    return np.concatenate(parts), mol is not None
+    return np.concatenate(parts), has_structure
 
 
 def trim_x_after_label_filter(
@@ -580,6 +590,20 @@ def mol_from_metadata(md: dict[str, Any]) -> Any:
             if m is not None:
                 return m
     return None
+
+
+def has_parseable_structure_metadata(md: dict[str, Any] | None) -> bool:
+    """
+    Check if metadata contains a SMILES or InChI string without importing RDKit.
+
+    Use this for the ``has_structure_flag`` column in feature sets that don't
+    need actual RDKit mol construction (e.g. ``spectral+evidence_v2``).
+    """
+    if not md:
+        return False
+    smi_keys = ("SMILES", "smiles", "CAN_SMILES", "csi_smiles", "IsomericSMILES", "isomeric_smiles")
+    inchi_keys = ("INCHI", "inchi", "InChI")
+    return any(md.get(k) and str(md.get(k)).strip() for k in (*smi_keys, *inchi_keys))
 
 
 def canonicalize_structure_metadata(md: dict[str, Any]) -> dict[str, Any]:
@@ -2252,7 +2276,8 @@ def predict_proba_row(
         if not smarts_labels:
             smarts_labels = [str(x) for x in (meta.get("label_names") or artifact.get("labels") or [])]
 
-    md_use = canonicalize_structure_metadata(dict(md))
+    needs_rdkit = fs == "legacy" or "smarts" in fs or "mordred" in fs
+    md_use = canonicalize_structure_metadata(dict(md)) if needs_rdkit else dict(md)
     wn_arr = np.asarray(wn, dtype=float)
     y_arr = np.asarray(y, dtype=float)
     if bool(meta.get("nist_ftir_cm1_prep_applied", False)):
