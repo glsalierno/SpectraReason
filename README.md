@@ -89,6 +89,17 @@ bash scripts/setup_bundled_artifacts.sh
   --out reports/demo_front/REPORT.html
 ```
 
+### Optional: install the `spectrareason` command
+
+```bash
+python -m pip install -e .        # Windows: .\.venv\Scripts\python.exe -m pip install -e .
+spectrareason --help
+spectrareason report batch --help   # same options as reports/structural_fg_svm_kronecker_report.py batch
+spectrareason svm --help            # same subcommands as python -m ml.structural_fg_svm
+```
+
+The editable install puts the `lib`, `ml`, and `reports` packages on the import path, so `PYTHONPATH` is not needed for `spectrareason` or for `import ml` / `import reports`.
+
 **Expected result:** Open `reports/demo_front/REPORT.html` in your browser. Look for the spectrum, its band evidence, and a consensus table that distinguishes supported from tentative assignments. In this example the SVM scores are advisory.
 
 ---

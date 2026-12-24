@@ -22,6 +22,16 @@ jobs:
           python-version: "3.11"
       - name: Install production and development dependencies
         run: python -m pip install -r requirements-dev.txt rdkit
+      - name: Install the package and the spectrareason console script
+        run: |
+          python -m pip install --no-deps -e .
+          cd "$RUNNER_TEMP"
+          env -u PYTHONPATH spectrareason --help
+          env -u PYTHONPATH spectrareason --version
+          env -u PYTHONPATH spectrareason report batch --help > /dev/null
+          cd "$GITHUB_WORKSPACE"
+      - name: Install the bundled model artifacts into ml/runs
+        run: bash scripts/setup_bundled_artifacts.sh
       - name: Run the ML test suite
         # -ra exposes optional local-data skips instead of counting them as passes.
         run: python -m pytest -ra ml/tests
