@@ -42,7 +42,7 @@ def test_filter_insufficient_positives():
 
 def test_load_legacy_joblib():
     joblib = pytest.importorskip("joblib")
-    p = _ROOT / "models" / "struct_fg_v7_pubchem_mordred.joblib"
+    p = _ROOT / "data" / "training" / "bundled" / "v7_mordred" / "struct_fg_v7_pubchem_mordred.joblib"
     if not p.is_file():
         pytest.skip("bundled v7 model missing")
     art = joblib.load(p)
@@ -56,7 +56,7 @@ def test_explain_one_spectrum():
     from lib.spectrum import load_processed_spectrum
 
     p = _ROOT / "examples" / "spectra" / "Catechol-120-80-9-IR.jdx"
-    model = _ROOT / "models" / "struct_fg_v7_pubchem_mordred.joblib"
+    model = _ROOT / "data" / "training" / "bundled" / "v7_mordred" / "struct_fg_v7_pubchem_mordred.joblib"
     if not p.is_file() or not model.is_file():
         pytest.skip("example spectrum or model missing")
     ps = load_processed_spectrum(p)
@@ -72,7 +72,7 @@ def test_robustness_one_spectrum():
     from lib.spectrum import load_processed_spectrum
 
     p = _ROOT / "examples" / "spectra" / "Catechol-120-80-9-IR.jdx"
-    model = _ROOT / "models" / "struct_fg_v7_pubchem_mordred.joblib"
+    model = _ROOT / "data" / "training" / "bundled" / "v7_mordred" / "struct_fg_v7_pubchem_mordred.joblib"
     if not p.is_file() or not model.is_file():
         pytest.skip("example spectrum or model missing")
     ps = load_processed_spectrum(p)

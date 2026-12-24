@@ -10,7 +10,7 @@ import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
 DEMO_SPECTRUM = _ROOT / "examples" / "spectra" / "Catechol-120-80-9-IR.jdx"
-V7 = _ROOT / "models" / "struct_fg_v7_pubchem_mordred.joblib"
+V7 = _ROOT / "data" / "training" / "bundled" / "v7_mordred" / "struct_fg_v7_pubchem_mordred.joblib"
 
 
 @pytest.fixture
