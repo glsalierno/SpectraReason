@@ -87,10 +87,11 @@ licensed, existing versions remain available and can be forked.
   not override rule- and evidence-based assignments. Trained models reflect their training
   data (NIST reference spectra with structure-derived weak labels) and may not generalize
   to other instruments, sampling modes, or sample types.
-- **Known issue at `v1.0.0` (`edf8990`):** the bundled v4 advisory models do not return
+- **Resolved issue from `v1.0.0` (`edf8990`):** the bundled v4 advisory models do not return
   scores because the current evidence-v2 feature layout (577 features) does not match the
   layout the models were trained on (434 features). Reports still generate, but the
-  calibrated ML probability column is empty. See [`API.md`](API.md#known-issue-ml-advisory-inference-at-edf8990).
+  calibrated ML probability column is empty. The bundled v4 models have since been
+  retrained on the 577-feature layout, which resolves this. See [`API.md`](API.md#resolved-issue-ml-advisory-inference-at-edf8990).
 - SpectraReason does **not** replace expert spectroscopic confirmation or complementary
   analytical evidence (for example NMR, mass spectrometry, or reference-standard
   comparison).

@@ -24,10 +24,10 @@ Items listed here are **kept in the tree** for reproducibility but should not be
 
 | Deprecated | Replacement |
 |------------|-------------|
-| `spectral+evidence` / `evidence_v1` (~64-D evidence block) | `spectral+evidence_v2` (434-D) |
+| `spectral+evidence` / `evidence_v1` (~64-D evidence block) | `spectral+evidence_v2` (577-D) |
 | v7 303-D spectral+RDKit+Mordred | v4 family + specific (`spectral+evidence_v2`) |
-| `spectral+evidence_v2+peakcodebook` (734-D) experiment | Production 434-D until benchmark promotes |
-| `spectral+evidence_v2+deconv` (514-D) experiment | Production 434-D; use deconv joblib only for comparison reports |
+| `spectral+evidence_v2+peakcodebook` (734-D) experiment | Production 577-D until benchmark promotes |
+| `spectral+evidence_v2+deconv` (514-D) experiment | Production 577-D; use deconv joblib only for comparison reports |
 
 ---
 

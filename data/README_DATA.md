@@ -15,7 +15,7 @@ See [`training/bundled/README.md`](training/bundled/README.md) and [`docs/ML_ART
 
 | Bundle | Feature dim | Notes |
 |--------|-------------|-------|
-| `bundled/v4_production/` | 434-D `spectral+evidence_v2` | Production family + specific SVMs |
+| `bundled/v4_production/` | 577-D `spectral+evidence_v2` | Production family + specific SVMs |
 | `bundled/v7_mordred/` | 303-D spectral+RDKit+Mordred | Legacy v7 reports |
 
 Run once after clone:
