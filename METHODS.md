@@ -93,14 +93,14 @@ Fusion modes: `annotate` (rules primary), `weighted`, `gate`, `ml_only` — prod
 
 ---
 
-## Feature representation for v4 SVM (`spectral+evidence_v2`, 434 dimensions)
+## Feature representation for v4 SVM (`spectral+evidence_v2`, 577 dimensions)
 
 Training feature set **`spectral+evidence_v2`** (`evidence_feature_version = evidence_v2`):
 
 | Block | Dimensions | Content |
 |-------|------------|---------|
 | Spectral | 14 | Same five-window means/stds as legacy `featurize` |
-| Evidence v2 | 419 | Band supports; regional means/integrals/std; per-band peak counts and nearest-peak stats; peak width/sharpness/isolation/SNR proxies; broadness; extra ratios; `art_*` artifact flags; local motif supports |
+| Evidence v2 | 562 | Band supports; regional means/integrals/std; per-band peak counts and nearest-peak stats; peak width/sharpness/isolation/SNR proxies; broadness; extra ratios; `art_*` artifact flags; local motif supports |
 | Structure flag | 1 | `has_structure_flag` (1 if RDKit-parseable SMILES/InChI at build time) |
 
 Legacy **`spectral+evidence`** (~64-D evidence block, `evidence_v1`) remains supported for older joblib bundles.
@@ -125,8 +125,13 @@ Features are extracted **per spectrum at dataset build time** from the same prep
 
 **Published artifacts (latest symlinks):**
 
-- `ml/runs/struct_fg_family_v4_ontology_latest.joblib` — 8 heads; test macro-F1 ≈ 0.76 (family build, 2026-05-16)  
-- `ml/runs/struct_fg_specific_v4_ontology_latest.joblib` — 27 heads; test macro-F1 ≈ 0.54 (specific build, 2026-05-16)
+- `ml/runs/struct_fg_family_v4_ontology_latest.joblib` — 8 heads; held-out test macro-F1 0.7253 (577-D retrain on commit `2ef15d6`)  
+- `ml/runs/struct_fg_specific_v4_ontology_latest.joblib` — 27 heads; held-out test macro-F1 0.5791 (577-D retrain on commit `2ef15d6`; the training log reports 0.5871 with the pre-duplication scaler used before hard-negative row duplication)
+
+These macro-F1 values are computed from the saved model bundles with the saved `StandardScaler`
+(the transform used at inference), with per-label thresholds tuned on the held-out split; see
+`data/training/bundled/v4_production/benchmarks/v4_577_benchmark_summary.json`. The previous 434-D
+bundles (builds of 2026-05-16) were quoted at ≈ 0.76 (family) and ≈ 0.54 (specific).
 
 ---
 

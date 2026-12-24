@@ -31,7 +31,7 @@ Optional dev: `pip install -r requirements-dev.txt`.
 | Guardrails | **v3** (`ml/ftir_guardrails.py`) |
 | Rules preset | **conservative** (`configs/rule_presets/conservative.json`) |
 | Report contract | **product_v1** |
-| Feature set (ML) | `spectral+evidence_v2` (434-D) |
+| Feature set (ML) | `spectral+evidence_v2` (577-D) |
 
 See [`PRODUCTION_DEFAULTS.md`](PRODUCTION_DEFAULTS.md).
 

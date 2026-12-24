@@ -15,7 +15,7 @@ collaborators can use ML immediately after clone.
 
 ## v4 feature layout (production)
 
-- **434-D** `spectral+evidence_v2` per spectrum
+- **577-D** `spectral+evidence_v2` per spectrum (14 spectral + 562 evidence-v2 + 1 structure flag)
 - **Labels:** SMARTS weak supervision from PubChem structures (not Mordred columns in X)
 - **~15.6k** training rows with `require_structure`
 

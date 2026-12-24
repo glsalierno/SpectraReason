@@ -14,8 +14,9 @@ The examples assume the bundled models have been installed with
 `bash scripts/setup_bundled_artifacts.sh` (Windows: `.\scripts\setup_bundled_artifacts.ps1`),
 which copies them from `data/training/bundled/` into `ml/runs/`.
 
-> **Known issue at `edf8990`: the ML advisory layer does not produce scores.**
-> See [Known issue: ML advisory inference](#known-issue-ml-advisory-inference-at-edf8990).
+> **Resolved: the ML advisory layer at `edf8990` did not produce scores.** The bundled v4
+> models have since been retrained on the 577-feature layout.
+> See [Resolved issue: ML advisory inference](#resolved-issue-ml-advisory-inference-at-edf8990).
 > The evidence, rule, guardrail, and report layers work.
 
 ---
@@ -316,11 +317,11 @@ A model bundle (loaded `.joblib`) contains `model`, `scaler`, `labels`,
 `feature_names`, `model_kind`, `calibration`, `ml_score_kind`, and `meta`
 (including `feature_set`, `feature_dim`, `evidence_feature_names`, `ontology`,
 `per_label_thresholds`, and `split`). The bundled v4 models use
-`feature_set = "spectral+evidence_v2"` with `feature_dim = 434` (14 spectral window
-statistics + 419 evidence-v2 columns + 1 structure flag). The family model has 8 heads and
+`feature_set = "spectral+evidence_v2"` with `feature_dim = 577` (14 spectral window
+statistics + 562 evidence-v2 columns + 1 structure flag). The family model has 8 heads and
 the specific model has 27.
 
-### Known issue: ML advisory inference at `edf8990`
+### Resolved issue: ML advisory inference at `edf8990`
 
 At this commit the current `spectral+evidence_v2` layout produces **577** features
 (14 + 562 evidence-v2 columns + 1), but the bundled v4 models were trained on **434**
@@ -337,9 +338,10 @@ the current code generates. As a result:
 - The test suite passes (`213 passed` with Git LFS files and the bundled models installed)
   because no test checks that the bundled models return probabilities.
 
-Until this is fixed (for example by aligning inference features to each model's stored
-`evidence_feature_names`, or by retraining), treat outputs at `edf8990` as
-rules-and-evidence interpretations without ML advisory scores.
+This applied to outputs at `edf8990`. The bundled v4 models have since been retrained on
+the 577-feature layout, so `predict_proba_row` and `run_evidence_first_pipeline(..., ml_mode="both")`
+now return calibrated ML probabilities; `ml/tests/test_bundled_v4_models.py` checks that the
+bundled models match the live feature dimension and return probabilities without `ml_error`.
 
 ---
 
