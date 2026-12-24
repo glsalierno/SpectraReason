@@ -30,7 +30,7 @@ Each indexed spectrum contributed one training row with **303 features**:
 
 **Weak labels (v7):** Twelve binary functional groups from **metadata keyword rules** (`FG_RULES` in `ml/ftir_fg_svm.py`): alcohol, amine, carbonyl, carboxylic acid, ester, ether, aromatic, halide, nitrile, nitro, alkene, alkyne.
 
-**Estimator:** z-scored features; **OvR linear SVM** + **Platt sigmoid** calibration (`CalibratedClassifierCV`, internal CV). Artifact: `models/struct_fg_v7_pubchem_mordred.joblib` (18,157 rows in the historical full-matrix train).
+**Estimator:** z-scored features; **OvR linear SVM** + **Platt sigmoid** calibration (`CalibratedClassifierCV`, internal CV). Artifact: `data/training/bundled/v7_mordred/struct_fg_v7_pubchem_mordred.joblib` (18,157 rows in the historical full-matrix train).
 
 ---
 
@@ -272,7 +272,7 @@ Batch outputs are self-contained HTML with sidebar navigation. Design audit: `re
 
 ## Software availability
 
-The v4 ontology pipeline, training scripts, trained family/specific models, and report generators are maintained in **SpectraReason** (this tree). Legacy v7 artifacts remain under `models/` and `data/training/`. See `docs/COMMANDS.md`, `docs/REPRODUCIBILITY.md`, and bundled reference snapshots under `reports/reference_snapshots/`. Lab-only powder spectra belong in `data/experimental/` (gitignored), not in the public repo.
+The v4 ontology pipeline, training scripts, trained family/specific models, and report generators are maintained in **SpectraReason** (this tree). Legacy v7 artifacts are bundled under `data/training/bundled/v7_mordred/`. See `docs/COMMANDS.md`, `docs/REPRODUCIBILITY.md`, and bundled reference snapshots under `reports/reference_snapshots/`. Lab-only powder spectra belong in `data/experimental/` (gitignored), not in the public repo.
 
 ---
 

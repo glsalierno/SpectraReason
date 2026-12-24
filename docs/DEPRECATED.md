@@ -36,7 +36,7 @@ Items listed here are **kept in the tree** for reproducibility but should not be
 | Deprecated | Replacement |
 |------------|-------------|
 | `ml/runs/struct_fg_basic_v4_ontology_latest.joblib` | `struct_fg_family_v4_ontology_latest.joblib` + `struct_fg_specific_v4_ontology_latest.joblib` |
-| `models/struct_fg_v7_pubchem_mordred.joblib` | v4 family + specific (ontology-aware) |
+| `data/training/bundled/v7_mordred/struct_fg_v7_pubchem_mordred.joblib` | v4 family + specific (ontology-aware) |
 | Timestamped `struct_fg_*_20260516_*.joblib` in `ml/runs/` | `*_latest.joblib` symlinks/copies |
 | Experiment deconv model (not promoted) | `struct_fg_specific_v4_ontology_latest.joblib` for production |
 

@@ -1,4 +1,8 @@
-# Production defaults (SpectraReason v5)
+# Production defaults (SpectraReason)
+
+These defaults apply to the current release, `v1.0.0`. The `v5` label used in
+earlier copies of this document referred to the historical `v5` development
+branch, which was retired before `v1.0.0`.
 
 Frozen **product** settings for reproducible front-facing reports. Override only
 deliberately for experiments.
