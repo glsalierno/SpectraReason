@@ -135,7 +135,7 @@ def _entries() -> list[SmartEntry]:
     subtle: list[SmartEntry] = [
         SmartEntry(
             label="alcohol",
-            smarts="[OX2H1;!$(O[c])]",
+            smarts="[OX2H1;!$(O[c]);!$(OC=O)]",
             model_kind="subtle",
             description="Aliphatic / non-aromatic-attached hydroxyl.",
             limitations="May miss some strained/heteroatom adjacency edge cases; overlaps phenol spectrally.",
@@ -207,7 +207,7 @@ def _entries() -> list[SmartEntry]:
         ),
         SmartEntry(
             label="aniline_like_amine",
-            smarts="[NX3;H2,H1;$(a)]",
+            smarts="[NX3;H2,H1;$(N[a])]",
             model_kind="subtle",
             description="Amino substituent on aromatic ring (aniline-like).",
             limitations="Overlaps other aromatic amines; does not encode electronics of the ring.",
