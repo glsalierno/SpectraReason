@@ -93,6 +93,9 @@ preprocess_spectrum(
   return `"auto"`; JCAMP-DX files may return `"absorbance"` or `"transmittance_percent"`
   from their metadata. Unsupported suffixes raise an error; missing files raise
   `FileNotFoundError`.
+- CSV ingestion (`read_csv_spectrum`) collapses rows that repeat the exact same
+  wavenumber by averaging their intensities, so duplicate x-values cannot create a zero
+  step in downstream derivatives. CSVs without repeated wavenumbers are returned unchanged.
 - `preprocess_spectrum` returns `(wn, y, info)`. `info` records the intensity mode,
   baseline, normalization range, and backend used.
 
@@ -453,7 +456,7 @@ Batch run with CSV export and anonymized paths (verified: writes `REPORT.html`,
 
 ```bash
 python reports/structural_fg_svm_kronecker_report.py batch \
-  --inputs examples/spectra/Catechol-120-80-9-IR.jdx examples/spectra/Nylon_T.CSV \
+  --inputs examples/spectra/Catechol-120-80-9-IR.jdx "examples/spectra/Benzoic acid - 65-85-0-IR.jdx" \
   --ontology v4 --guardrails v3 --ml-mode both \
   --family-model ml/runs/struct_fg_family_v4_ontology_latest.joblib \
   --specific-model ml/runs/struct_fg_specific_v4_ontology_latest.joblib \
@@ -573,7 +576,7 @@ The two ambiguity labels show how SpectraReason reports uncertainty: the hydroxy
 supported, but alcohol vs phenol is not decided, and the fingerprint C–O / Si–O region is
 flagged as overlapping.
 
-### Example 2: preprocessing, peaks, and band evidence for a CSV spectrum
+### Example 2: preprocessing, peaks, and band evidence for a JCAMP-DX spectrum
 
 ```python
 from pathlib import Path
@@ -582,8 +585,8 @@ from lib.ftir_foundation import preprocess_spectrum, read_spectrum
 from ml.ftir_evidence import extract_spectral_evidence
 from ml.ftir_peak_picking import pick_spectral_peaks
 
-path = Path("examples/spectra/Nylon_T.CSV")
-wn_raw, intensity, hint = read_spectrum(path)          # hint: "auto" for CSV
+path = Path("examples/spectra/Benzoic acid - 65-85-0-IR.jdx")
+wn_raw, intensity, hint = read_spectrum(path)          # hint from ##YUNITS for JDX; "auto" for CSV
 wn, y, info = preprocess_spectrum(wn_raw, intensity, intensity_mode=hint)
 
 peaks = pick_spectral_peaks(wn, y, sensitivity="sensitive")
@@ -600,10 +603,10 @@ print("matched library bands:", len(matched), "of", len(evidence["band_matches"]
 Observed output:
 
 ```text
-Nylon_T.CSV points: 7468 | intensity mode: transmittance_percent
-picked peaks: 80
-evidence peaks: 80 | diagnostic: 80
-matched library bands: 32 of 40
+Benzoic acid - 65-85-0-IR.jdx points: 3364 | intensity mode: transmittance_percent
+picked peaks: 21
+evidence peaks: 21 | diagnostic: 17
+matched library bands: 22 of 40
 ```
 
 ### Example 3: generate an HTML report

@@ -8,7 +8,6 @@ browser without a server.
 | ID | Relative path | Role |
 |----|---------------|------|
 | catechol | `examples/spectra/Catechol-120-80-9-IR.jdx` | canonical |
-| nylon_amide | `examples/spectra/Nylon_T.CSV` | canonical |
 | benzoic_acid | `examples/spectra/Benzoic acid - 65-85-0-IR.jdx` | canonical |
 | pyrrole_carboxylic | `examples/spectra/1H-Pyrrole-2-carboxylic acid-634-97-9-IR.jdx` | canonical |
 | indol_5_ol | `examples/spectra/1H-Indol-5-ol-1953-54-4-IR.jdx` | canonical |
@@ -31,7 +30,6 @@ python scripts/release_stabilize.py --snapshots-only
 ## Expected qualitative behavior
 
 - **Catechol / indole / pyrrole:** aromatic + O–H/N–H; heteroaromatic cautions; no supported nitro from mid-region alone
-- **Nylon:** amide I/II pattern; amide supported when paired bands present
 - **Pyrrole / heteroaromatic set:** N–H and fingerprint overlap cards in front mode
 - **Benzoic acid:** carboxylic C=O/O–H; not confused with nitro
 
