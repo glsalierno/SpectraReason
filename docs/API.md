@@ -2,9 +2,9 @@
 
 This reference describes the public Python functions and command-line entry points of
 SpectraReason at commit `edf8990` (release `v1.0.0`). Every signature below was copied
-from the source at that commit. SpectraReason is not yet packaged: there is no
-`pyproject.toml`, so run everything from the repository root with the root on
-`PYTHONPATH`.
+from the source at that commit. The module and script commands below are run from the
+repository root with the root on `PYTHONPATH`; after `pip install -e .` the
+`spectrareason` command (section 9.4) works without `PYTHONPATH`.
 
 ```bash
 export PYTHONPATH="$(pwd)"    # Windows PowerShell: $env:PYTHONPATH = (Get-Location).Path
@@ -486,12 +486,19 @@ the bundled v4 models (see the known issue above).
 python -m ml.calibrate_rules {batch,list-presets}
 ```
 
-### 9.4 Planned `spectrareason` command
+### 9.4 `spectrareason` command
 
-A `pyproject.toml` with a `spectrareason` console entry point is planned but is not
-present at `edf8990`. Once released, it is expected to expose the report `batch`
-command and the `ml.structural_fg_svm` subcommands above; this section will be updated
-with the final command names when that change lands.
+After `pip install -e .` (see `pyproject.toml`), the `spectrareason` console command is
+available without setting `PYTHONPATH`:
+
+| Command | Equivalent to |
+|---------|---------------|
+| `spectrareason report batch ...` | `python reports/structural_fg_svm_kronecker_report.py batch ...` (section 9.1) |
+| `spectrareason svm <subcommand> ...` | `python -m ml.structural_fg_svm <subcommand> ...` (section 9.2) |
+| `spectrareason rules <subcommand> ...` | `python -m ml.calibrate_rules <subcommand> ...` (section 9.3) |
+| `spectrareason --help`, `spectrareason --version` | Show the command list and the installed version. |
+
+Each command forwards its remaining arguments unchanged, so the options listed above apply.
 
 ---
 

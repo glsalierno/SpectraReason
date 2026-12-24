@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 
 from lib.peaks import find_peaks_simple
+from ml._numpy_compat import trapezoid
 
 # Finer windows than training 14-D block (cm⁻¹).
 INTERPRETABLE_REGIONS: list[tuple[str, int, int]] = [
@@ -57,7 +58,7 @@ def _segment_stats(wn: np.ndarray, y: np.ndarray, lo: float, hi: float) -> dict[
         "mean": float(np.mean(seg)),
         "std": float(np.std(seg)),
         "max": float(np.max(seg)),
-        "integral": float(np.trapz(seg, wseg)),
+        "integral": float(trapezoid(seg, wseg)),
         "n_points": float(seg.size),
     }
 
