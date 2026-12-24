@@ -23,7 +23,7 @@ deliberately for experiments.
 | **front_max_peak_labels** | `10` | Cap interactive peak labels in front mode |
 | **peak_label thresholds (front)** | height 0.15, prominence 0.05 | See `resolve_peak_label_thresholds` |
 | **peak_label thresholds (debug)** | height 0.05, prominence 0.025 | Full diagnostic labeling |
-| **feature_set (training)** | `spectral+evidence_v2` | 434-D family/specific models |
+| **feature_set (training)** | `spectral+evidence_v2` | 577-D family/specific models |
 | **ml_mode** | `both` | Family + specific joblibs |
 | **shade** | band shading on, `label_band_shading` optional | Upper-mid tiered shading when enabled |
 

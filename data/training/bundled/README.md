@@ -15,10 +15,11 @@ Path: `data/training/bundled/v4_production/`
 | `struct_fg_specific_v4_ontology_latest.joblib` | Specific OvR SVM (~27 heads), calibrated |
 | `ds_v4_family_spectral_evidence_v2_nist.npz` | Training matrix **X**, **Y** (family) |
 | `ds_v4_specific_spectral_evidence_v2_nist.npz` | Training matrix **X**, **Y** (specific) |
-| `*.meta.json` | Build provenance (15.6k rows, 434-D `spectral+evidence_v2`) |
+| `*.meta.json` | Build provenance (15.6k rows, 577-D `spectral+evidence_v2`) |
 | `pubchem_train_writable.json` | PubChem SMILES/InChI cache used at build time |
+| `benchmarks/` | Held-out benchmark summary (JSON) and per-label metrics (CSV) for the bundled 577-D models |
 
-**Feature vector (434-D):** 14 spectral window stats + 419 evidence-v2 columns + `has_structure` flag.  
+**Feature vector (577-D):** 14 spectral window stats + 562 evidence-v2 columns + `has_structure` flag.  
 **Not in X:** Mordred/RDKit descriptors (SMARTS weak labels only, via PubChem structures).
 
 **Rows:** ~15,635 structure-resolved NIST spectra (see `n_rows` in meta).

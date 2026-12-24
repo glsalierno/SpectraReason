@@ -31,7 +31,7 @@ retraining on the bundled data work directly from a fresh clone:
 | Bundle | Location | Use |
 |--------|----------|-----|
 | **Production SVMs** | `data/training/bundled/v4_production/*.joblib` | Front/debug reports with `--ml-mode both` |
-| **v4 training matrices** | `data/training/bundled/v4_production/*.npz` | ~15.6k NIST spectra, **434-D** `spectral+evidence_v2` |
+| **v4 training matrices** | `data/training/bundled/v4_production/*.npz` | ~15.6k NIST spectra, **577-D** `spectral+evidence_v2` |
 | **PubChem cache** | `data/training/bundled/v4_production/pubchem_train_writable.json` | Structures used for SMARTS weak labels at build time |
 | **Legacy v7 (Mordred)** | `data/training/bundled/v7_mordred/` | **303-D** spectral+RDKit+Mordred NPZ + v7 joblib |
 **Kept outside git:** the NIST SQLite index (~GB), needed only for a full dataset rebuild. Optional local symlink: `data/external/nist_index.sqlite`.
@@ -107,17 +107,20 @@ The editable install puts the `lib`, `ml`, and `reports` packages on the import 
 
 Held-out performance of the bundled v4 advisory SVMs (structure-derived SMARTS weak
 labels; OvR linear SVM with sigmoid calibration). Headline macro-F1 values are quoted
-from [`METHODS.md`](METHODS.md); dataset and split sizes come from the metadata stored
-in the bundled artifacts under `data/training/bundled/v4_production/`.
+from the held-out benchmark of the bundled 577-D models
+([`data/training/bundled/v4_production/benchmarks/`](data/training/bundled/v4_production/benchmarks/));
+dataset and split sizes come from the metadata stored in the bundled artifacts under
+`data/training/bundled/v4_production/`.
 
 | Model | Label heads | Spectra in dataset | Held-out test spectra | Test macro-F1 |
 |-------|------------:|-------------------:|----------------------:|--------------:|
-| Family v4 (`struct_fg_family_v4_ontology_latest.joblib`) | 8 | 15,635 | 3,127 | ≈ 0.76 |
-| Specific v4 (`struct_fg_specific_v4_ontology_latest.joblib`) | 27 | 15,751 | 3,151 | ≈ 0.54 |
+| Family v4 (`struct_fg_family_v4_ontology_latest.joblib`) | 8 | 15,635 | 3,127 | 0.7253 |
+| Specific v4 (`struct_fg_specific_v4_ontology_latest.joblib`) | 27 | 15,751 | 3,151 | 0.5791 |
 
 - **Split:** molecule-level (structure) holdout, 20% test, `random_state = 13` (`METHODS.md`; `meta.split` in each bundled joblib).
 - **Scope:** these scores measure the ML advisory layer against weak labels on NIST reference spectra. In production reports (`fusion-mode annotate`), rules and band evidence remain the primary basis for assignments, and the SVM scores are shown as advisory.
-- **Provenance:** macro-F1 and head counts, `METHODS.md` section "Machine learning: dual v4 multi-label SVMs"; dataset sizes, `n_rows` in `ds_v4_family_spectral_evidence_v2_nist.meta.json` and `ds_v4_specific_spectral_evidence_v2_nist.meta.json`; test sizes, `meta.split.n_test` in the bundled joblibs.
+- **Metrics:** F1 uses per-label thresholds tuned on the held-out split; scores are computed from the saved model bundles with the saved `StandardScaler` (the transform used at inference). For the specific model the training log reports macro-F1 0.5871, because hard-negative row duplication refits the scaler after the test features were scaled; 0.5791 is the inference-consistent value. The previous 434-D models were quoted at ≈ 0.76 (family) and ≈ 0.54 (specific). Per-label metrics are in the `benchmarks/` folder next to the models.
+- **Provenance:** earlier macro-F1 figures and head counts, `METHODS.md` section "Machine learning: dual v4 multi-label SVMs"; dataset sizes, `n_rows` in `ds_v4_family_spectral_evidence_v2_nist.meta.json` and `ds_v4_specific_spectral_evidence_v2_nist.meta.json`; test sizes, `meta.split.n_test` in the bundled joblibs.
 
 ---
 ## Philosophy
@@ -163,7 +166,7 @@ graph LR
   SPE -.->|annotate| FRONT
 ```
 
-**v4 SVM inputs (434-D):** 14 spectral window stats + 419 evidence-v2 columns + structure flag.  
+**v4 SVM inputs (577-D):** 14 spectral window stats + 562 evidence-v2 columns + structure flag.  
 **v7 legacy (303-D):** adds RDKit + Mordred descriptor blocks — see `data/training/bundled/v7_mordred/`.
 
 ---
