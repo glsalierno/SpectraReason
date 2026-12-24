@@ -201,6 +201,9 @@ Full NIST rebuild: [`docs/COMMANDS.md`](docs/COMMANDS.md) · [`docs/EXTERNAL_DAT
 | [`docs/REPRODUCIBILITY.md`](docs/REPRODUCIBILITY.md) | Hashes, frozen defaults |
 | [`METHODS.md`](METHODS.md) | Methods text / feature dimensions |
 | [`data/README_DATA.md`](data/README_DATA.md) | Data policy |
+| [`docs/API.md`](docs/API.md) | Python API and command-line reference |
+| [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md) | Maintenance, support, and versioning |
+| [`examples/README.md`](examples/README.md) | Example spectra and their NIST Chemistry WebBook provenance |
 
 ---
 
@@ -214,6 +217,18 @@ Full NIST rebuild: [`docs/COMMANDS.md`](docs/COMMANDS.md) · [`docs/EXTERNAL_DAT
 | **Git LFS** | Large `.npz` / PubChem JSON use LFS — run `git lfs install` after clone |
 
 `requirements.txt` · optional `environment.yml`
+
+---
+
+## Maintenance and support
+
+SpectraReason is maintained by Gabriel Salierno (TURI, University of Massachusetts Lowell) on a best-effort academic basis.
+Supported: Python 3.10–3.12 on Windows, macOS, and Linux; CI runs tests and linting on Ubuntu with Python 3.11.
+Releases follow semantic versioning and are archived on Zenodo (concept DOI [10.5281/zenodo.21007593](https://doi.org/10.5281/zenodo.21007593)).
+Report bugs or request features in [GitHub Issues](https://github.com/glsalierno/SpectraReason/issues); see [CONTRIBUTING.md](CONTRIBUTING.md) to contribute and [SECURITY.md](SECURITY.md) for private vulnerability reports.
+Results are advisory FTIR interpretations with explicit ambiguity and artifact flags, and do not replace expert spectroscopic confirmation.
+
+Details: [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md) · API reference: [`docs/API.md`](docs/API.md)
 
 ---
 
