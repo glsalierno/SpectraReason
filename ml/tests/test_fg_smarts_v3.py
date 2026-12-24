@@ -180,7 +180,7 @@ def test_evidence_only_pipeline_still():
 
 def test_old_v7_model_loads_or_skips():
     joblib = pytest.importorskip("joblib")
-    for sub in ("ml/runs", "models"):
+    for sub in ("ml/runs", "models", "data/training/bundled/v7_mordred"):
         path = _ROOT / sub / "struct_fg_v7_pubchem_mordred.joblib"
         if path.is_file():
             art = joblib.load(path)
