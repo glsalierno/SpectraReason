@@ -2,8 +2,10 @@
 
 Each head is checked on canonical positive molecules and on its primary
 confounders. The matrix also pins the cleaned label definitions: aniline-like
-amines are N attached to an aromatic carbon, aliphatic amines no longer inherit
-primary/secondary amine fallbacks, alcohols exclude carboxylic-acid O-H, and
+amines are N attached to an aromatic carbon and exclude anilides, aliphatic
+amines exclude aniline-like nitrogens and no longer inherit primary/secondary
+amine fallbacks, tertiary amines exclude nitro/nitrate nitrogen, alcohols exclude
+carboxylic-acid O-H, and
 carboxylic_acid_OH is no longer a trainable specific head.
 """
 
@@ -76,6 +78,16 @@ SMILES = {
     "benzene": "c1ccccc1",
     "hexamethyldisiloxane": "C[Si](C)(C)O[Si](C)(C)C",
     "trimethylsilane": "C[SiH](C)C",
+    "N,N-dimethylaniline": "CN(C)c1ccccc1",
+    "N-methylpiperidine": "CN1CCCCC1",
+    "nitromethane": "C[N+](=O)[O-]",
+    "methyl nitrate": "CO[N+](=O)[O-]",
+    "N-nitrosodimethylamine": "CN(C)N=O",
+    "N,N-dimethylformamide": "CN(C)C=O",
+    "N-methylacetanilide": "CC(=O)N(C)c1ccccc1",
+    "methyl N-phenylcarbamate": "COC(=O)Nc1ccccc1",
+    "diphenylamine": "c1ccc(Nc2ccccc2)cc1",
+    "4-aminopyridine": "Nc1ccncc1",
 }
 
 # label -> (positive molecule names, negative / confounder molecule names)
@@ -84,9 +96,38 @@ MATRIX: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "phenol": (("phenol",), ("ethanol", "benzyl alcohol", "benzoic acid")),
     "primary_amine": (("aniline", "benzylamine", "ethylamine"), ("acetamide", "diethylamine")),
     "secondary_amine": (("diethylamine", "N-methylaniline", "piperidine"), ("ethylamine", "acetamide")),
-    "tertiary_amine": (("triethylamine",), ("diethylamine", "ethylamine")),
-    "aniline_like_amine": (("aniline", "N-methylaniline"), ("benzylamine", "ethylamine", "acetamide")),
-    "aliphatic_amine": (("benzylamine", "ethylamine", "diethylamine"), ("acetamide", "indole")),
+    "tertiary_amine": (
+        ("triethylamine", "N,N-dimethylaniline", "N-methylpiperidine"),
+        (
+            "diethylamine",
+            "ethylamine",
+            "nitrobenzene",
+            "nitromethane",
+            "methyl nitrate",
+            "N-nitrosodimethylamine",
+            "N,N-dimethylformamide",
+            "N-methylacetanilide",
+        ),
+    ),
+    "aniline_like_amine": (
+        ("aniline", "N-methylaniline", "diphenylamine", "4-aminopyridine"),
+        ("benzylamine", "ethylamine", "acetamide", "acetanilide", "methyl N-phenylcarbamate", "N,N-dimethylaniline"),
+    ),
+    "aliphatic_amine": (
+        ("benzylamine", "ethylamine", "diethylamine", "triethylamine", "piperidine"),
+        (
+            "acetamide",
+            "indole",
+            "aniline",
+            "N-methylaniline",
+            "N,N-dimethylaniline",
+            "diphenylamine",
+            "4-aminopyridine",
+            "nitrobenzene",
+            "nitromethane",
+            "methyl nitrate",
+        ),
+    ),
     "amide": (("acetamide", "acetanilide"), ("ethylamine", "ethyl acetate")),
     "pyrrole_like_NH": (("indole", "pyrrole"), ("aniline", "pyridine")),
     "cyclic_amine": (("piperidine",), ("diethylamine", "pyrrole")),
@@ -136,6 +177,26 @@ def test_aniline_like_amine_is_distinct_from_primary_amine() -> None:
     benzylamine = _labels("benzylamine")
     assert aniline["aniline_like_amine"] == 1 and aniline["primary_amine"] == 1
     assert benzylamine["primary_amine"] == 1 and benzylamine["aniline_like_amine"] == 0
+
+
+def test_aniline_like_and_aliphatic_amine_heads_partition_amines() -> None:
+    # Aniline-type nitrogens belong to aniline_like_amine only; benzylamine is aliphatic.
+    for name in ("aniline", "N-methylaniline"):
+        labels = _labels(name)
+        assert labels["aniline_like_amine"] == 1 and labels["aliphatic_amine"] == 0, name
+    benzyl = _labels("benzylamine")
+    assert benzyl["aliphatic_amine"] == 1 and benzyl["aniline_like_amine"] == 0
+    dma = _labels("N,N-dimethylaniline")
+    assert dma["tertiary_amine"] == 1 and dma["aliphatic_amine"] == 0 and dma["aniline_like_amine"] == 0
+    acetanilide = _labels("acetanilide")
+    assert acetanilide["amide"] == 1 and acetanilide["aniline_like_amine"] == 0
+
+
+def test_nitro_groups_do_not_count_as_amines() -> None:
+    for name in ("nitrobenzene", "nitromethane", "methyl nitrate"):
+        labels = _labels(name)
+        assert labels["nitro"] == 1, name
+        assert labels["tertiary_amine"] == 0 and labels["aliphatic_amine"] == 0, name
 
 
 def test_carboxylic_acid_oh_request_falls_back_to_own_smarts_only() -> None:
