@@ -3,15 +3,15 @@
 Welcome to **SpectraReason**. This guide gets you from clone to a demo report in
 under ten minutes without leaking proprietary data.
 
-## 1. Clone the private repository
+## 1. Clone the repository
 
 ```bash
-git clone <private-repo-url> SpectraReason
+git clone https://github.com/glsalierno/SpectraReason.git
 cd SpectraReason
 ```
 
-Use GitHub **private** visibility and invite collaborators explicitly. Do not
-fork proprietary spectra into a public repo.
+The repository is public. Do not commit or fork proprietary spectra or other
+non-shareable data into it.
 
 ## 2. Python environment
 
@@ -134,4 +134,4 @@ Compare output to `reports/reference_snapshots/`.
 
 - Commands catalog: `docs/COMMANDS.md`
 - External data policy: `docs/EXTERNAL_DATASETS.md`
-- Issues: private GitHub tracker (no proprietary attachments)
+- Issues: [GitHub issue tracker](https://github.com/glsalierno/SpectraReason/issues) (no proprietary attachments)

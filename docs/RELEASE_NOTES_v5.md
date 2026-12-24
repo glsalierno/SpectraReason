@@ -1,6 +1,11 @@
-# Release notes — SpectraReason v5 (production)
+# Release notes — SpectraReason v5 (historical production notes)
 
-**Codename:** SpectraReason (private repo `SpectraReason`, formerly FTIR_SVM_v4 workspace)
+> **Historical document.** These notes describe the production defaults of the
+> historical `v5` development branch, which was retired before the `v1.0.0`
+> release. The file name is kept so existing links keep working. For the current
+> defaults, see [`PRODUCTION_DEFAULTS.md`](PRODUCTION_DEFAULTS.md).
+
+**Codename:** SpectraReason (formerly FTIR_SVM_v4 workspace)
 
 ## Highlights
 

@@ -12,7 +12,7 @@ rigorous spectroscopy and reproducible science.
 ## Unacceptable behavior
 
 Harassment, discrimination, sharing proprietary data without permission, or
-bypassing access controls on the private repository.
+attempting to bypass repository access controls.
 
 ## Enforcement
 

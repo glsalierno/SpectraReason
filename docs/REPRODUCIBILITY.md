@@ -1,4 +1,8 @@
-# Reproducibility (SpectraReason v5)
+# Reproducibility (SpectraReason)
+
+These notes apply to the current release, `v1.0.0`. The `v5` label used in
+earlier copies of this document referred to the historical `v5` development
+branch, which was retired before `v1.0.0`.
 
 ## Environment
 
