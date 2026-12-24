@@ -105,6 +105,164 @@ def nitro_is_supported(pipeline: dict[str, Any]) -> bool:
     return cc in ("strong", "supported") and ec == "complete"
 
 
+# --- Front-report evidence guards (v1.0.1) -------------------------------------
+# Several library windows overlap: aromatic ring stretches (1450-1600 cm-1) fall
+# inside the amide II / NO2 asymmetric windows, and conjugated carbonyls near
+# 1660-1690 cm-1 fall inside the alkene C=C and "amide I" windows. The guards
+# below keep the front summary from presenting such overlap as supported
+# chemistry. They only change front-facing presentation; rule scores and the
+# feature vectors used by the advisory models are untouched.
+
+_N_RING_OVERLAP_BANDS = frozenset({"nitro_asym", "nitro_sym", "amide_ii"})
+_N_STRETCH_BANDS = ("amine_nh", "amine_nh2", "amide_nh", "pyrrole_nh", "cyclic_amine_nh")
+_N_STRETCH_MIN_SUPPORT = 0.35
+_CARBONYL_BANDS = ("carboxylic_co", "ketone_co", "ester_co", "aldehyde_co", "amide_co", "urethane_co", "carbonate_co")
+_CARBONYL_PEAK_TOL_CM1 = 2.0
+_CARBONYL_DOMINANT_FRACTION = 0.5
+_FRONT_NH_CORROBORATED_SPECIFICS = frozenset(
+    {"urethane", "primary_amine", "secondary_amine", "aliphatic_amine", "aniline_like_amine", "cyclic_amine"}
+)
+
+
+def _band_matches(pipeline: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for m in (pipeline.get("evidence") or {}).get("band_matches") or []:
+        if isinstance(m, dict) and m.get("band_id"):
+            out[str(m["band_id"])] = m
+    return out
+
+
+def _band_support(matches: dict[str, dict[str, Any]], band_id: str) -> float:
+    m = matches.get(band_id) or {}
+    if not m.get("matched"):
+        return 0.0
+    try:
+        return float(m.get("support_score", m.get("peak_support", 0.0)) or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _band_peaks(matches: dict[str, dict[str, Any]], band_id: str) -> list[tuple[float, float]]:
+    m = matches.get(band_id) or {}
+    if not m.get("matched"):
+        return []
+    peaks: list[tuple[float, float]] = []
+    for pk in m.get("peaks_near") or []:
+        try:
+            peaks.append((float(pk.get("wn_cm1")), float(pk.get("rel_height", pk.get("height", 0.0)) or 0.0)))
+        except (TypeError, ValueError):
+            continue
+    return peaks
+
+
+def nitrogen_stretch_corroborated(pipeline: dict[str, Any]) -> bool:
+    """True when a primary nitrogen band (N-H stretch, nitrile, or paired nitro) is present."""
+    matches = _band_matches(pipeline)
+    if any(_band_support(matches, b) >= _N_STRETCH_MIN_SUPPORT for b in _N_STRETCH_BANDS):
+        return True
+    nitrile = matches.get("nitrile_cn") or {}
+    if nitrile.get("matched") and _band_support(matches, "nitrile_cn") >= 0.45:
+        return True
+    if nitro_is_supported(pipeline):
+        return True
+    # A nitrogen-family row whose own evidence is an N-H stretch is itself corroboration.
+    assigns = (pipeline.get("rule_assignments") or {}).get("assignments") or {}
+    n_ent = assigns.get("nitrogen_containing") or {}
+    n_ids = {str(b) for b in n_ent.get("supporting_band_ids") or []}
+    n_cc = str(n_ent.get("confidence_class") or "").lower()
+    return bool(n_ids & set(_N_STRETCH_BANDS)) and n_cc in ("strong", "supported")
+
+
+def nitrogen_family_from_ring_overlap_only(ent: dict[str, Any], pipeline: dict[str, Any]) -> bool:
+    """nitrogen_containing supported only by amide II / NO2 windows that coincide with ring stretches."""
+    ids = {str(b) for b in ent.get("supporting_band_ids") or []}
+    if not ids or not ids <= _N_RING_OVERLAP_BANDS:
+        return False
+    return not nitrogen_stretch_corroborated(pipeline)
+
+
+def _carbonyl_peak_positions(matches: dict[str, dict[str, Any]]) -> list[float]:
+    pos: list[float] = []
+    for b in _CARBONYL_BANDS:
+        if _band_support(matches, b) >= _CARBONYL_DOMINANT_FRACTION:
+            pos.extend(w for w, _h in _band_peaks(matches, b))
+    return pos
+
+
+def hydroxy_family_from_ch_stretch_only(ent: dict[str, Any], pipeline: dict[str, Any]) -> bool:
+    """hydroxy_containing supported only by the acid O-H window picking up aromatic C-H stretches (>= 3000 cm-1)."""
+    ids = {str(b) for b in ent.get("supporting_band_ids") or []}
+    if "acid_oh_broad" not in ids or ids & {"broad_oh", "alcohol_oh", "phenol_oh"}:
+        return False
+    peaks = _band_peaks(_band_matches(pipeline), "acid_oh_broad")
+    if not peaks:
+        return False
+    top_h = max(h for _w, h in peaks)
+    significant = [w for w, h in peaks if h >= 0.25 * top_h]
+    return bool(significant) and all(w >= 3000.0 for w in significant)
+
+
+def alkene_band_is_carbonyl(pipeline: dict[str, Any]) -> bool:
+    """True when the dominant peak in the alkene C=C window is itself a strong carbonyl band."""
+    matches = _band_matches(pipeline)
+    alk = _band_peaks(matches, "alkene_cc")
+    if not alk:
+        return False
+    top_h = max(h for _w, h in alk)
+    if top_h < _CARBONYL_DOMINANT_FRACTION:
+        return False
+    carbonyl = _carbonyl_peak_positions(matches)
+    if not carbonyl:
+        return False
+    dominant = [w for w, h in alk if h >= 0.9 * top_h]
+    if all(any(abs(w - c) <= _CARBONYL_PEAK_TOL_CM1 for c in carbonyl) for w in dominant):
+        return True
+    return False
+
+
+def alkene_band_is_aromatic_ring(pipeline: dict[str, Any]) -> bool:
+    """True when the dominant alkene-window peak is an aromatic ring stretch at or below 1620 cm-1."""
+    matches = _band_matches(pipeline)
+    alk = _band_peaks(matches, "alkene_cc")
+    ring = [w for w, _h in _band_peaks(matches, "aromatic_cc")]
+    if not alk or not ring:
+        return False
+    top_h = max(h for _w, h in alk)
+    dominant = [w for w, h in alk if h >= 0.9 * top_h]
+    return all(
+        w <= 1620.0 and any(abs(w - r) <= _CARBONYL_PEAK_TOL_CM1 for r in ring) for w in dominant
+    )
+
+
+def alkene_band_explained_by_overlap(pipeline: dict[str, Any]) -> bool:
+    return alkene_band_is_carbonyl(pipeline) or alkene_band_is_aromatic_ring(pipeline)
+
+
+def carbonyl_family_amide_label_unsupported(pipeline: dict[str, Any]) -> bool:
+    """Carbonyl family evidence labelled "amide I" although the amide assignment itself is not supported."""
+    assigns = (pipeline.get("rule_assignments") or {}).get("assignments") or {}
+    amide = assigns.get("amide") or {}
+    amide_ok = str(amide.get("confidence_class") or "").lower() in ("strong", "supported")
+    return not amide_ok
+
+
+def front_evidence_phrase(phrase: str, pipeline: dict[str, Any], lab: str) -> str:
+    """Relabel overlap-window evidence with chemically neutral wording for front readers."""
+    text = str(phrase)
+    if lab == "carbonyl_containing" and "amide I" in text and carbonyl_family_amide_label_unsupported(pipeline):
+        text = text.replace("amide I", "C=O stretch (carbonyl region)")
+    if lab == "nitrogen_containing" and nitrogen_stretch_corroborated(pipeline):
+        matches = _band_matches(pipeline)
+        nh = max((_band_support(matches, b) for b in _N_STRETCH_BANDS), default=0.0)
+        if nh >= _N_STRETCH_MIN_SUPPORT and ("NO₂ asymmetric" in text or "amide II" in text):
+            nh_peaks = [w for b in _N_STRETCH_BANDS for w, _h in _band_peaks(matches, b)]
+            where = f"near {max(nh_peaks):.0f} cm⁻¹" if nh_peaks else "in 3200-3500 cm⁻¹"
+            text = f"N-H stretch {where}"
+    if lab == "aromatic_system" and "heteroaromatic" in text and not nitrogen_stretch_corroborated(pipeline):
+        text = text.replace("heteroaromatic ring modes", "aromatic / ring modes")
+    return text
+
+
 def professional_confidence_label(ent: dict[str, Any], pipeline: dict[str, Any], lab: str) -> str:
     """Human-readable confidence for front-facing tables (not raw ontology)."""
     cc = str(ent.get("confidence_class") or "").lower()
@@ -153,6 +311,14 @@ def should_show_front_consensus_row(lab: str, ent: dict[str, Any], pipeline: dic
     if oc == "artifact":
         return False
     if lb.endswith("_region") and oc == "local_motif":
+        return False
+    if lb == "nitrogen_containing" and nitrogen_family_from_ring_overlap_only(ent, pipeline):
+        return False
+    if lb in ("alkene", "unsaturation_possible") and alkene_band_explained_by_overlap(pipeline):
+        return False
+    if lb == "hydroxy_containing" and hydroxy_family_from_ch_stretch_only(ent, pipeline):
+        return False
+    if lb in _FRONT_NH_CORROBORATED_SPECIFICS and not nitrogen_stretch_corroborated(pipeline):
         return False
     return True
 
@@ -248,23 +414,44 @@ def build_consensus_interpretation_text(pipeline: dict[str, Any], *, ml_enabled:
 
     phenol = float((assigns.get("phenol") or {}).get("score", 0) or 0)
     alcohol = float((assigns.get("alcohol") or {}).get("score", 0) or 0)
-    if phenol >= 0.3 or alcohol >= 0.3:
+    acid = assigns.get("carboxylic_acid") or {}
+    acid_ids = {str(b) for b in acid.get("supporting_band_ids") or []}
+    if (
+        float(acid.get("score", 0) or 0) >= 0.3
+        and "carboxylic_co" in acid_ids
+        and not (phenol >= 0.3 or alcohol >= 0.3)
+    ):
+        parts.append(
+            "Carboxylic acid is a plausible carbonyl subclass: the C=O band is accompanied by "
+            "broad O–H absorption in the 2500–3300 cm⁻¹ region."
+        )
+    elif phenol >= 0.3 or alcohol >= 0.3:
         parts.append("Phenol/alcohol subclassing remains tentative without stronger paired diagnostic bands.")
 
     if not nitro_is_supported(pipeline):
         asym = float((assigns.get("NO2_asym_region") or {}).get("score", 0) or 0)
         sym = float((assigns.get("NO2_sym_region") or {}).get("score", 0) or 0)
         if asym >= 0.12 or sym >= 0.1:
-            parts.append(
-                "Bands near 1500 and 1320 cm⁻¹ are better described as N–O/NO₂ overlap "
-                "unless paired nitro evidence is unambiguous."
-            )
+            if nitrogen_stretch_corroborated(pipeline):
+                parts.append(
+                    "Bands near 1500 and 1320 cm⁻¹ are better described as N–O/NO₂ overlap "
+                    "unless paired nitro evidence is unambiguous."
+                )
+            else:
+                parts.append(
+                    "Bands near 1500 and 1320 cm⁻¹ overlap aromatic ring modes and N–O/NO₂ windows; "
+                    "without N–H, C≡N, or paired nitro bands they do not support a nitrogen assignment."
+                )
 
     amide_ent = assigns.get("amide") or {}
-    if float(amide_ent.get("score", 0) or 0) >= 0.2 and str(amide_ent.get("confidence_class")) in (
-        "tentative",
-        "local_possible",
-        "overlap_limited",
+    if (
+        float(amide_ent.get("score", 0) or 0) >= 0.2
+        and str(amide_ent.get("confidence_class")) in (
+            "tentative",
+            "local_possible",
+            "overlap_limited",
+        )
+        and nitrogen_stretch_corroborated(pipeline)
     ):
         parts.append("Amide calls require paired carbonyl and N–H/amide II context.")
 

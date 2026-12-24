@@ -10,10 +10,6 @@ Interactive report: `static_figures/REPORT.html`
 - `static_figures/presentation/figures/Catechol-120-80-9-IR_kronecker.png`
 - `static_figures/presentation/figures/Catechol-120-80-9-IR_region_guide.png`
 - `static_figures/presentation/figures/Catechol-120-80-9-IR_spectrum_peaks.png`
-- `static_figures/presentation/figures/Nylon_T_combined.png`
-- `static_figures/presentation/figures/Nylon_T_kronecker.png`
-- `static_figures/presentation/figures/Nylon_T_region_guide.png`
-- `static_figures/presentation/figures/Nylon_T_spectrum_peaks.png`
 
 ## Edit interpretation text
 - In the HTML report: click the blue **summary** paragraph (saved in your browser).

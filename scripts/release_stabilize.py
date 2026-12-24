@@ -25,7 +25,6 @@ ARCHIVE_DIR = ROOT / "reports" / "_archive" / ARCHIVE_MONTH
 
 REFERENCE_SPECTRA: list[tuple[str, str]] = [
     ("catechol", str(ROOT / "examples" / "spectra" / "Catechol-120-80-9-IR.jdx")),
-    ("nylon_amide", str(ROOT / "examples" / "spectra" / "Nylon_T.CSV")),
     ("benzoic_acid", str(ROOT / "examples" / "spectra" / "Benzoic acid - 65-85-0-IR.jdx")),
     ("pyrrole_carboxylic", str(ROOT / "examples" / "spectra" / "1H-Pyrrole-2-carboxylic acid-634-97-9-IR.jdx")),
     ("indol_5_ol", str(ROOT / "examples" / "spectra" / "1H-Indol-5-ol-1953-54-4-IR.jdx")),
@@ -254,7 +253,6 @@ def write_reference_readme() -> Path:
         "## Expected qualitative behavior",
         "",
         "- **Catechol / indole / pyrrole:** aromatic + O–H/N–H; heteroaromatic cautions; no supported nitro from mid-region alone",
-        "- **Nylon:** amide I/II pattern; amide supported when paired bands present",
         "- **Pyrrole / heteroaromatic set:** N–H and fingerprint overlap cards in front mode",
         "- **Benzoic acid:** carboxylic C=O/O–H; not confused with nitro",
         "",

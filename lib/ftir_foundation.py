@@ -48,6 +48,8 @@ def read_jdx_spectrum(path: Path) -> tuple[np.ndarray, np.ndarray, str]:
     """
     Parse common NIST-style IR JCAMP with ##XYDATA=(X++(Y..Y)).
 
+    JCAMP files whose ##XUNITS are micrometers are converted to wavenumbers (cm-1).
+
     Returns (wavenumber, intensity, y_units_hint) where intensity is raw
     (transmittance or absorbance per ##YUNITS / ##YFACTOR).
     """
@@ -85,7 +87,36 @@ def read_jdx_spectrum(path: Path) -> tuple[np.ndarray, np.ndarray, str]:
 
     wn = np.asarray(xs, dtype=float)
     y = np.asarray(ys, dtype=float)
+    xunits = meta.get("XUNITS", "").upper().replace(" ", "")
+    if xunits in ("MICROMETERS", "MICRONS", "UM") and wn.size:
+        # Older NIST/Coblentz JCAMP files store the x axis in micrometers.
+        with np.errstate(divide="ignore", invalid="ignore"):
+            wn = np.where(wn > 0, 10000.0 / wn, np.nan)
+        keep = np.isfinite(wn)
+        wn, y = wn[keep], y[keep]
     return wn, y, yunits
+
+
+def average_duplicate_wavenumbers(wn: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Collapse rows that share the exact same wavenumber by averaging their intensities.
+
+    Repeated x-values give a zero step dx; downstream derivatives such as
+    np.gradient(y, x) then produce infinities, which can blow up peak-shape
+    features and saturate calibrated model probabilities. When no wavenumber is
+    repeated the inputs are returned unchanged, in their original row order.
+    When duplicates exist, the result is sorted by ascending wavenumber with
+    strictly unique x-values.
+    """
+    wn = np.asarray(wn, dtype=float)
+    y = np.asarray(y, dtype=float)
+    if wn.size < 2:
+        return wn, y
+    uniq, inverse, counts = np.unique(wn, return_inverse=True, return_counts=True)
+    if uniq.size == wn.size:
+        return wn, y
+    sums = np.bincount(inverse.ravel(), weights=y, minlength=uniq.size)
+    return uniq, sums / counts
 
 
 def read_csv_spectrum(path: Path) -> tuple[np.ndarray, np.ndarray]:
@@ -95,7 +126,8 @@ def read_csv_spectrum(path: Path) -> tuple[np.ndarray, np.ndarray]:
     Supports files with a header row (e.g. ``Wavenumber_cm1,Delta_Absorbance``) by
     retrying with ``header=0``. Drops leading rows until both columns parse as finite
     floats. Requires at least ``min_points`` usable rows so short assignment tables are
-    rejected as spectra.
+    rejected as spectra. Rows that repeat the exact same wavenumber are collapsed by
+    averaging their intensities (see average_duplicate_wavenumbers).
     """
     min_points = 10
 
@@ -121,7 +153,7 @@ def read_csv_spectrum(path: Path) -> tuple[np.ndarray, np.ndarray]:
     best: tuple[np.ndarray, np.ndarray] | None = None
     for wn, y in candidates:
         if wn.size >= min_points:
-            return wn, y
+            return average_duplicate_wavenumbers(wn, y)
         if best is None or wn.size > best[0].size:
             best = (wn, y)
 

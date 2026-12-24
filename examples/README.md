@@ -1,6 +1,6 @@
 # Example spectra (collaborator-safe)
 
-Files in `examples/spectra/` are **literature / reference** spectra (JCAMP-DX and similar)
+Files in `examples/spectra/` are **literature / reference** spectra (JCAMP-DX)
 for demos, tests, and reference snapshots. **No lab powder libraries** are committed.
 
 ## Included chemistries
@@ -13,7 +13,6 @@ for demos, tests, and reference snapshots. **No lab powder libraries** are commi
 | `Indole_120-72-9-IR.jdx` | Aromatic N–H region |
 | `1H-Pyrrole-2-carboxylic acid-634-97-9-IR.jdx` | Amide / pyrrole overlap |
 | `Pyrrole_109-97-7-IR.jdx` | Heteroaromatic baseline |
-| `Nylon_T.CSV` | Amide I/II (generic nylon reference) |
 | `DopamineHCl_B6008951-IR.jdx` | Public-style reference JDX (not lab powder CSV) |
 
 ## Provenance of the example spectra
@@ -43,7 +42,6 @@ source and copyright headers unchanged:
 
 The other `.jdx` examples also carry NIST Chemistry WebBook collection headers from the
 Coblentz Society, NIST Mass Spectrometry Data Center, or EPA vapor-phase collections.
-`Nylon_T.CSV` is a generic two-column nylon reference with no embedded header.
 
 These files are included for demonstration, tests, and reference snapshots. Their original
 headers are preserved, and the rights stated in those headers remain with the named
