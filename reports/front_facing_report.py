@@ -261,7 +261,9 @@ def format_key_spectral_evidence(ent: dict[str, Any], pipeline: dict[str, Any], 
         if p not in seen:
             seen.add(p)
             uniq.append(p)
-    return "; ".join(uniq[:3])
+    from reports.front_consensus import front_evidence_phrase
+
+    return front_evidence_phrase("; ".join(uniq[:3]), pipeline, lab)
 
 
 def _interpretation_phrase(ent: dict[str, Any], pipeline: dict[str, Any], lab: str) -> str:

@@ -12,7 +12,7 @@ Run from **FTIR_SVM** root::
     cd FTIR_SVM
     $env:PYTHONPATH = (Get-Location).Path  # FTIR_SVM
     python reports/structural_fg_svm_kronecker_report.py batch \\
-      --inputs examples/spectra/Catechol-120-80-9-IR.jdx Nylon_T.CSV \\
+      --inputs examples/spectra/Catechol-120-80-9-IR.jdx "examples/spectra/Benzoic acid - 65-85-0-IR.jdx" \\
       --model ml/runs/struct_fg_v7_pubchem_mordred.joblib \\
       --out-dir reports/svm_kronecker_interactive
 
@@ -83,9 +83,6 @@ def _metadata_for_path(path: Path) -> dict[str, Any]:
         md["cas"] = "51-61-6"
         md["formula"] = "C8H11NO2"
     elif "polydopamine" in low or ("dopamine" in low and "poly" in low):
-        md["no_halogens"] = True
-    # Nylon: no halogens in typical PA-6 repeat unit
-    elif "nylon" in low:
         md["no_halogens"] = True
     if any(k in low for k in ("powder", "_atr", "atr_", "polydopamine")):
         md.setdefault("sample_type", "powder")
