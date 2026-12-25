@@ -13,4 +13,6 @@ install v4_production/ds_v4_family_spectral_evidence_v2_nist.meta.json ds_v4_fam
 install v4_production/ds_v4_specific_spectral_evidence_v2_nist.npz ds_v4_specific_spectral_evidence_v2_nist.npz
 install v4_production/ds_v4_specific_spectral_evidence_v2_nist.meta.json ds_v4_specific_spectral_evidence_v2_nist.meta.json
 install v4_production/pubchem_train_writable.json pubchem_train_writable.json
-echo "Done. export PYTHONPATH=$ROOT"
+install student_hybrid_cnn_4ch_stageb/student_hybrid_cnn_4ch_stageb.onnx student_hybrid_cnn_4ch_stageb.onnx
+install student_hybrid_cnn_4ch_stageb/student_hybrid_cnn_4ch_stageb_meta.json student_hybrid_cnn_4ch_stageb_meta.json
+echo "Done."

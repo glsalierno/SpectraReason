@@ -150,6 +150,26 @@ were quoted at 0.7253 (family) and 0.5791 (specific) under that test-tuned proto
 Full results, including the balanced-guarded threshold objective, are in
 `data/training/bundled/v4_production/benchmarks/v4_v101_ablation_table.csv`.
 
+### Stage B 4-channel distilled hybrid CNN student (`student_hybrid_cnn_4ch_stageb`, ONNX FP32)
+
+In addition to the 577-D LinearSVC baseline, SpectraReason bundles the Stage B physics-informed 4-channel distilled student (`data/training/bundled/student_hybrid_cnn_4ch_stageb/student_hybrid_cnn_4ch_stageb.onnx`, **3.68 MB** FP32, 958,056 parameters, **zero PyTorch at runtime**, inference via `onnxruntime` in `ml/student_onnx_infer.py`). Training is strictly 100% NIST-only (`N_train = 14,770`, seed-13 molecule-grouped splits) using Fresnel + Kramers–Kronig pseudo-ATR augmentation and 27 ontology DAG consistency edges, with zero tuning on Chemotion ATR.
+
+- **Inputs:**
+  - `x_spec_4ch_raw (batch, 4, 901)` on 400–4000 cm⁻¹ (4 cm⁻¹ step):
+    - Channel 0: global `[0, 1]`-normalized absorbance (rolling-min 151, SG 11/2).
+    - Channel 1: Savitzky–Golay 1st derivative (`w=11, p=3, delta=4.0`, replicate/edge pad).
+    - Channel 2: region-normalized absorbance across Fingerprint `[0:276]`, Double/Triple-bond `[276:526]`, and X–H `[526:901]` with denominator floor `0.05`.
+    - Channel 3: Savitzky–Golay 2nd derivative (`w=11, p=3, delta=4.0`, replicate/edge pad).
+  - `x_ev_raw (batch, 577)`: raw 577-D `spectral+evidence_v2` feature vector (standardized inside the ONNX graph; passing all zeros or `None` activates the baked-in pure-spectral passthrough).
+  - `phase_oh (batch, 3)`: one-hot phase encoding `[gas, condensed, unknown]`.
+- **Output & calibration:** `probs (batch, 34)` (8 `TRAINABLE_FAMILY_V4` + 26 `TRAINABLE_SPECIFIC_V4` heads), with CoordConv grid, hierarchical 8→26 skip connection, and per-head OOF temperature scaling baked into the ONNX graph.
+- **Verification & latency:** ONNX-vs-PyTorch parity `max |p_torch - p_onnx| = 1.31e-6` on NIST test (3,183), `1.37e-6` on Chemotion ATR std (2,085), and `1.61e-6` on Chemotion ATR no-ev (2,085). CPU latency: **0.91 ms/spectrum** (batch 1, 4 threads; **0.58 ms/spec** at batch 64) and **2.22 ms/spectrum** (batch 1, 1 thread; **1.43 ms/spec** at batch 64).
+- **Verified benchmark summary** (`data/training/bundled/student_hybrid_cnn_4ch_stageb/benchmarks/stageb_student_comparison.{csv,json}`):
+  - **NIST held-out (3,183):** Family Val-F1 **0.9066** / PR-AUC **0.9599** / ROC-AUC **0.9834** / Micro ECE **0.0093**; Specific Val-F1 **0.8137** / PR-AUC **0.8782** / ROC-AUC **0.9783** / Micro ECE **0.0071**; DAG spectrum any-violation (> 0.05) **2.39%** (halved from 5.09%).
+  - **Zero-shot Chemotion ATR (2,085, std):** Family Val-F1 **0.5984** / PR-AUC **0.7178** (+0.0454 over 2-ch baseline) / Micro ECE **0.0555**; Specific Val-F1 **0.4701** / PR-AUC **0.5421** (+0.0458 over 2-ch baseline) / Micro ECE **0.0363**; DAG spectrum any-violation **4.32%** (halved from 9.11%).
+  - **Zero-shot Chemotion ATR (2,085, pure-spectral `x_ev = 0`):** Family Val-F1 **0.5998** / PR-AUC **0.7138** / Micro ECE **0.0589**; Specific Val-F1 **0.4752** / PR-AUC **0.5339** / Micro ECE **0.0373**; DAG spectrum any-violation **3.98%**.
+- **Fallback behavior:** `--ml-backend auto` uses `student_hybrid_cnn_4ch_stageb` whenever `onnxruntime` is installed and falls back automatically to the bundled 577-D LinearSVC `.joblib` models when `onnxruntime` is absent (or when explicit `.joblib` paths / `--ml-backend svm` are specified).
+
 ---
 
 ## Application spectra (non-NIST samples)
