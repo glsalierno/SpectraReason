@@ -4,9 +4,164 @@ Atmospheric / baseline / noise artifact hints for evidence-first FTIR (v3 guardr
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import numpy as np
+
+# Saturation / clipping -------------------------------------------------------
+# ``load_processed_spectrum`` min-max normalizes every spectrum to [0, 1], so the
+# processed peak is 1.0 by construction. A normalized trace is therefore judged
+# saturated only when its global maximum is a flat plateau (genuine clipping),
+# never because ``y_max`` is close to 1.0.
+_NORMALIZED_MIN_TOL = 0.05
+_NORMALIZED_MAX_TOL = 0.02
+# Raw (un-normalized) absorbance at or above this level transmits <= 1 % and is
+# treated as detector-limited.
+RAW_SATURATION_ABSORBANCE = 2.0
+# Flat-top plateau: consecutive points within this fraction of the span below the
+# global maximum, with point-to-point steps no larger than the step tolerance.
+_PLATEAU_LEVEL_TOL = 0.002
+_PLATEAU_STEP_TOL = 0.0005
+_PLATEAU_MIN_POINTS = 3
+
+# High-frequency noise ----------------------------------------------------------
+# Robust noise sigma estimated from the second difference (MAD), divided by the
+# min-max span so the score is scale independent. Clean bundled NIST examples
+# score <= 0.0004 after preprocessing; Gaussian noise at SNR 25 scores >= 0.004
+# even after Savitzky-Golay smoothing (>= 0.03 when added to a processed trace).
+HIGH_FREQUENCY_NOISE_SIGMA_THRESHOLD = 0.002
+# Artifact flags that are reported to users but are not columns of the trained
+# evidence feature layout (keeps bundled-model feature vectors unchanged).
+REPORT_ONLY_ARTIFACT_FLAGS: frozenset[str] = frozenset({"high_frequency_noise"})
+
+
+def looks_minmax_normalized(absorbance: np.ndarray) -> bool:
+    """True when a trace spans approximately [0, 1] (min-max normalized output)."""
+    y = np.asarray(absorbance, dtype=float).reshape(-1)
+    finite = y[np.isfinite(y)]
+    if finite.size == 0:
+        return False
+    lo = float(np.min(finite))
+    hi = float(np.max(finite))
+    if hi <= lo:
+        return False
+    return abs(lo) <= _NORMALIZED_MIN_TOL and abs(hi - 1.0) <= _NORMALIZED_MAX_TOL
+
+
+def flat_top_plateau_points(absorbance: np.ndarray) -> int:
+    """
+    Longest run of consecutive points pinned flat at the global maximum.
+
+    A point belongs to the plateau when it lies within ``_PLATEAU_LEVEL_TOL`` of
+    the span below the maximum and successive plateau points differ by at most
+    ``_PLATEAU_STEP_TOL`` of the span. A sharp peak that merely reaches the
+    maximum contributes a run of one or two points.
+    """
+    y = np.asarray(absorbance, dtype=float).reshape(-1)
+    finite = y[np.isfinite(y)]
+    if y.size < _PLATEAU_MIN_POINTS or finite.size == 0:
+        return 0
+    lo = float(np.min(finite))
+    hi = float(np.max(finite))
+    span = hi - lo
+    if not np.isfinite(span) or span <= 0:
+        return 0
+    level = hi - _PLATEAU_LEVEL_TOL * span
+    step = _PLATEAU_STEP_TOL * span
+    best = 1
+    run = 0
+    prev = math.nan
+    for v in y:
+        if np.isfinite(v) and v >= level:
+            if run > 0 and abs(float(v) - prev) <= step:
+                run += 1
+            else:
+                run = 1
+            best = max(best, run)
+            prev = float(v)
+        else:
+            run = 0
+            prev = math.nan
+    return int(best)
+
+
+def estimate_high_frequency_noise(absorbance: np.ndarray) -> dict[str, float | None]:
+    """
+    Robust high-frequency noise estimate, normalized to the peak-to-baseline span.
+
+    ``noise_sigma`` is ``1.4826 * MAD(diff(y, 2)) / sqrt(6) / span``; ``snr`` is
+    its reciprocal (``None`` when the noise estimate is zero).
+    """
+    y = np.asarray(absorbance, dtype=float).reshape(-1)
+    y = y[np.isfinite(y)]
+    if y.size < 8:
+        return {"noise_sigma": 0.0, "snr": None}
+    span = float(np.max(y) - np.min(y))
+    if span <= 0:
+        return {"noise_sigma": 0.0, "snr": None}
+    d2 = np.diff(y / span, n=2)
+    sigma = float(1.4826 * np.median(np.abs(d2 - np.median(d2))) / math.sqrt(6.0))
+    snr = (1.0 / sigma) if sigma > 0 else None
+    return {"noise_sigma": sigma, "snr": snr}
+
+
+def _raw_saturation_reasons(raw: np.ndarray) -> tuple[list[str], dict[str, Any]]:
+    finite = raw[np.isfinite(raw)]
+    hi = float(np.max(finite)) if finite.size else math.nan
+    plateau = flat_top_plateau_points(raw)
+    reasons: list[str] = []
+    if np.isfinite(hi) and hi >= RAW_SATURATION_ABSORBANCE:
+        reasons.append(f"raw_absorbance_max:{hi:.3f}")
+    if plateau >= _PLATEAU_MIN_POINTS:
+        reasons.append(f"raw_flat_top_plateau:{plateau}_points")
+    info = {
+        "raw_absorbance_max": hi if np.isfinite(hi) else None,
+        "raw_flat_top_plateau_points": plateau,
+    }
+    return reasons, info
+
+
+def assess_saturation(
+    absorbance: np.ndarray,
+    *,
+    raw_absorbance: np.ndarray | None = None,
+) -> dict[str, Any]:
+    """
+    Decide whether ``possible_saturation`` should be raised.
+
+    * Raw / un-normalized absorbance: saturated when the maximum is at least
+      ``RAW_SATURATION_ABSORBANCE`` or the maximum is a flat clipped plateau.
+    * Min-max normalized traces (maximum 1.0 by construction): saturated only
+      when the global maximum is a flat clipped plateau.
+    * When the pre-normalization ``raw_absorbance`` is supplied, it is checked
+      with the raw rules as well.
+    """
+    y = np.asarray(absorbance, dtype=float).reshape(-1)
+    finite = y[np.isfinite(y)]
+    hi = float(np.max(finite)) if finite.size else math.nan
+    normalized = looks_minmax_normalized(y)
+    plateau = flat_top_plateau_points(y)
+    reasons: list[str] = []
+    if plateau >= _PLATEAU_MIN_POINTS:
+        reasons.append(f"flat_top_plateau:{plateau}_points")
+    if not normalized and np.isfinite(hi) and hi >= RAW_SATURATION_ABSORBANCE:
+        reasons.append(f"raw_absorbance_max:{hi:.3f}")
+
+    out: dict[str, Any] = {
+        "saturated": False,
+        "input_scale": "minmax_normalized" if normalized else "raw",
+        "absorbance_max": hi if np.isfinite(hi) else None,
+        "flat_top_plateau_points": plateau,
+    }
+    if raw_absorbance is not None:
+        raw = np.asarray(raw_absorbance, dtype=float).reshape(-1)
+        raw_reasons, raw_info = _raw_saturation_reasons(raw)
+        reasons.extend(raw_reasons)
+        out.update(raw_info)
+    out["saturated"] = bool(reasons)
+    out["reasons"] = reasons
+    return out
 
 
 def detect_spectral_artifacts(
@@ -15,9 +170,13 @@ def detect_spectral_artifacts(
     evidence: dict[str, Any],
     *,
     measurement: dict[str, Any] | None = None,
+    raw_absorbance: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """
     Return flags + human-readable cautions. Soft signals only — no hard zeroing here.
+
+    ``raw_absorbance`` is the optional pre-normalization absorbance trace; when
+    given it is used for the raw saturation checks.
     """
     wn = np.asarray(wavenumber, dtype=float).reshape(-1)
     y = np.asarray(absorbance, dtype=float).reshape(-1)
@@ -42,6 +201,7 @@ def detect_spectral_artifacts(
         "possible_edge_artifact": False,
         "possible_saturation": False,
         "weak_nitrile_region_spike": False,
+        "high_frequency_noise": False,
     }
     cautions: list[str] = []
 
@@ -95,10 +255,15 @@ def detect_spectral_artifacts(
             flags["possible_baseline_artifact"] = True
             cautions.append("Possible baseline tilt / offset; peak heights relative to local baseline may be biased.")
 
-    # Edge clipping / saturation
-    if y_max >= 0.995 or float(np.nanmax(np.abs(y))) > 1.5:
+    # Saturation / clipping. Normalized traces peak at 1.0 by construction, so only
+    # a flat clipped plateau (or raw detector-limited absorbance) counts.
+    saturation = assess_saturation(y, raw_absorbance=raw_absorbance)
+    if saturation["saturated"]:
         flags["possible_saturation"] = True
-        cautions.append("Possible saturation or clipped absorbance — peak intensities are unreliable.")
+        cautions.append(
+            "Possible saturation or clipped absorbance — peak intensities are unreliable "
+            f"({', '.join(saturation['reasons'])})."
+        )
 
     if wn.size > 10:
         span = float(wn.max() - wn.min())
@@ -116,8 +281,26 @@ def detect_spectral_artifacts(
             "Weak nitrile-region peak with low regional envelope — treat nitrile / terminal alkyne as tentative."
         )
 
+    # High-frequency noise / low SNR (scale independent)
+    noise = estimate_high_frequency_noise(y)
+    sigma = float(noise["noise_sigma"] or 0.0)
+    if sigma >= HIGH_FREQUENCY_NOISE_SIGMA_THRESHOLD:
+        flags["high_frequency_noise"] = True
+        snr_txt = f", estimated SNR ≈ {noise['snr']:.0f}" if noise["snr"] is not None else ""
+        cautions.append(
+            "High-frequency noise / low SNR "
+            f"(noise sigma {sigma:.4f} of peak span{snr_txt}; threshold "
+            f"{HIGH_FREQUENCY_NOISE_SIGMA_THRESHOLD:g}) — weak bands and peak shapes may be unreliable."
+        )
+
     return {
         "flags": flags,
         "cautions": cautions[:12],
         "summary": ", ".join(k for k, v in flags.items() if v) or "none",
+        "metrics": {
+            "saturation": saturation,
+            "high_frequency_noise_sigma": sigma,
+            "estimated_snr": noise["snr"],
+            "high_frequency_noise_threshold": HIGH_FREQUENCY_NOISE_SIGMA_THRESHOLD,
+        },
     }
