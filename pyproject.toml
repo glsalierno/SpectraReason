@@ -42,7 +42,7 @@ dependencies = [
 rdkit = ["rdkit"]
 # Static Plotly image export (PNG/SVG/PDF).
 static-export = ["kaleido>=0.2"]
-# Zero-PyTorch ONNX Runtime backend for the distilled student_hybrid_cnn_tiny model.
+# Zero-PyTorch ONNX Runtime backend for the distilled student_hybrid_cnn_4ch_stageb model.
 onnx = ["onnxruntime>=1.17"]
 dev = [
   "pytest>=7.0",

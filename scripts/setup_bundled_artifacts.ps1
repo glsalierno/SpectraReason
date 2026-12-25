@@ -13,8 +13,8 @@ $maps = @(
     @("v4_production/ds_v4_specific_spectral_evidence_v2_nist.npz", "ds_v4_specific_spectral_evidence_v2_nist.npz"),
     @("v4_production/ds_v4_specific_spectral_evidence_v2_nist.meta.json", "ds_v4_specific_spectral_evidence_v2_nist.meta.json"),
     @("v4_production/pubchem_train_writable.json", "pubchem_train_writable.json"),
-    @("student_hybrid_cnn_tiny/student_hybrid_cnn_tiny.onnx", "student_hybrid_cnn_tiny.onnx"),
-    @("student_hybrid_cnn_tiny/student_hybrid_cnn_tiny_meta.json", "student_hybrid_cnn_tiny_meta.json")
+    @("student_hybrid_cnn_4ch_stageb/student_hybrid_cnn_4ch_stageb.onnx", "student_hybrid_cnn_4ch_stageb.onnx"),
+    @("student_hybrid_cnn_4ch_stageb/student_hybrid_cnn_4ch_stageb_meta.json", "student_hybrid_cnn_4ch_stageb_meta.json")
 )
 foreach ($m in $maps) {
     $src = Join-Path $Bundled $m[0]

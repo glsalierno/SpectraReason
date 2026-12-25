@@ -31,7 +31,7 @@ which copies them from `data/training/bundled/` into `ml/runs/`.
 | Evidence extraction (evidence v2) | `ml/ftir_evidence.py`, `ml/ftir_evidence_features.py`, `ml/ftir_artifacts.py` | Peaks, region statistics, band matches, ratios, local motifs, and artifact flags; flattened into the evidence feature vectors used by the SVMs. |
 | Ontology | `ml/ftir_ontology.py`, `ml/fg_smarts_library.py` | v4 functional-group ontology (families, specific groups, local motifs) and the SMARTS used for weak training labels. |
 | Rule engine and v3 guardrails | `ml/ftir_rules.py`, `ml/ftir_guardrails.py`, `ml/ftir_rule_config.py`, `ml/ftir_atr.py` | Rule-based assignments from band evidence; v3 soft false-positive control (paired bands, overlap caps, competitor suppression); ambiguity/fallback labels; rule presets. |
-| Advisory ML | `ml/student_onnx_infer.py`, `ml/structural_fg_svm.py`, `ml/ftir_ml_refinement.py`, `ml/atom_content_mask.py` | Distilled 34-head ONNX student (`student_hybrid_cnn_tiny`, zero PyTorch at runtime) and one-vs-rest linear SVMs with sigmoid calibration (577-D fallback); fusion with rule scores (`annotate` keeps rules primary). |
+| Advisory ML | `ml/student_onnx_infer.py`, `ml/structural_fg_svm.py`, `ml/ftir_ml_refinement.py`, `ml/atom_content_mask.py` | Stage B 4-channel 34-head ONNX student (`student_hybrid_cnn_4ch_stageb`, zero PyTorch at runtime) and one-vs-rest linear SVMs with sigmoid calibration (577-D fallback); fusion with rule scores (`annotate` keeps rules primary). |
 | Orchestration | `ml/ftir_pipeline.py` | Runs evidence → rules (+ guardrails) → optional ML → consensus and returns one structured dictionary. |
 | Reports | `reports/structural_fg_svm_kronecker_report.py` and helpers (`reports/product_v1_report.py`, `reports/front_facing_report.py`, `reports/front_consensus.py`, `reports/v4_evidence_report.py`, `reports/report_render.py`, `reports/reproducibility_meta.py`, …) | Interactive HTML reports (front and debug audiences), CSV export, static figures, and MATLAB export. |
 | Export | `ml/ftir_export.py` | Long- and wide-format CSV tables of consensus, rules, and band matches. |
@@ -353,6 +353,7 @@ bundled models match the live feature dimension and return probabilities without
 ```python
 # ml.student_onnx_infer
 is_onnxruntime_available() -> bool
+build_4ch_from_channel0(channel0: np.ndarray, floor: float = 0.05) -> np.ndarray
 prepare_spectrum_channels(wn: np.ndarray, y: np.ndarray, intensity_mode: str = "absorbance") -> np.ndarray
 prepare_spectrum_channels_from_processed(wn: np.ndarray, y: np.ndarray) -> np.ndarray
 phase_to_onehot(phase_str_or_int: Any) -> np.ndarray
@@ -361,8 +362,8 @@ load_student_onnx_bundles(model_path: str | Path | None = None, meta_path: str |
 predict_student_onnx_bundle(bundle: dict[str, Any], *, wn: np.ndarray, y: np.ndarray, md: dict[str, Any] | None = None, evidence: dict[str, Any] | None = None) -> dict[str, float]
 ```
 
-`StudentHybridCNNOnnx` loads `data/training/bundled/student_hybrid_cnn_tiny/student_hybrid_cnn_tiny.onnx`
-(2.94 MB FP32, zero PyTorch at runtime) via `onnxruntime` and outputs calibrated 34-head
+`StudentHybridCNNOnnx` loads `data/training/bundled/student_hybrid_cnn_4ch_stageb/student_hybrid_cnn_4ch_stageb.onnx`
+(3.68 MB FP32, 4-channel Fresnel+KK pseudo-ATR student with `x_ev_raw = 0` pure-spectral passthrough, zero PyTorch at runtime) via `onnxruntime` and outputs calibrated 34-head
 probabilities (8 `TRAINABLE_FAMILY_V4` + 26 `TRAINABLE_SPECIFIC_V4`). `load_student_onnx_bundles()`
 returns a `(family_bundle, specific_bundle)` pair compatible with `predict_proba_row`,
 `refine_assignments_with_ml`, `run_evidence_first_pipeline(..., ml_backend="onnx"|"auto")`, and

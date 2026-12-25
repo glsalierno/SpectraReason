@@ -30,7 +30,7 @@ This repository includes **ready-to-use ML artifacts**, so inference and
 retraining on the bundled data work directly from a fresh clone:
 | Bundle | Location | Use |
 |--------|----------|-----|
-| **Distilled ONNX student** | `data/training/bundled/student_hybrid_cnn_tiny/student_hybrid_cnn_tiny.onnx` | 2.94 MB FP32 ONNX (zero PyTorch at runtime; `--ml-backend onnx` / `auto`) |
+| **Distilled 4-ch ONNX student** | `data/training/bundled/student_hybrid_cnn_4ch_stageb/student_hybrid_cnn_4ch_stageb.onnx` | 3.68 MB FP32 ONNX (Stage B Fresnel+KK pseudo-ATR, zero PyTorch at runtime; `--ml-backend onnx` / `auto`) |
 | **Production SVMs (fallback)** | `data/training/bundled/v4_production/*.joblib` | 577-D LinearSVC fallback (`--ml-backend svm` or when `onnxruntime` is absent) |
 | **v4 training matrices** | `data/training/bundled/v4_production/*.npz` | ~15.6k NIST spectra, **577-D** `spectral+evidence_v2` |
 | **PubChem cache** | `data/training/bundled/v4_production/pubchem_train_writable.json` | Structures used for SMARTS weak labels at build time |
@@ -129,8 +129,8 @@ dataset and split sizes come from the metadata stored in the bundled artifacts u
 |-------|------------:|-------------------:|----------------------:|--------------:|
 | Family v4 LinearSVC (`struct_fg_family_v4_ontology_latest.joblib`) | 8 | 15,635 | 3,127 | 0.7499 |
 | Specific v4 LinearSVC (`struct_fg_specific_v4_ontology_latest.joblib`) | 26 | 15,751 | 3,151 | 0.5971 |
-| **Distilled Student ONNX — Family** (`student_hybrid_cnn_tiny.onnx`) | 8 | 15,909 | 3,183 | **0.9091** |
-| **Distilled Student ONNX — Specific** (`student_hybrid_cnn_tiny.onnx`) | 26 | 15,909 | 3,183 | **0.8179** |
+| **Stage B 4-ch Student ONNX — Family** (`student_hybrid_cnn_4ch_stageb.onnx`) | 8 | 14,770 train | 3,183 | **0.9066** |
+| **Stage B 4-ch Student ONNX — Specific** (`student_hybrid_cnn_4ch_stageb.onnx`) | 26 | 14,770 train | 3,183 | **0.8137** |
 
 - **Split:** molecule-level (structure) holdout, 20% test, `random_state = 13` (`METHODS.md`; `meta.split` in each bundled joblib).
 - **Scope:** these scores measure the ML advisory layer against weak labels on NIST reference spectra. In production reports (`fusion-mode annotate`), rules and band evidence remain the primary basis for assignments, and the SVM scores are shown as advisory.
@@ -152,14 +152,22 @@ Same molecule-level split and estimator for every row; 434-D is the v1.0.0 layou
 
 Adding evidence features improves both models strongly over spectral features alone. From 434-D to 577-D, the specific model improves in every regime; the family model improves at the fixed 0.5 threshold and in PR-AUC/ROC-AUC, while its validation-tuned macro-F1 is slightly lower (0.7499 vs 0.7585).
 
-### Distilled hybrid CNN student (`student_hybrid_cnn_tiny`, ONNX FP32)
+### Stage B 4-channel distilled hybrid CNN student (`student_hybrid_cnn_4ch_stageb`, ONNX FP32)
 
-For higher accuracy at low CPU latency without PyTorch at runtime, install the optional ONNX extra (`pip install -e ".[onnx]"` or `pip install onnxruntime`) and pass `--ml-backend onnx` (or `--ml-backend auto`, which uses the student when `onnxruntime` is installed and falls back seamlessly to the bundled 577-D LinearSVC models when absent). The self-contained 2.94 MB FP32 ONNX graph bakes in feature standardization, CoordConv grid, hierarchical 8→26 skip connection, and per-head OOF temperature calibration (`max |p_torch - p_onnx| = 2.00e-6` across all 3,183 held-out NIST spectra; 0.60 ms/spectrum CPU batch-1 at 1 thread, 0.48 ms/spectrum at 4 threads). Source: [`student_distill_summary.csv`](data/training/bundled/student_hybrid_cnn_tiny/benchmarks/student_distill_summary.csv) and [`export_and_bench_summary.json`](data/training/bundled/student_hybrid_cnn_tiny/benchmarks/export_and_bench_summary.json).
+For higher accuracy, improved calibration, and strong zero-shot ATR generalization without PyTorch at runtime, install the optional ONNX extra (`pip install -e ".[onnx]"` or `pip install onnxruntime`) and use the default `--ml-backend auto` (or `--ml-backend onnx`); when `onnxruntime` is absent, `auto` falls back seamlessly to the bundled 577-D LinearSVC models.
 
-| Head group | Heads | Fixed-0.5 Macro-F1 | Val-tuned Macro-F1 | Val-tuned Micro-F1 | Macro PR-AUC | Macro ROC-AUC | Macro Brier | Micro ECE (15-bin) |
-|------------|------:|-------------------:|-------------------:|-------------------:|-------------:|--------------:|------------:|-------------------:|
-| Family | 8 | 0.9060 | **0.9091** | 0.9314 | 0.9579 | 0.9830 | 0.0293 | 0.0113 |
-| Specific | 26 | 0.8063 | **0.8179** | 0.8682 | 0.8795 | 0.9776 | 0.0205 | 0.0082 |
+The self-contained **3.68 MB** FP32 ONNX graph (958,056 parameters; trained strictly 100% NIST-only on `N_train = 14,770` with Fresnel + Kramers–Kronig physics-informed pseudo-ATR augmentation and 27 ontology DAG consistency edges) takes 4 spectral channels `[global [0,1] abs, SG 1st deriv, region-norm FP/DT/X-H (floor=0.05), SG 2nd deriv]` plus 577-D evidence features (with automatic pure-spectral passthrough when `x_ev_raw = 0`) and phase one-hot. ONNX-vs-PyTorch parity is `max |p_torch - p_onnx| = 1.31e-6` on NIST test (3,183 spectra); CPU latency is **0.91 ms/spectrum** (batch 1, 4 threads; 0.58 ms/spec at batch 64; 2.22 ms/spec at 1 thread). Source: [`stageb_student_comparison.csv`](data/training/bundled/student_hybrid_cnn_4ch_stageb/benchmarks/stageb_student_comparison.csv) and [`stageb_student_comparison.json`](data/training/bundled/student_hybrid_cnn_4ch_stageb/benchmarks/stageb_student_comparison.json).
+
+| Benchmark | Group | Heads | Fixed-0.5 Macro-F1 | Val-tuned Macro-F1 | Val-tuned Micro-F1 | Macro PR-AUC | Macro ROC-AUC | Macro Brier | Micro ECE (15-bin) |
+|-----------|-------|------:|-------------------:|-------------------:|-------------------:|-------------:|--------------:|------------:|-------------------:|
+| NIST held-out (3,183) | Family | 8 | 0.9044 | **0.9066** | 0.9289 | 0.9599 | 0.9834 | 0.0296 | **0.0093** |
+| NIST held-out (3,183) | Specific | 26 | 0.7768 | **0.8137** | 0.8645 | 0.8782 | 0.9783 | 0.0207 | **0.0071** |
+| Zero-shot Chemotion ATR (2,085, std) | Family | 8 | 0.5960 | **0.5984** | 0.8024 | **0.7178** | 0.8956 | 0.0896 | **0.0555** |
+| Zero-shot Chemotion ATR (2,085, std) | Specific | 26 | 0.4361 | **0.4701** | 0.6785 | **0.5421** | 0.8729 | 0.0590 | **0.0363** |
+| Zero-shot Chemotion ATR (2,085, pure-spectral `x_ev=0`) | Family | 8 | 0.5952 | **0.5998** | 0.8061 | **0.7138** | 0.8926 | 0.0899 | **0.0589** |
+| Zero-shot Chemotion ATR (2,085, pure-spectral `x_ev=0`) | Specific | 26 | 0.4414 | **0.4752** | 0.6803 | **0.5339** | 0.8694 | 0.0592 | **0.0373** |
+
+Ontology DAG violations (27 specific→family edges, tolerance > 0.05) are halved relative to the 2-channel baseline: **2.39%** of NIST test spectra (vs 5.09%), **4.32%** on Chemotion ATR std (vs 9.11%), and **3.98%** on Chemotion ATR pure-spectral (vs 16.88%).
 
 - **Provenance:** earlier macro-F1 figures and head counts, `METHODS.md` section "Machine learning: dual v4 multi-label SVMs"; dataset sizes, `n_rows` in `ds_v4_family_spectral_evidence_v2_nist.meta.json` and `ds_v4_specific_spectral_evidence_v2_nist.meta.json`; test sizes, `meta.split.n_test` in the bundled joblibs.
 

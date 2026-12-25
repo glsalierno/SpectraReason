@@ -24,17 +24,16 @@ Path: `data/training/bundled/v4_production/`
 
 **Rows:** ~15,635 structure-resolved NIST spectra (see `n_rows` in meta).
 
-## Distilled ONNX student (`student_hybrid_cnn_tiny`)
+## Stage B 4-channel distilled ONNX student (`student_hybrid_cnn_4ch_stageb`)
 
-Path: `data/training/bundled/student_hybrid_cnn_tiny/`
+Path: `data/training/bundled/student_hybrid_cnn_4ch_stageb/`
 
 | File | Role |
 |------|------|
-| `student_hybrid_cnn_tiny.onnx` | Self-contained 2.94 MB FP32 ONNX model (34 calibrated heads: 8 family + 26 specific; zero PyTorch at runtime; Git LFS) |
-| `student_hybrid_cnn_tiny_meta.json` | Label names, preprocessing spec, per-head OOF temperatures, validation-tuned thresholds |
-| `benchmarks/student_distill_summary.csv` | Held-out NIST test summary (Family Val-F1 0.9091, Specific Val-F1 0.8179, Micro ECE 0.0082) |
-| `benchmarks/student_distill_summary.json` | Full per-label and phase-stratified held-out metrics |
-| `benchmarks/export_and_bench_summary.json` | ONNX parity (`max_diff = 2.00e-6`) and CPU latency (0.60 ms/spec at 1 thread, 0.48 ms/spec at 4 threads) |
+| `student_hybrid_cnn_4ch_stageb.onnx` | Self-contained 3.68 MB FP32 ONNX model (4-channel Fresnel+KK pseudo-ATR student, 34 calibrated heads: 8 family + 26 specific, automatic `x_ev=0` pure-spectral passthrough, zero PyTorch at runtime; Git LFS) |
+| `student_hybrid_cnn_4ch_stageb_meta.json` | Label names, 4-channel spec, per-head OOF temperatures, validation-tuned thresholds, 27 ontology DAG edges |
+| `benchmarks/stageb_student_comparison.csv` | Held-out NIST (3,183) + zero-shot Chemotion ATR (2,085, std & pure-spectral) summary table |
+| `benchmarks/stageb_student_comparison.json` | Full metrics, ONNX parity (`max_diff = 1.31e-6`), CPU latency (0.91 ms/spec at 4T), and DAG violation stats |
 
 Requires `onnxruntime` (`pip install -e ".[onnx]"`). When `onnxruntime` is not installed, `--ml-backend auto` falls back seamlessly to the bundled 577-D LinearSVC models above.
 

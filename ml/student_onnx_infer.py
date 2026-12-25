@@ -1,23 +1,24 @@
-"""Zero-PyTorch ONNX Runtime inference for the distilled ``student_hybrid_cnn_tiny`` model.
+"""Zero-PyTorch ONNX Runtime inference for the Stage B 4-channel student ``student_hybrid_cnn_4ch_stageb``.
 
-Verified ONNX parity: ``max |p_torch - p_onnx| = 2.00e-6`` across all 3,183
-held-out NIST test spectra.
+Verified ONNX parity: ``max |p_torch - p_onnx| = 1.31e-6`` on the 3,183 held-out
+NIST test spectra (and ``1.37e-6`` / ``1.61e-6`` on 2,085 zero-shot Chemotion ATR
+spectra with and without evidence features).
 
-The ONNX graph is self-contained: feature standardization, CoordConv grid,
-hierarchical 8 -> 26 skip connection, and per-head OOF temperature calibration
-are baked in. Feed prepared spectrum channels ``(batch, 2, 901)``, raw 577-D
-``spectral+evidence_v2`` evidence features ``(batch, 577)``, and a phase
-one-hot ``(batch, 3)``; the graph returns calibrated probabilities ``(batch, 34)``
+The ONNX graph is self-contained: 4-channel standardization, 577-D evidence
+standardization with automatic pure-spectral bypass when ``x_ev_raw = 0``,
+CoordConv grid, hierarchical 8 -> 26 skip connection, and per-head OOF
+temperature calibration are baked in. Feed prepared 4-channel spectra
+``(batch, 4, 901)``, raw 577-D ``spectral+evidence_v2`` features ``(batch, 577)``
+(or all zeros / ``None`` for pure-spectral passthrough), and a phase one-hot
+``(batch, 3)``; the graph returns calibrated probabilities ``(batch, 34)``
 (8 family heads followed by 26 specific heads).
 
-Spectrum channels match the aligned NIST training tensor:
-  grid 400..4000 cm^-1 at 4 cm^-1 (901 bins)
-  channel 0: absorbance, rolling-minimum baseline (window 151),
-             Savitzky-Golay smooth (window 11, polyorder 2),
-             min-max normalized on the native grid, then linearly
-             interpolated; values outside the measured span are 0
-  channel 1: Savitzky-Golay first derivative of channel 0
-             (window_length=11, polyorder=3, deriv=1, delta=4.0)
+Spectrum channels on ``GRID_CM1`` (400..4000 cm^-1 at 4 cm^-1, 901 bins):
+  channel 0: global [0, 1] normalized absorbance (rolling-min 151, SG 11/2)
+  channel 1: Savitzky-Golay 1st derivative (window=11, polyorder=3, delta=4.0, edge pad)
+  channel 2: region-normalized absorbance across FP [0:276], DT [276:526],
+             and X-H [526:901] with denominator floor 0.05
+  channel 3: Savitzky-Golay 2nd derivative (window=11, polyorder=3, delta=4.0, edge pad)
 
 Phase one-hot order is ``[gas, condensed, unknown]``.
 Requires ``numpy``, ``scipy``, and ``onnxruntime``. Does not require PyTorch.
@@ -30,19 +31,28 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from scipy.signal import savgol_filter
+from scipy.signal import savgol_coeffs, savgol_filter
 
 GRID_CM1 = np.arange(400.0, 4000.0 + 4.0, 4.0, dtype=np.float64)
 if GRID_CM1.shape != (901,):  # pragma: no cover
     raise RuntimeError(f"Unexpected GRID_CM1 shape: {GRID_CM1.shape}")
 
+# Wavenumber region slices on GRID_CM1 (400..4000 cm^-1, step 4 cm^-1):
+#   FP:  400..1500 cm^-1 -> [0:276]
+#   DT: 1504..2500 cm^-1 -> [276:526]
+#   XH: 2504..4000 cm^-1 -> [526:901]
+REGION_SLICES: tuple[tuple[int, int], ...] = ((0, 276), (276, 526), (526, 901))
+REGION_NORM_FLOOR: float = 0.05
+
+_SG1_KERNEL = savgol_coeffs(11, 3, deriv=1, delta=4.0, use="conv")[::-1].astype(np.float32)
+_SG2_KERNEL = savgol_coeffs(11, 3, deriv=2, delta=4.0, use="conv")[::-1].astype(np.float32)
+
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-_BUNDLED_DIR = _REPO_ROOT / "data" / "training" / "bundled" / "student_hybrid_cnn_tiny"
+_BUNDLED_DIR = _REPO_ROOT / "data" / "training" / "bundled" / "student_hybrid_cnn_4ch_stageb"
 _RUNS_DIR = _REPO_ROOT / "ml" / "runs"
 
-DEFAULT_STUDENT_ONNX_MODEL = _BUNDLED_DIR / "student_hybrid_cnn_tiny.onnx"
-DEFAULT_STUDENT_ONNX_META = _BUNDLED_DIR / "student_hybrid_cnn_tiny_meta.json"
-
+DEFAULT_STUDENT_ONNX_MODEL = _BUNDLED_DIR / "student_hybrid_cnn_4ch_stageb.onnx"
+DEFAULT_STUDENT_ONNX_META = _BUNDLED_DIR / "student_hybrid_cnn_4ch_stageb_meta.json"
 
 LFS_POINTER_SIGNATURE = b"version https://git-lfs.github.com/spec/v1"
 
@@ -84,13 +94,13 @@ def resolve_student_onnx_paths(
     """Resolve the student ONNX model and metadata JSON paths.
 
     Search order when paths are omitted:
-    1. ``ml/runs/student_hybrid_cnn_tiny.{onnx,meta.json}``
-    2. ``data/training/bundled/student_hybrid_cnn_tiny/student_hybrid_cnn_tiny.{onnx,meta.json}``
+    1. ``ml/runs/student_hybrid_cnn_4ch_stageb.{onnx,_meta.json}``
+    2. ``data/training/bundled/student_hybrid_cnn_4ch_stageb/student_hybrid_cnn_4ch_stageb.{onnx,_meta.json}``
     """
     if model_path is not None:
         mp = Path(model_path)
-    elif (_RUNS_DIR / "student_hybrid_cnn_tiny.onnx").is_file():
-        mp = _RUNS_DIR / "student_hybrid_cnn_tiny.onnx"
+    elif (_RUNS_DIR / "student_hybrid_cnn_4ch_stageb.onnx").is_file():
+        mp = _RUNS_DIR / "student_hybrid_cnn_4ch_stageb.onnx"
     else:
         mp = DEFAULT_STUDENT_ONNX_MODEL
 
@@ -98,8 +108,8 @@ def resolve_student_onnx_paths(
         jp = Path(meta_path)
     elif model_path is not None and (mp.parent / f"{mp.stem}_meta.json").is_file():
         jp = mp.parent / f"{mp.stem}_meta.json"
-    elif (_RUNS_DIR / "student_hybrid_cnn_tiny_meta.json").is_file():
-        jp = _RUNS_DIR / "student_hybrid_cnn_tiny_meta.json"
+    elif (_RUNS_DIR / "student_hybrid_cnn_4ch_stageb_meta.json").is_file():
+        jp = _RUNS_DIR / "student_hybrid_cnn_4ch_stageb_meta.json"
     else:
         jp = DEFAULT_STUDENT_ONNX_META
 
@@ -161,16 +171,39 @@ def _to_absorbance(y: np.ndarray, intensity_mode: str) -> np.ndarray:
     raise ValueError(f"Unknown intensity_mode: {intensity_mode!r}")
 
 
+def build_4ch_from_channel0(channel0: np.ndarray, floor: float = REGION_NORM_FLOOR) -> np.ndarray:
+    """Construct ``(4, 901)`` Stage B channels from ``channel0`` (shape ``(901,)``).
+
+    Matches the Stage B training/distillation ``build_4ch`` builder:
+      ch0: global [0, 1] normalized absorbance
+      ch1: Savitzky-Golay 1st derivative (w=11, p=3, delta=4.0, edge/replicate pad)
+      ch2: region-normalized absorbance on FP [0:276], DT [276:526], X-H [526:901] (floor=0.05)
+      ch3: Savitzky-Golay 2nd derivative (w=11, p=3, delta=4.0, edge/replicate pad)
+    """
+    ch0 = np.asarray(channel0, dtype=np.float32).ravel()
+    if ch0.shape != (901,):
+        raise ValueError(f"channel0 must have shape (901,), got {ch0.shape}")
+    a_pad = np.pad(ch0, (5, 5), mode="edge")
+    ch1 = np.correlate(a_pad, _SG1_KERNEL, mode="valid").astype(np.float32)
+    ch3 = np.correlate(a_pad, _SG2_KERNEL, mode="valid").astype(np.float32)
+    parts: list[np.ndarray] = []
+    for s0, s1 in REGION_SLICES:
+        reg = ch0[s0:s1]
+        lo = float(np.min(reg))
+        hi = float(np.max(reg))
+        denom = max(hi - lo, float(floor))
+        parts.append(np.clip((reg - lo) / denom, 0.0, 1.0).astype(np.float32))
+    ch2 = np.concatenate(parts, axis=0).astype(np.float32)
+    return np.stack([ch0, ch1, ch2, ch3], axis=0)
+
+
 def _resample_normalized_to_channels(wn: np.ndarray, normalized: np.ndarray) -> np.ndarray:
-    """Interpolate a sorted, [0, 1]-normalized spectrum onto GRID_CM1 and compute 1st derivative."""
+    """Interpolate a sorted, [0, 1]-normalized spectrum onto GRID_CM1 and build 4 channels."""
     channel0 = np.interp(GRID_CM1, wn, normalized)
     channel0[(GRID_CM1 < wn[0]) | (GRID_CM1 > wn[-1])] = 0.0
     # Reference aligned tensors store channel 0 as float16, then cast to float32.
     channel0 = channel0.astype(np.float16).astype(np.float32)
-    channel1 = savgol_filter(
-        channel0, window_length=11, polyorder=3, deriv=1, delta=4.0
-    ).astype(np.float32)
-    return np.stack([channel0, channel1], axis=0)
+    return build_4ch_from_channel0(channel0)
 
 
 def prepare_spectrum_channels(
@@ -178,7 +211,7 @@ def prepare_spectrum_channels(
     y: np.ndarray,
     intensity_mode: str = "absorbance",
 ) -> np.ndarray:
-    """Resample a raw spectrum to ``(2, 901)`` channels used by the student.
+    """Resample a raw spectrum to ``(4, 901)`` channels used by the Stage B student.
 
     ``wn`` and ``y`` are raw wavenumber (cm^-1) and intensity. Micrometer axes
     must already be converted to cm^-1. ``intensity_mode`` is ``absorbance``,
@@ -215,7 +248,7 @@ def prepare_spectrum_channels(
 
 
 def prepare_spectrum_channels_from_processed(wn: np.ndarray, y: np.ndarray) -> np.ndarray:
-    """Build ``(2, 901)`` channels from an already-preprocessed ``(wn, y)`` spectrum.
+    """Build ``(4, 901)`` channels from an already-preprocessed ``(wn, y)`` spectrum.
 
     Matches ``prepare_spectrum_channels`` bit-for-bit when ``(wn, y)`` comes from
     ``lib.spectrum.load_processed_spectrum`` (rolling-min 151, SG 11/2, min-max [0, 1]).
@@ -340,7 +373,7 @@ def infer_phase_from_metadata(
 
 
 class StudentHybridCNNOnnx:
-    """Zero-PyTorch ONNX Runtime wrapper for ``student_hybrid_cnn_tiny``."""
+    """Zero-PyTorch ONNX Runtime wrapper for ``student_hybrid_cnn_4ch_stageb``."""
 
     def __init__(
         self,
@@ -351,7 +384,7 @@ class StudentHybridCNNOnnx:
             import onnxruntime as ort
         except ImportError as exc:
             raise ImportError(
-                "onnxruntime is required for student_hybrid_cnn_tiny ONNX inference. "
+                "onnxruntime is required for student_hybrid_cnn_4ch_stageb ONNX inference. "
                 "Install with pip install onnxruntime (or pip install -e .[onnx]), "
                 "or select the 577-D LinearSVC backend with --ml-backend svm."
             ) from exc
@@ -383,29 +416,38 @@ class StudentHybridCNNOnnx:
         self.session = ort.InferenceSession(
             str(mp), sess_options=opts, providers=["CPUExecutionProvider"]
         )
+        self._spec_input_name = self.session.get_inputs()[0].name
 
     def predict_channels(
         self,
         x_spec: np.ndarray,
-        x_ev_577: np.ndarray,
-        phase: Any,
+        x_ev_577: np.ndarray | None = None,
+        phase: Any = "unknown",
     ) -> dict[str, Any]:
+        """Run inference on ``(4, 901)`` or ``(batch, 4, 901)`` channels.
+
+        Pass ``x_ev_577=None`` (or all zeros) to trigger the baked-in pure-spectral
+        passthrough mode inside the ONNX graph.
+        """
         x_spec = np.asarray(x_spec, dtype=np.float32)
         if x_spec.ndim == 2:
             x_spec = x_spec[None, ...]
-        if x_spec.ndim != 3 or x_spec.shape[1:] != (2, 901):
+        if x_spec.ndim != 3 or x_spec.shape[1:] != (4, 901):
             raise ValueError(
-                f"x_spec must have shape (2, 901) or (batch, 2, 901), got {x_spec.shape}"
+                f"x_spec must have shape (4, 901) or (batch, 4, 901), got {x_spec.shape}"
             )
-        x_ev = np.asarray(x_ev_577, dtype=np.float32)
-        if x_ev.ndim == 1:
-            x_ev = x_ev[None, ...]
-        if x_ev.ndim != 2 or x_ev.shape[1] != 577:
-            raise ValueError(
-                f"x_ev_577 must have shape (577,) or (batch, 577), got {x_ev.shape}"
-            )
-        if x_ev.shape[0] != x_spec.shape[0]:
-            raise ValueError("spectrum and evidence batch sizes differ")
+        if x_ev_577 is None:
+            x_ev = np.zeros((x_spec.shape[0], 577), dtype=np.float32)
+        else:
+            x_ev = np.asarray(x_ev_577, dtype=np.float32)
+            if x_ev.ndim == 1:
+                x_ev = x_ev[None, ...]
+            if x_ev.ndim != 2 or x_ev.shape[1] != 577:
+                raise ValueError(
+                    f"x_ev_577 must have shape (577,) or (batch, 577), got {x_ev.shape}"
+                )
+            if x_ev.shape[0] != x_spec.shape[0]:
+                raise ValueError("spectrum and evidence batch sizes differ")
 
         if isinstance(phase, (list, tuple, np.ndarray)) and np.asarray(phase).ndim == 2:
             phase_oh = np.asarray(phase, dtype=np.float32)
@@ -421,7 +463,7 @@ class StudentHybridCNNOnnx:
         probs = self.session.run(
             ["probs"],
             {
-                "x_spec_raw": x_spec,
+                self._spec_input_name: x_spec,
                 "x_ev_raw": x_ev,
                 "phase_oh": phase_oh,
             },
@@ -438,11 +480,14 @@ class StudentHybridCNNOnnx:
         self,
         wn: np.ndarray,
         y: np.ndarray,
-        x_ev_577: np.ndarray,
+        x_ev_577: np.ndarray | None = None,
         phase: Any = "unknown",
         intensity_mode: str = "absorbance",
     ) -> dict[str, Any]:
-        """Run ``(wn, y, x_ev_577, phase) ->`` calibrated 34-head probabilities."""
+        """Run ``(wn, y, x_ev_577, phase) ->`` calibrated 34-head probabilities.
+
+        Pass ``x_ev_577=None`` (or zeros) for pure-spectral passthrough.
+        """
         channels = prepare_spectrum_channels(wn, y, intensity_mode=intensity_mode)
         return self.predict_channels(channels, x_ev_577, phase)
 
@@ -450,7 +495,7 @@ class StudentHybridCNNOnnx:
         self,
         wn: np.ndarray,
         y: np.ndarray,
-        x_ev_577: np.ndarray,
+        x_ev_577: np.ndarray | None = None,
         *,
         phase: Any = "unknown",
         intensity_mode: str = "absorbance",
@@ -480,7 +525,7 @@ def load_student_onnx_bundles(
     model_path: str | Path | None = None,
     meta_path: str | Path | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Load ``student_hybrid_cnn_tiny`` as ``(family_bundle, specific_bundle)`` dicts.
+    """Load ``student_hybrid_cnn_4ch_stageb`` as ``(family_bundle, specific_bundle)`` dicts.
 
     Both bundles share a single ``StudentHybridCNNOnnx`` session and conform to
     the bundle interface expected by ``ml.ftir_pipeline.run_evidence_first_pipeline``
@@ -509,9 +554,9 @@ def load_student_onnx_bundles(
             "meta": {
                 "ontology": "v4",
                 "model_kind": kind,
-                "model_name": str(student.meta.get("model_name") or "student_hybrid_cnn_tiny"),
+                "model_name": str(student.meta.get("model_name") or "student_hybrid_cnn_4ch_stageb"),
                 "format": str(student.meta.get("format") or "onnx_fp32"),
-                "feature_set": "spectral+evidence_v2",
+                "feature_set": "spectral_4ch+evidence_v2",
                 "feature_dim": 577,
                 "label_names": labels,
                 "per_label_thresholds": thr_map,
@@ -536,24 +581,27 @@ def predict_student_onnx_bundle(
     wn_arr = np.asarray(wn, dtype=float)
     y_arr = np.asarray(y, dtype=float)
 
-    from ml.ftir_evidence import extract_spectral_evidence
-    from ml.structural_fg_svm import build_feature_row_layout
+    if bool(md.get("pure_spectral", False)):
+        x_ev: np.ndarray | None = None
+    else:
+        from ml.ftir_evidence import extract_spectral_evidence
+        from ml.structural_fg_svm import build_feature_row_layout
 
-    ev_extra = (
-        evidence
-        if evidence is not None
-        else extract_spectral_evidence(wn_arr, y_arr, peaks=None, config={"ontology": "v4"})
-    )
-    x_ev, _ = build_feature_row_layout(
-        wn_arr,
-        y_arr,
-        md,
-        feature_set="spectral+evidence_v2",
-        calc=None,
-        mordred_dim=0,
-        smarts_feature_labels=[],
-        evidence=ev_extra,
-    )
+        ev_extra = (
+            evidence
+            if evidence is not None
+            else extract_spectral_evidence(wn_arr, y_arr, peaks=None, config={"ontology": "v4"})
+        )
+        x_ev, _ = build_feature_row_layout(
+            wn_arr,
+            y_arr,
+            md,
+            feature_set="spectral+evidence_v2",
+            calc=None,
+            mordred_dim=0,
+            smarts_feature_labels=[],
+            evidence=ev_extra,
+        )
 
     phase = infer_phase_from_metadata(md)
     already_processed = bool(md.get("_spectrum_is_processed", False))
