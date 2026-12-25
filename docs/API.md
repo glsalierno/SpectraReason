@@ -322,7 +322,7 @@ A model bundle (loaded `.joblib`) contains `model`, `scaler`, `labels`,
 `per_label_thresholds`, and `split`). The bundled v4 models use
 `feature_set = "spectral+evidence_v2"` with `feature_dim = 577` (14 spectral window
 statistics + 562 evidence-v2 columns + 1 structure flag). The family model has 8 heads and
-the specific model has 27.
+the specific model has 26.
 
 ### Resolved issue: ML advisory inference at `edf8990`
 

@@ -55,7 +55,6 @@ TRAINABLE_BASIC_V4: tuple[str, ...] = TRAINABLE_FAMILY_V4
 TRAINABLE_SPECIFIC_V4: tuple[str, ...] = (
     "alcohol",
     "phenol",
-    "carboxylic_acid_OH",
     "primary_amine",
     "secondary_amine",
     "tertiary_amine",
@@ -583,12 +582,6 @@ def infer_v4_specific_smarts(mol: Any, label_names: list[str] | None = None) -> 
     out: dict[str, int] = {}
     for lab in targets:
         v = int(raw.get(lab, 0))
-        if lab == "carboxylic_acid_OH" and v == 0:
-            v = max(v, int(raw.get("carboxylic_acid", 0)))
-        if lab == "aliphatic_amine" and v == 0:
-            v = max(v, int(raw.get("primary_amine", 0)), int(raw.get("secondary_amine", 0)))
-        if lab == "aniline_like_amine" and v == 0:
-            v = max(v, int(raw.get("primary_amine", 0)))
         out[lab] = v
     return out
 

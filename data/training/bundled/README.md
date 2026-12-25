@@ -12,12 +12,12 @@ Path: `data/training/bundled/v4_production/`
 | File | Role |
 |------|------|
 | `struct_fg_family_v4_ontology_latest.joblib` | Family OvR SVM (8 heads), calibrated |
-| `struct_fg_specific_v4_ontology_latest.joblib` | Specific OvR SVM (~27 heads), calibrated |
+| `struct_fg_specific_v4_ontology_latest.joblib` | Specific OvR SVM (26 heads, cleaned SMARTS), calibrated |
 | `ds_v4_family_spectral_evidence_v2_nist.npz` | Training matrix **X**, **Y** (family) |
 | `ds_v4_specific_spectral_evidence_v2_nist.npz` | Training matrix **X**, **Y** (specific) |
 | `*.meta.json` | Build provenance (15.6k rows, 577-D `spectral+evidence_v2`) |
 | `pubchem_train_writable.json` | PubChem SMILES/InChI cache used at build time |
-| `benchmarks/` | Held-out benchmark summary (JSON) and per-label metrics (CSV) for the bundled 577-D models |
+| `benchmarks/` | Held-out benchmark summary (`v4_v101_benchmark_summary.json`), 14-D / 434-D / 577-D ablation table (`v4_v101_ablation_table.csv`) and per-label metrics (CSV) for the bundled cleaned-SMARTS 577-D models |
 
 **Feature vector (577-D):** 14 spectral window stats + 562 evidence-v2 columns + `has_structure` flag.  
 **Not in X:** Mordred/RDKit descriptors (SMARTS weak labels only, via PubChem structures).
