@@ -23,6 +23,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "peak_min_height": None,
     "peak_min_prominence": None,
     "peak_match_tolerance_cm1": 25.0,
+    "carbonyl_match_tolerance_cm1": 10.0,
     "region_signal_frac": 0.12,
     "min_region_points": 3,
 }
@@ -127,11 +128,35 @@ def _enrich_peaks_with_quality(
     return out
 
 
+_CARBONYL_BAND_IDS: frozenset[str] = frozenset(
+    {
+        "ketone_co",
+        "aldehyde_co",
+        "ester_co",
+        "carboxylic_co",
+        "amide_co",
+        "carbonate_co",
+        "urethane_co",
+    }
+)
+
+
+def _is_gas_phase(md: dict[str, Any] | None, cfg: dict[str, Any]) -> bool:
+    for src in (md or {}, cfg or {}):
+        for key in ("state", "phase", "sample_state", "physical_state"):
+            val = str(src.get(key) or "").strip().lower()
+            if any(tok in val for tok in ("gas", "vapor", "vapour")):
+                return True
+    return False
+
+
 def extract_spectral_evidence(
     wavenumber: np.ndarray,
     absorbance: np.ndarray,
     peaks: list[dict[str, Any]] | None = None,
     config: dict[str, Any] | None = None,
+    *,
+    md: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
     Extract JSON-serializable spectral evidence: peaks, regions, band matches, ratios.
@@ -224,29 +249,63 @@ def extract_spectral_evidence(
 
     band_matches: list[dict[str, Any]] = []
     tol = float(cfg["peak_match_tolerance_cm1"])
+    co_tol = min(tol, float(cfg.get("carbonyl_match_tolerance_cm1", 10.0)))
     sig_frac = float(cfg["region_signal_frac"])
+    gas_phase = _is_gas_phase(md, cfg)
     library = load_band_library(prefer_python=True)
 
     for band in library:
+        bid = str(band["id"])
         lo = float(band["region_min_cm1"])
         hi = float(band["region_max_cm1"])
-        near_all = peaks_near_band(peak_list, lo, hi, tolerance_cm1=tol)
+        if bid == "ester_co" and gas_phase:
+            # Gas-phase ester C=O shifts blue to ~1750–1770 cm⁻¹.
+            lo, hi = 1735.0, 1775.0
+        band_tol = co_tol if bid in _CARBONYL_BAND_IDS else tol
+        near_all = peaks_near_band(peak_list, lo, hi, tolerance_cm1=band_tol)
+        if bid == "acid_oh_broad":
+            # Exclude sharp aliphatic C–H stretches (2850–2965 cm⁻¹) from broad acid O–H matching.
+            near_all = [
+                p
+                for p in near_all
+                if not (2850.0 <= float(p.get("wn_cm1", 0)) <= 2965.0)
+            ]
         near_diag = [
             p
             for p in near_all
             if str(p.get("peak_role", "diagnostic_peak")) == "diagnostic_peak"
         ]
-        m = (wn >= lo) & (wn <= hi)
+        if bid == "acid_oh_broad":
+            m = (wn >= lo) & (wn <= hi) & ~((wn >= 2830.0) & (wn <= 2990.0))
+        else:
+            m = (wn >= lo) & (wn <= hi)
         region_max = float(np.max(y[m])) if int(np.count_nonzero(m)) >= int(cfg["min_region_points"]) else 0.0
         rel_max = _norm_signal(region_max, y_max)
-        peak_support = max(
-            (
-                float(p.get("rel_height", 0))
-                * float(p.get("rule_support_weight", 1.0) or 0.0)
-                for p in near_diag
-            ),
-            default=0.0,
-        )
+        if bid in _CARBONYL_BAND_IDS:
+            peak_support = 0.0
+            for p in near_diag:
+                pwn = float(p.get("wn_cm1", 0))
+                if lo <= pwn <= hi:
+                    dist_w = 1.0
+                else:
+                    dist = min(abs(pwn - lo), abs(pwn - hi))
+                    dist_w = max(0.0, 1.0 - dist / (band_tol + 1e-9))
+                val = (
+                    float(p.get("rel_height", 0))
+                    * float(p.get("rule_support_weight", 1.0) or 0.0)
+                    * dist_w
+                )
+                if val > peak_support:
+                    peak_support = val
+        else:
+            peak_support = max(
+                (
+                    float(p.get("rel_height", 0))
+                    * float(p.get("rule_support_weight", 1.0) or 0.0)
+                    for p in near_diag
+                ),
+                default=0.0,
+            )
         support_score = max(rel_max, peak_support)
         matched = support_score >= sig_frac
         peak_qualities = [str(p.get("peak_quality", "")) for p in near_all if p.get("peak_quality")]
@@ -622,6 +681,9 @@ def build_local_hover_context(
 
     matched_raw: list[tuple[dict[str, Any], float | None, float]] = []
     for band in library:
+        if str(band.get("id")) == "acid_oh_broad" and 2850.0 <= nu <= 2965.0:
+            # Never show carboxylic_acid_OH on sharp aliphatic C–H peaks in 2850–2965 cm⁻¹.
+            continue
         if not _band_matches_wavenumber(nu, band, peaks, tolerance_cm1):
             continue
         key = _fg_rule_key_for_band(band, assignments)

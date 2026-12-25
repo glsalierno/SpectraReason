@@ -153,12 +153,24 @@ def is_front_audience(audience: str) -> bool:
     return str(audience or "").lower() == "front"
 
 
-def front_page_header(*, n_spectra: int, audience: str) -> tuple[str, str]:
+def front_page_header(
+    *,
+    n_spectra: int,
+    audience: str,
+    ml_backend: str | None = None,
+) -> tuple[str, str]:
     if is_front_audience(audience):
         title = "FTIR spectroscopic interpretation report"
+        bk = str(ml_backend or "").strip().lower()
+        if bk in ("onnx", "student", "student_onnx"):
+            advisory = "optional calibrated student ONNX advisory layer"
+        elif bk in ("svm", "svm_fallback"):
+            advisory = "optional calibrated SVM advisory layer"
+        else:
+            advisory = "optional calibrated ML advisory layer"
         subtitle = (
             f"{n_spectra} {'spectrum' if n_spectra == 1 else 'spectra'} · "
-            "evidence-first interpretation with optional calibrated SVM advisory layer"
+            f"evidence-first interpretation with {advisory}"
         )
         return title, subtitle
     return "Structural FG SVM — interactive Kronecker report", f"{n_spectra} spectra | evidence-first FTIR + Kronecker"

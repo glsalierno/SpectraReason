@@ -73,7 +73,7 @@ def run_evidence_first_pipeline(
         atr_aware=atr_aware if atr_aware is not None else ev_cfg.get("atr_aware"),
     )
     md = merge_measurement_into_metadata(md, measurement)
-    evidence = extract_spectral_evidence(wn, y, peaks=peaks, config=ev_cfg)
+    evidence = extract_spectral_evidence(wn, y, peaks=peaks, config=ev_cfg, md=md)
     evidence["measurement"] = measurement
     try:
         from ml.ftir_artifacts import detect_spectral_artifacts
@@ -246,22 +246,23 @@ def _build_consensus(
     per_label: dict[str, Any] = {}
     for lab in labels:
         rule_score = float((rule_result.get("assignments") or {}).get(lab, {}).get("score", 0))
-        ml_b = float(
-            (((ml_basic or {}).get("per_label") or {}).get(lab, {}).get("ml_probability"))
-            or (((ml_basic or {}).get("per_label") or {}).get(lab, {}).get("ml_score"))
-            or 0
-        )
-        ml_s = float(
-            (((ml_subtle or {}).get("per_label") or {}).get(lab, {}).get("ml_probability"))
-            or (((ml_subtle or {}).get("per_label") or {}).get(lab, {}).get("ml_score"))
-            or 0
-        )
-        ml_l = float(
-            (((ml_legacy or {}).get("per_label") or {}).get(lab, {}).get("ml_probability"))
-            or (((ml_legacy or {}).get("per_label") or {}).get(lab, {}).get("ml_score"))
-            or 0
-        )
-        ml_max = max(ml_b, ml_s, ml_l)
+        ent_b = ((ml_basic or {}).get("per_label") or {}).get(lab) or {}
+        ent_s = ((ml_subtle or {}).get("per_label") or {}).get(lab) or {}
+        ent_l = ((ml_legacy or {}).get("per_label") or {}).get(lab) or {}
+        ml_b = float(ent_b.get("ml_probability") if ent_b.get("ml_probability") is not None else (ent_b.get("ml_score") or 0))
+        ml_s = float(ent_s.get("ml_probability") if ent_s.get("ml_probability") is not None else (ent_s.get("ml_score") or 0))
+        ml_l = float(ent_l.get("ml_probability") if ent_l.get("ml_probability") is not None else (ent_l.get("ml_score") or 0))
+        subtle_direct = lab in ((ml_subtle or {}).get("ml_probabilities") or {})
+        basic_direct = lab in ((ml_basic or {}).get("ml_probabilities") or {})
+        if subtle_direct:
+            ml_max = ml_s
+            ml_thr = float(ent_s.get("ml_threshold") or 0.45)
+        elif basic_direct:
+            ml_max = ml_b
+            ml_thr = float(ent_b.get("ml_threshold") or 0.45)
+        else:
+            ml_max = max(ml_b, ml_s, ml_l)
+            ml_thr = float(ent_s.get("ml_threshold") or ent_b.get("ml_threshold") or ent_l.get("ml_threshold") or 0.45)
 
         if fusion_mode == "ml_only" and ml_max > 0:
             final = ml_max
@@ -281,7 +282,7 @@ def _build_consensus(
             "ml_probability_subtle": ml_s or None,
             "ml_probability_legacy": ml_l or None,
             "final_score": round(final, 4),
-            "agreement_status": _consensus_agreement(rule_score, ml_max),
+            "agreement_status": _consensus_agreement(rule_score, ml_max, ml_threshold=ml_thr),
             "confidence_class": rent.get("confidence_class"),
             "evidence_completeness": rent.get("evidence_completeness"),
             "assignment_type": rent.get("assignment_type"),
@@ -315,15 +316,21 @@ def _build_consensus(
     }
 
 
-def _consensus_agreement(rule_score: float, ml_p: float) -> str:
-    if rule_score >= 0.35 and ml_p >= 0.45 and abs(rule_score - ml_p) <= 0.15:
+def _consensus_agreement(
+    rule_score: float,
+    ml_p: float,
+    *,
+    rule_threshold: float = 0.35,
+    ml_threshold: float = 0.45,
+) -> str:
+    rule_pos = rule_score >= rule_threshold
+    ml_pos = ml_p >= ml_threshold
+    if rule_pos and ml_pos:
         return "rule_and_ml_agree"
-    if rule_score < 0.15 and ml_p >= 0.45:
-        return "ml_only_warning"
-    if rule_score >= 0.35 and ml_p < 0.2:
-        return "rule_only"
-    if rule_score >= 0.35 and ml_p >= 0.45:
-        return "conflict"
+    if (not rule_pos) and ml_pos:
+        return "ml_only_warning" if rule_score < 0.15 else "conflict"
+    if rule_pos and (not ml_pos):
+        return "rule_only" if ml_p < min(0.2, ml_threshold * 0.5) else "conflict"
     return "insufficient_evidence"
 
 

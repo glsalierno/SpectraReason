@@ -30,6 +30,7 @@ EVIDENCE_GROUPS: dict[str, list[str]] = {
     "alkyne_cc_g": ["alkyne_cc"],
     "ketone_co_g": ["ketone_co"],
     "aldehyde_co_g": ["aldehyde_co"],
+    "aldehydic_ch_g": ["aldehydic_ch_fermi"],
     "ether_co_g": ["ether_co"],
     "aryl_ether_co_g": ["aryl_ether_co"],
     "alcohol_oh_g": ["alcohol_oh", "broad_oh"],
@@ -38,6 +39,7 @@ EVIDENCE_GROUPS: dict[str, list[str]] = {
     "cyclic_nh_g": ["cyclic_amine_nh"],
     "carbonate_co_g": ["carbonate_co"],
     "urethane_co_g": ["urethane_co"],
+    "urethane_nh_g": ["amide_nh", "amine_nh", "amine_nh2"],
     "amine_nh_g": ["amine_nh", "amine_nh2"],
 }
 
@@ -184,7 +186,7 @@ V3_GUARDRAILS: dict[str, dict[str, Any]] = {
         "caution_messages": [],
     },
     "aldehyde": {
-        "required_groups": ["aldehyde_co_g"],
+        "required_groups": ["aldehyde_co_g", "aldehydic_ch_g"],
         "missing_required_cap": 0.45,
         "single_band_cap": 0.3,
         "competitors": ["ketone", "ester"],
@@ -232,7 +234,7 @@ V3_GUARDRAILS: dict[str, dict[str, Any]] = {
         "caution_messages": [],
     },
     "urethane": {
-        "required_groups": ["urethane_co_g"],
+        "required_groups": ["urethane_co_g", "urethane_nh_g"],
         "missing_required_cap": 0.45,
         "single_band_cap": 0.26,
         "competitors": ["amide", "ester", "ketone"],
@@ -770,6 +772,12 @@ def _classify_assignment(
 
     if score < 0.08:
         return "not_supported", evc, "specific"
+    if artifact_limited:
+        if score >= 0.28:
+            return "tentative", evc, "specific"
+        if score >= 0.12:
+            return "local_possible", evc, "local_band_only"
+        return "not_supported", evc, "specific"
     if complete and score >= 0.85:
         return "strong", evc, "specific"
     if complete and score >= 0.6:
@@ -915,7 +923,8 @@ def apply_v3_guardrails(
             score = new_score
 
         if artifact_limited and score > 0.45:
-            score = min(score, 0.48)
+            # Downgrade confidence smoothly while preserving relative ranking between distinct rule scores.
+            score = round(0.45 + (score - 0.45) * 0.25, 4)
             notes.append("Artifact / overlap context limits confidence.")
 
         conflict = best_comp >= 0.5 and score < best_comp - 0.08

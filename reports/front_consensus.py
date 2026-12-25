@@ -404,9 +404,26 @@ def build_consensus_interpretation_text(pipeline: dict[str, Any], *, ml_enabled:
         disp = front_display_name(lab, pipeline, ent)
         conf = professional_confidence_label(ent, pipeline, lab)
         if conf in ("Strong match", "Supported", "Supported with overlap"):
-            lead_parts.append(disp.lower() if conf != "Tentative subclass" else f"tentative {disp.lower()}")
+            lead_parts.append(disp.lower())
     if not lead_parts:
-        lead_parts.append("hydroxy- and C–O-containing aromatic/heteroaromatic chemistry")
+        # Surface top paired-evidence tentative leader(s) before falling back to generic prose.
+        paired_tentative = [
+            (lab, ent)
+            for lab, ent in ranked
+            if (
+                float(ent.get("required_evidence_fraction", 0) or 0) >= 1.0
+                and len(ent.get("supporting_band_ids") or []) >= 2
+                and float(ent.get("score", 0) or 0) >= 0.25
+            )
+        ]
+        fallback_candidates = paired_tentative or [
+            (lab, ent) for lab, ent in ranked[:2] if float(ent.get("score", 0) or 0) >= 0.25
+        ]
+        for lab, ent in fallback_candidates[:2]:
+            disp = front_display_name(lab, pipeline, ent)
+            lead_parts.append(f"tentative {disp.lower()}")
+    if not lead_parts:
+        lead_parts.append("tentative organic chemistry (confirm with paired diagnostic bands)")
 
     parts = [
         f"This spectrum is most consistent with {', '.join(lead_parts[:3])}.",

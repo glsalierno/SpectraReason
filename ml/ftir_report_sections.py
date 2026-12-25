@@ -171,11 +171,12 @@ def ml_refinement_html(ml_block: dict[str, Any] | None, *, title: str) -> str:
         if ent.get("ml_probability") is None and ent.get("ml_score") is None and rule_s < 0.05:
             continue
         if ent.get("ml_probability") is not None:
-            disp = str(ent.get("ml_score_label") or ml_disp or "").lower()
-            if "calibrated svm probability" in disp or "calibrated" in disp:
+            raw_lbl = str(ent.get("ml_score_label") or ml_disp or "ML")
+            disp = raw_lbl.lower()
+            if "calibrated svm probability" in disp or ("calibrated" in disp and "svm" in disp):
                 ml_cell = f"{float(ent['ml_probability']):.3f} (calibrated SVM probability)"
             else:
-                ml_cell = f"{float(ent['ml_probability']):.3f} ({_esc(ent.get('ml_score_label', 'ML'))})"
+                ml_cell = f"{float(ent['ml_probability']):.3f} ({_esc(raw_lbl)})"
         elif ent.get("ml_score") is not None:
             ml_cell = f"{float(ent['ml_score']):.4f} ({_esc(ent.get('ml_score_label', 'SVM score'))})"
         else:

@@ -28,13 +28,13 @@ def _map_ml_label_to_rule(ml_label: str) -> list[str]:
         "amine": ["primary_amine", "secondary_amine", "tertiary_amine"],
         "amine_or_amide": ["primary_amine", "secondary_amine", "tertiary_amine", "amide"],
         "carbonyl": ["ketone", "aldehyde", "ester", "carboxylic_acid", "amide"],
-        "aromatic": ["aromatic", "heteroaromatic"],
+        "aromatic": ["aromatic"],
         "halide": [],
         "nitro": ["nitro"],
         "nitrile": ["nitrile"],
         "alkene": ["alkene"],
         "alkyne": ["alkyne"],
-        "ether": ["ether", "aryl_ether"],
+        "ether": ["ether"],
         "ester": ["ester"],
         "carboxylic_acid": ["carboxylic_acid"],
         "ether_or_ester": ["ether", "aryl_ether", "ester"],
@@ -127,12 +127,19 @@ def refine_assignments_with_ml(
 
         ml_raw = 0.0
         best_ml = ""
-        for ml_lab, p in ml_probs.items():
-            if lab in _map_ml_label_to_rule(ml_lab):
-                pv = float(p)
-                if pv > ml_raw:
-                    ml_raw = pv
-                    best_ml = str(ml_lab)
+        # Prefer an exact ML head match for this label; never let a parent family head
+        # overwrite a specific head's own probability or populate carboxylic_acid_OH.
+        exact_key = next((k for k in ml_probs if k.lower().strip() == lab.lower().strip()), None)
+        if exact_key is not None:
+            ml_raw = float(ml_probs[exact_key])
+            best_ml = str(exact_key)
+        elif lab != "carboxylic_acid_OH":
+            for ml_lab, p in ml_probs.items():
+                if lab in _map_ml_label_to_rule(ml_lab):
+                    pv = float(p)
+                    if pv > ml_raw:
+                        ml_raw = pv
+                        best_ml = str(ml_lab)
 
         if is_v4(onto):
             ocat = str(rule_entry.get("ontology_category") or "")
@@ -172,15 +179,14 @@ def refine_assignments_with_ml(
         elif mg == "moderate" and fusion_mode in ("weighted", "gate") and weak_ev and not weak_cls:
             final_score = min(float(final_score), max(rule_score + 0.18, 0.62))
 
-        rule_high = rule_score >= ml_threshold
+        rule_high = rule_score >= 0.35
         agreement: AgreementStatus = "insufficient_evidence"
         if rule_high and ml_high:
-            if ml_is_proba:
-                agreement = "rule_and_ml_agree" if abs(rule_score - ml_p) <= agree_delta else "conflict"
-            else:
-                agreement = "rule_and_ml_agree"
+            agreement = "rule_and_ml_agree"
         elif (not rule_high) and ml_high and rule_score < gate_min_rule_score:
             agreement = "ml_only_warning"
+        elif (not rule_high) and ml_high:
+            agreement = "conflict"
         elif rule_high and (not ml_high):
             agreement = "rule_only"
 
@@ -203,6 +209,8 @@ def refine_assignments_with_ml(
             "ml_score": round(ml_p, 6),
             "ml_score_label": ml_display,
             "ml_probability": round(ml_p, 4) if model_bundle and ml_is_proba else None,
+            "ml_threshold": round(ml_thr, 4),
+            "ml_source_label": best_ml or None,
             "final_score": round(float(final_score), 4),
             "agreement_status": agreement,
             "confidence": rule_entry.get("confidence", "low"),

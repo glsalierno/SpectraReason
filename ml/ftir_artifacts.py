@@ -205,8 +205,18 @@ def detect_spectral_artifacts(
     }
     cautions: list[str] = []
 
-    broad = float(oh.get("broadness", 0) or 0)
-    oh_rel = float(oh.get("rel_max", 0) or 0)
+    # Measure moisture O–H broadness strictly above 3150 cm⁻¹ so sharp 2850–2965 cm⁻¹
+    # aliphatic C–H stretches never trigger a false moisture flag.
+    m_oh_hi = (wn > 3150.0) & (wn <= 3700.0)
+    if np.any(m_oh_hi) and y_max > 0:
+        seg_oh = y[m_oh_hi]
+        oh_mean = float(np.nanmean(seg_oh))
+        oh_std = float(np.nanstd(seg_oh))
+        broad = float(oh_std / (oh_mean + 1e-9)) if oh_mean > 1e-9 else 0.0
+        oh_rel = float(np.nanmax(seg_oh) / (y_max + 1e-9))
+    else:
+        broad = 0.0
+        oh_rel = 0.0
     if broad > 0.55 and oh_rel > 0.35:
         flags["water_vapor_or_moisture_like"] = True
         cautions.append(
@@ -229,7 +239,28 @@ def detect_spectral_artifacts(
     fp_rel = float(fp.get("rel_max", 0) or 0)
     c_o = regions.get("c_o_stretch", {})
     c_o_rel = float(c_o.get("rel_max", 0) or 0)
-    if fp_rel > 0.55 and c_o_rel > 0.35:
+    # Require genuine multi-peak crowding in 900–1400 cm⁻¹ rather than a single
+    # dominant diagnostic ester/ether C–O band (e.g. ~1240 cm⁻¹).
+    ev_peaks = evidence.get("peaks")
+    fp_mean = float(fp.get("mean", 0) or 0)
+    fp_max_val = float(fp.get("max", 0) or 0)
+    fp_fill = float(fp_mean / (fp_max_val + 1e-9)) if fp_max_val > 1e-9 else 0.0
+    if isinstance(ev_peaks, list) and ev_peaks:
+        fp_mod_peaks = [
+            pk
+            for pk in ev_peaks
+            if 900.0 <= float(pk.get("wn_cm1", pk.get("wn", 0)) or 0) <= 1400.0
+            and float(pk.get("rel_height", pk.get("height", 0)) or 0) >= 0.22
+        ]
+        fp_strong_peaks = [
+            pk
+            for pk in fp_mod_peaks
+            if float(pk.get("rel_height", pk.get("height", 0)) or 0) >= 0.35
+        ]
+        is_crowded = len(fp_mod_peaks) >= 3 or (len(fp_strong_peaks) >= 2 and fp_fill >= 0.22)
+    else:
+        is_crowded = fp_fill >= 0.25 or fp_max_val <= 1e-9
+    if fp_rel > 0.55 and c_o_rel > 0.35 and is_crowded:
         flags["fingerprint_crowding"] = True
         cautions.append(
             "Dense fingerprint / C–O overlap — siloxane vs ether vs ester requires paired evidence, not one band."

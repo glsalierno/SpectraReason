@@ -598,10 +598,11 @@ def build_explainable_assignments_table_html(
                     return "no corresponding ML head"
             if ml_ent.get("ml_probability") is not None:
                 ml_s = f"{float(ml_ent['ml_probability']):.3f}"
-                lbl = str(ml_ent.get("ml_score_label") or "").lower()
-                if "calibrated svm probability" in lbl or ("calibrated" in lbl and "probability" in lbl):
+                raw_lbl = str(ml_ent.get("ml_score_label") or "ML")
+                lbl = raw_lbl.lower()
+                if "calibrated svm probability" in lbl or ("calibrated" in lbl and "svm" in lbl):
                     return f"{ml_s} (calibrated SVM probability)"
-                return f"{ml_s} ({_esc(ml_ent.get('ml_score_label', 'ML'))})"
+                return f"{ml_s} ({_esc(raw_lbl)})"
             if ml_ent.get("ml_score") is not None:
                 return f"{float(ml_ent['ml_score']):.4f} ({_esc(ml_ent.get('ml_score_label', 'SVM score'))})"
             return "—"
