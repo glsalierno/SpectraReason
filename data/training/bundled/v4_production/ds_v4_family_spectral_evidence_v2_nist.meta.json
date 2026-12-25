@@ -28,7 +28,7 @@
   "dropped_label_records": [],
   "possible_structural_label_feature_leakage": false,
   "label_feature_smarts_leakage": false,
-  "smarts_library_version_hash": "9b6f6407e5468049",
+  "smarts_library_version_hash": "b3b530c94f2932bd",
   "min_label_positives": 20,
   "n_spectral": 14,
   "n_smarts": 0,

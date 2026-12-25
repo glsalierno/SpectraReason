@@ -114,12 +114,29 @@ dataset and split sizes come from the metadata stored in the bundled artifacts u
 
 | Model | Label heads | Spectra in dataset | Held-out test spectra | Test macro-F1 |
 |-------|------------:|-------------------:|----------------------:|--------------:|
-| Family v4 (`struct_fg_family_v4_ontology_latest.joblib`) | 8 | 15,635 | 3,127 | 0.7253 |
-| Specific v4 (`struct_fg_specific_v4_ontology_latest.joblib`) | 27 | 15,751 | 3,151 | 0.5791 |
+| Family v4 (`struct_fg_family_v4_ontology_latest.joblib`) | 8 | 15,635 | 3,127 | 0.7499 |
+| Specific v4 (`struct_fg_specific_v4_ontology_latest.joblib`) | 26 | 15,751 | 3,151 | 0.5971 |
 
 - **Split:** molecule-level (structure) holdout, 20% test, `random_state = 13` (`METHODS.md`; `meta.split` in each bundled joblib).
 - **Scope:** these scores measure the ML advisory layer against weak labels on NIST reference spectra. In production reports (`fusion-mode annotate`), rules and band evidence remain the primary basis for assignments, and the SVM scores are shown as advisory.
-- **Metrics:** F1 uses per-label thresholds tuned on the held-out split; scores are computed from the saved model bundles with the saved `StandardScaler` (the transform used at inference). For the specific model the training log reports macro-F1 0.5871, because hard-negative row duplication refits the scaler after the test features were scaled; 0.5791 is the inference-consistent value. The previous 434-D models were quoted at ≈ 0.76 (family) and ≈ 0.54 (specific). Per-label metrics are in the `benchmarks/` folder next to the models.
+- **Metrics:** the headline macro-F1 uses per-label thresholds tuned on an internal molecule-grouped validation split of the training set (per-label F1 objective), so the held-out test set is not used to choose thresholds. Scores are computed from the saved model bundles with the saved `StandardScaler` (the transform used at inference). Earlier releases quoted macro-F1 with thresholds tuned on the held-out test split; under that legacy protocol the same bundled models score 0.7253 (family) and 0.5737 (specific). The previous bundled 577-D models (27 specific heads, before the SMARTS cleanup) were quoted at 0.7253 (family) and 0.5791 (specific) under that legacy protocol. Per-label metrics are in the `benchmarks/` folder next to the models.
+- **Cleaned SMARTS labels (v1.0.1):** the specific model has 26 distinct heads. `carboxylic_acid_OH` duplicated `carboxylic_acid` and was dropped, and the `alcohol`, `aniline_like_amine`, `aliphatic_amine` and `tertiary_amine` SMARTS were tightened (see `ml/tests/test_specific_smarts_matrix.py`). Because the specific label definitions changed, specific-model scores are not directly comparable with the earlier 27-head model.
+
+### Feature-dimension ablation (14-D / 434-D / 577-D)
+
+Same molecule-level split and estimator for every row; 434-D is the v1.0.0 layout (14 spectral + 419 evidence-v1 + structure flag), 577-D is the bundled `spectral+evidence_v2` layout. Source: [`v4_v101_ablation_table.csv`](data/training/bundled/v4_production/benchmarks/v4_v101_ablation_table.csv).
+
+| Model | Features | Heads | Macro-F1 (0.5) | Macro-F1 (validation-tuned) | Micro-F1 (validation-tuned) | Macro PR-AUC | Macro ROC-AUC |
+|-------|---------:|------:|---------------:|----------------------------:|----------------------------:|-------------:|--------------:|
+| Family | 14-D (spectral only) | 8 | 0.4353 | 0.5209 | 0.6827 | 0.5639 | 0.8324 |
+| Family | 434-D (v1.0.0 layout) | 8 | 0.6972 | 0.7585 | 0.8372 | 0.8122 | 0.9329 |
+| Family | 577-D (bundled) | 8 | 0.7100 | 0.7499 | 0.8455 | 0.8263 | 0.9374 |
+| Specific | 14-D (spectral only) | 26 | 0.1571 | 0.2612 | 0.5002 | 0.3092 | 0.8178 |
+| Specific | 434-D (v1.0.0 layout) | 26 | 0.5392 | 0.5777 | 0.7018 | 0.5897 | 0.9158 |
+| Specific | 577-D (bundled) | 26 | 0.5842 | 0.5971 | 0.7185 | 0.6236 | 0.9233 |
+
+Adding evidence features improves both models strongly over spectral features alone. From 434-D to 577-D, the specific model improves in every regime; the family model improves at the fixed 0.5 threshold and in PR-AUC/ROC-AUC, while its validation-tuned macro-F1 is slightly lower (0.7499 vs 0.7585).
+
 - **Provenance:** earlier macro-F1 figures and head counts, `METHODS.md` section "Machine learning: dual v4 multi-label SVMs"; dataset sizes, `n_rows` in `ds_v4_family_spectral_evidence_v2_nist.meta.json` and `ds_v4_specific_spectral_evidence_v2_nist.meta.json`; test sizes, `meta.split.n_test` in the bundled joblibs.
 
 ---

@@ -1,0 +1,4220 @@
+{
+  "repo": "glsalierno/SpectraReason",
+  "branch": "fix/v101-smarts-cleanup",
+  "commit_sha": "8449631c5eb57161c388a096b7da179b6398cfc9",
+  "commit_short": "8449631",
+  "sklearn_version": "1.6.1",
+  "numpy_version": "1.26.4",
+  "estimator": "OneVsRest LinearSVC(class_weight=balanced, dual=False) + sigmoid calibration (cv=5)",
+  "split": "molecule-level GroupShuffleSplit, test_size 0.2, random_state 13",
+  "evaluation": "held-out 20% test, probabilities from saved inference scaler (no hard-negative scaler refit)",
+  "validation_threshold_tuning": "per-label thresholds tuned on an internal molecule-grouped 80/20 split of the 80% training set (GroupShuffleSplit test_size 0.2, random_state 13); a fresh model is fit on the inner 80% and thresholds are frozen before scoring the held-out 20% test set",
+  "primary_validation_tuned_regime": "validation_tuned_f1 (per-label F1 objective)",
+  "secondary_validation_tuned_regime": "validation_tuned_balanced_guarded (training CLI default objective)",
+  "legacy_note": "legacy_test_tuned_diagnostic uses thresholds tuned on the held-out test set by the training CLI; recorded only for traceability, not a nested estimate",
+  "feature_layouts": {
+    "14d": "14 spectral features (feature_names[0:14])",
+    "434d": "v1.0.0 (f56f44f) layout: 14 spectral + 419 evidence + 1 has_structure_flag; exact subset of the 577 names, sliced by name",
+    "577d": "14 spectral + 562 evidence_v2 + 1 has_structure_flag"
+  },
+  "datasets": {
+    "family": {
+      "n_rows": 15635,
+      "n_labels": 8,
+      "Y_identical_to_2ef15d6": true,
+      "label_counts": {
+        "hydroxy_containing": 3988,
+        "carbonyl_containing": 6726,
+        "nitrogen_containing": 5516,
+        "aromatic_system": 9735,
+        "C_O_containing": 4326,
+        "unsaturation_possible": 2385,
+        "nitro_family": 1012,
+        "silicon_oxygen_family": 132
+      }
+    },
+    "specific": {
+      "n_rows": 15751,
+      "n_labels": 26,
+      "rows_dropped_vs_2ef15d6": 0,
+      "label_counts_old_2ef15d6": {
+        "alcohol": 3058,
+        "phenol": 1074,
+        "carboxylic_acid_OH": 1085,
+        "primary_amine": 1625,
+        "secondary_amine": 1010,
+        "tertiary_amine": 1993,
+        "aniline_like_amine": 1625,
+        "aliphatic_amine": 4155,
+        "amide": 1839,
+        "pyrrole_like_NH": 622,
+        "cyclic_amine": 935,
+        "ketone": 1485,
+        "aldehyde": 418,
+        "ester": 2377,
+        "carboxylic_acid": 1085,
+        "carbonate": 44,
+        "urethane": 251,
+        "ether": 4326,
+        "aryl_ether": 1655,
+        "nitrile": 623,
+        "nitro": 1012,
+        "alkene": 2114,
+        "alkyne": 288,
+        "aromatic": 9735,
+        "heteroaromatic": 2553,
+        "siloxane": 64,
+        "silicone_or_silane": 310
+      },
+      "label_counts_cleaned_8449631": {
+        "alcohol": 2035,
+        "phenol": 1074,
+        "primary_amine": 1625,
+        "secondary_amine": 1010,
+        "tertiary_amine": 991,
+        "aniline_like_amine": 1465,
+        "aliphatic_amine": 1773,
+        "amide": 1839,
+        "pyrrole_like_NH": 622,
+        "cyclic_amine": 935,
+        "ketone": 1485,
+        "aldehyde": 418,
+        "ester": 2377,
+        "carboxylic_acid": 1085,
+        "carbonate": 44,
+        "urethane": 251,
+        "ether": 4326,
+        "aryl_ether": 1655,
+        "nitrile": 623,
+        "nitro": 1012,
+        "alkene": 2114,
+        "alkyne": 288,
+        "aromatic": 9735,
+        "heteroaromatic": 2553,
+        "siloxane": 64,
+        "silicone_or_silane": 310
+      }
+    }
+  },
+  "family_model_note": "Family X, Y, reference_id and has_mol are bit-for-bit identical to the 2ef15d6 577-D build and family SMARTS/inference code did not change, so the fitted family model is the previously trained 577-D bundle with git_hash set to 8449631 and smarts_library_version_hash set to b3b530c94f2932bd. Scaler and all 40 calibrated coefficient arrays verified identical.",
+  "ablation": {
+    "family": {
+      "14d": {
+        "feature_dim": 14,
+        "n_train": 12508,
+        "n_test": 3127,
+        "n_inner_train": 10006,
+        "n_inner_val": 2502,
+        "regimes": {
+          "fixed_0.5": {
+            "aggregate": {
+              "macro_f1": 0.4352989665650703,
+              "micro_f1": 0.6825967081627538,
+              "weighted_f1": 0.63323777351003,
+              "macro_precision": 0.570509553960951,
+              "macro_recall": 0.3931946754702984,
+              "macro_pr_auc": 0.5639288549014043,
+              "micro_pr_auc": 0.7833202357322587,
+              "macro_roc_auc": 0.8323593594357352,
+              "micro_roc_auc": 0.9002292409937531,
+              "macro_brier": 0.10806903128640316
+            },
+            "per_label": [
+              {
+                "label": "hydroxy_containing",
+                "test_positives": 809,
+                "threshold": 0.5,
+                "precision": 0.5741935483870968,
+                "recall": 0.2200247218788628,
+                "f1": 0.31814119749776587,
+                "pr_auc": 0.5092248026015025,
+                "roc_auc": 0.7577245206269844,
+                "brier": 0.16230084200134975
+              },
+              {
+                "label": "carbonyl_containing",
+                "test_positives": 1340,
+                "threshold": 0.5,
+                "precision": 0.9220679012345679,
+                "recall": 0.8917910447761194,
+                "f1": 0.9066767830045523,
+                "pr_auc": 0.9181411290320352,
+                "roc_auc": 0.9593795154056244,
+                "brier": 0.06557009914420885
+              },
+              {
+                "label": "nitrogen_containing",
+                "test_positives": 1094,
+                "threshold": 0.5,
+                "precision": 0.6799037304452467,
+                "recall": 0.5164533820840951,
+                "f1": 0.587012987012987,
+                "pr_auc": 0.6562892553951675,
+                "roc_auc": 0.7846465674685783,
+                "brier": 0.1754872163548265
+              },
+              {
+                "label": "aromatic_system",
+                "test_positives": 1965,
+                "threshold": 0.5,
+                "precision": 0.8201648085312652,
+                "recall": 0.8610687022900764,
+                "f1": 0.8401191658391262,
+                "pr_auc": 0.8886490300437266,
+                "roc_auc": 0.8584939540057723,
+                "brier": 0.14214667863758923
+              },
+              {
+                "label": "C_O_containing",
+                "test_positives": 847,
+                "threshold": 0.5,
+                "precision": 0.6734375,
+                "recall": 0.5088547815820543,
+                "f1": 0.5796906523201076,
+                "pr_auc": 0.667188593077735,
+                "roc_auc": 0.8523628285590007,
+                "brier": 0.1339063167810522
+              },
+              {
+                "label": "unsaturation_possible",
+                "test_positives": 496,
+                "threshold": 0.5,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.25530672767555074,
+                "roc_auc": 0.6721464609310822,
+                "brier": 0.12703607210660633
+              },
+              {
+                "label": "nitro_family",
+                "test_positives": 206,
+                "threshold": 0.5,
+                "precision": 0.5609756097560976,
+                "recall": 0.11165048543689321,
+                "f1": 0.1862348178137652,
+                "pr_auc": 0.36649127926495284,
+                "roc_auc": 0.8744644572446596,
+                "brier": 0.049953843043505516
+              },
+              {
+                "label": "silicon_oxygen_family",
+                "test_positives": 28,
+                "threshold": 0.5,
+                "precision": 0.3333333333333333,
+                "recall": 0.03571428571428571,
+                "f1": 0.06451612903225806,
+                "pr_auc": 0.25014002212056474,
+                "roc_auc": 0.8996565712441802,
+                "brier": 0.008151182222086797
+              }
+            ]
+          },
+          "validation_tuned_balanced_guarded": {
+            "aggregate": {
+              "macro_f1": 0.4950339829974377,
+              "micro_f1": 0.6898403699835894,
+              "weighted_f1": 0.6754335148646321,
+              "macro_precision": 0.6497796948413627,
+              "macro_recall": 0.492260956952557,
+              "macro_pr_auc": 0.5639288549014043,
+              "micro_pr_auc": 0.7833202357322587,
+              "macro_roc_auc": 0.8323593594357352,
+              "micro_roc_auc": 0.9002292409937531,
+              "macro_brier": 0.10806903128640316
+            },
+            "per_label": [
+              {
+                "label": "hydroxy_containing",
+                "test_positives": 809,
+                "threshold": 0.45,
+                "precision": 0.5591133004926109,
+                "recall": 0.28059332509270707,
+                "f1": 0.3736625514403292,
+                "pr_auc": 0.5092248026015025,
+                "roc_auc": 0.7577245206269844,
+                "brier": 0.16230084200134975
+              },
+              {
+                "label": "carbonyl_containing",
+                "test_positives": 1340,
+                "threshold": 0.45,
+                "precision": 0.9213740458015267,
+                "recall": 0.9007462686567164,
+                "f1": 0.9109433962264151,
+                "pr_auc": 0.9181411290320352,
+                "roc_auc": 0.9593795154056244,
+                "brier": 0.06557009914420885
+              },
+              {
+                "label": "nitrogen_containing",
+                "test_positives": 1094,
+                "threshold": 0.45,
+                "precision": 0.6406882591093117,
+                "recall": 0.5786106032906764,
+                "f1": 0.6080691642651297,
+                "pr_auc": 0.6562892553951675,
+                "roc_auc": 0.7846465674685783,
+                "brier": 0.1754872163548265
+              },
+              {
+                "label": "aromatic_system",
+                "test_positives": 1965,
+                "threshold": 0.44999999999999996,
+                "precision": 0.804945054945055,
+                "recall": 0.8946564885496183,
+                "f1": 0.8474331164135936,
+                "pr_auc": 0.8886490300437266,
+                "roc_auc": 0.8584939540057723,
+                "brier": 0.14214667863758923
+              },
+              {
+                "label": "C_O_containing",
+                "test_positives": 847,
+                "threshold": 0.39999999999999997,
+                "precision": 0.6263982102908278,
+                "recall": 0.6611570247933884,
+                "f1": 0.6433084434233199,
+                "pr_auc": 0.667188593077735,
+                "roc_auc": 0.8523628285590007,
+                "brier": 0.1339063167810522
+              },
+              {
+                "label": "unsaturation_possible",
+                "test_positives": 496,
+                "threshold": 0.19999999999999998,
+                "precision": 0.2820823244552058,
+                "recall": 0.46975806451612906,
+                "f1": 0.3524962178517398,
+                "pr_auc": 0.25530672767555074,
+                "roc_auc": 0.6721464609310822,
+                "brier": 0.12703607210660633
+              },
+              {
+                "label": "nitro_family",
+                "test_positives": 206,
+                "threshold": 0.7999999999999999,
+                "precision": 1.0,
+                "recall": 0.009708737864077669,
+                "f1": 0.019230769230769232,
+                "pr_auc": 0.36649127926495284,
+                "roc_auc": 0.8744644572446596,
+                "brier": 0.049953843043505516
+              },
+              {
+                "label": "silicon_oxygen_family",
+                "test_positives": 28,
+                "threshold": 0.19999999999999998,
+                "precision": 0.36363636363636365,
+                "recall": 0.14285714285714285,
+                "f1": 0.20512820512820512,
+                "pr_auc": 0.25014002212056474,
+                "roc_auc": 0.8996565712441802,
+                "brier": 0.008151182222086797
+              }
+            ]
+          },
+          "validation_tuned_f1": {
+            "aggregate": {
+              "macro_f1": 0.5208617781763196,
+              "micro_f1": 0.6826570816340637,
+              "weighted_f1": 0.683423897904337,
+              "macro_precision": 0.5732856046492056,
+              "macro_recall": 0.5513138978206461,
+              "macro_pr_auc": 0.5639288549014043,
+              "micro_pr_auc": 0.7833202357322587,
+              "macro_roc_auc": 0.8323593594357352,
+              "micro_roc_auc": 0.9002292409937531,
+              "macro_brier": 0.10806903128640316
+            },
+            "per_label": [
+              {
+                "label": "hydroxy_containing",
+                "test_positives": 809,
+                "threshold": 0.45,
+                "precision": 0.5591133004926109,
+                "recall": 0.28059332509270707,
+                "f1": 0.3736625514403292,
+                "pr_auc": 0.5092248026015025,
+                "roc_auc": 0.7577245206269844,
+                "brier": 0.16230084200134975
+              },
+              {
+                "label": "carbonyl_containing",
+                "test_positives": 1340,
+                "threshold": 0.45,
+                "precision": 0.9213740458015267,
+                "recall": 0.9007462686567164,
+                "f1": 0.9109433962264151,
+                "pr_auc": 0.9181411290320352,
+                "roc_auc": 0.9593795154056244,
+                "brier": 0.06557009914420885
+              },
+              {
+                "label": "nitrogen_containing",
+                "test_positives": 1094,
+                "threshold": 0.45,
+                "precision": 0.6406882591093117,
+                "recall": 0.5786106032906764,
+                "f1": 0.6080691642651297,
+                "pr_auc": 0.6562892553951675,
+                "roc_auc": 0.7846465674685783,
+                "brier": 0.1754872163548265
+              },
+              {
+                "label": "aromatic_system",
+                "test_positives": 1965,
+                "threshold": 0.35,
+                "precision": 0.7750417362270451,
+                "recall": 0.9450381679389313,
+                "f1": 0.8516395322173813,
+                "pr_auc": 0.8886490300437266,
+                "roc_auc": 0.8584939540057723,
+                "brier": 0.14214667863758923
+              },
+              {
+                "label": "C_O_containing",
+                "test_positives": 847,
+                "threshold": 0.3,
+                "precision": 0.5577085088458298,
+                "recall": 0.781582054309327,
+                "f1": 0.6509341199606686,
+                "pr_auc": 0.667188593077735,
+                "roc_auc": 0.8523628285590007,
+                "brier": 0.1339063167810522
+              },
+              {
+                "label": "unsaturation_possible",
+                "test_positives": 496,
+                "threshold": 0.15,
+                "precision": 0.24042073628850488,
+                "recall": 0.6451612903225806,
+                "f1": 0.35030103995621237,
+                "pr_auc": 0.25530672767555074,
+                "roc_auc": 0.6721464609310822,
+                "brier": 0.12703607210660633
+              },
+              {
+                "label": "nitro_family",
+                "test_positives": 206,
+                "threshold": 0.45,
+                "precision": 0.5283018867924528,
+                "recall": 0.13592233009708737,
+                "f1": 0.21621621621621623,
+                "pr_auc": 0.36649127926495284,
+                "roc_auc": 0.8744644572446596,
+                "brier": 0.049953843043505516
+              },
+              {
+                "label": "silicon_oxygen_family",
+                "test_positives": 28,
+                "threshold": 0.19999999999999998,
+                "precision": 0.36363636363636365,
+                "recall": 0.14285714285714285,
+                "f1": 0.20512820512820512,
+                "pr_auc": 0.25014002212056474,
+                "roc_auc": 0.8996565712441802,
+                "brier": 0.008151182222086797
+              }
+            ]
+          }
+        }
+      },
+      "434d": {
+        "feature_dim": 434,
+        "n_train": 12508,
+        "n_test": 3127,
+        "n_inner_train": 10006,
+        "n_inner_val": 2502,
+        "regimes": {
+          "fixed_0.5": {
+            "aggregate": {
+              "macro_f1": 0.6971876635779939,
+              "micro_f1": 0.8318280909374027,
+              "weighted_f1": 0.8189848049411115,
+              "macro_precision": 0.8550742907764427,
+              "macro_recall": 0.6357431216133091,
+              "macro_pr_auc": 0.8122394578261654,
+              "micro_pr_auc": 0.9155553867066607,
+              "macro_roc_auc": 0.9329381572375783,
+              "micro_roc_auc": 0.9610286672708025,
+              "macro_brier": 0.0643029453218577
+            },
+            "per_label": [
+              {
+                "label": "hydroxy_containing",
+                "test_positives": 809,
+                "threshold": 0.5,
+                "precision": 0.8567073170731707,
+                "recall": 0.6946847960444994,
+                "f1": 0.7672354948805461,
+                "pr_auc": 0.8724270368051888,
+                "roc_auc": 0.9367789674189526,
+                "brier": 0.08028792893806377
+              },
+              {
+                "label": "carbonyl_containing",
+                "test_positives": 1340,
+                "threshold": 0.5,
+                "precision": 0.9255474452554745,
+                "recall": 0.9462686567164179,
+                "f1": 0.9357933579335793,
+                "pr_auc": 0.9711036631410831,
+                "roc_auc": 0.981399243291099,
+                "brier": 0.04424951500156989
+              },
+              {
+                "label": "nitrogen_containing",
+                "test_positives": 1094,
+                "threshold": 0.5,
+                "precision": 0.8092672413793104,
+                "recall": 0.6864716636197441,
+                "f1": 0.7428288822947576,
+                "pr_auc": 0.8392114662591251,
+                "roc_auc": 0.903490487396711,
+                "brier": 0.11677153936603743
+              },
+              {
+                "label": "aromatic_system",
+                "test_positives": 1965,
+                "threshold": 0.5,
+                "precision": 0.9146586345381527,
+                "recall": 0.9272264631043257,
+                "f1": 0.9208996714682841,
+                "pr_auc": 0.9681777371048831,
+                "roc_auc": 0.9539602247594521,
+                "brier": 0.07588683956363358
+              },
+              {
+                "label": "C_O_containing",
+                "test_positives": 847,
+                "threshold": 0.5,
+                "precision": 0.8450704225352113,
+                "recall": 0.7792207792207793,
+                "f1": 0.8108108108108109,
+                "pr_auc": 0.8887449353100222,
+                "roc_auc": 0.9410582240725781,
+                "brier": 0.07692886216717962
+              },
+              {
+                "label": "unsaturation_possible",
+                "test_positives": 496,
+                "threshold": 0.5,
+                "precision": 0.8152173913043478,
+                "recall": 0.3024193548387097,
+                "f1": 0.4411764705882353,
+                "pr_auc": 0.6443109460769928,
+                "roc_auc": 0.8547168683561998,
+                "brier": 0.08987070473303324
+              },
+              {
+                "label": "nitro_family",
+                "test_positives": 206,
+                "threshold": 0.5,
+                "precision": 0.8741258741258742,
+                "recall": 0.6067961165048543,
+                "f1": 0.7163323782234957,
+                "pr_auc": 0.8277512243955981,
+                "roc_auc": 0.9753193313900347,
+                "brier": 0.0240766964314426
+              },
+              {
+                "label": "silicon_oxygen_family",
+                "test_positives": 28,
+                "threshold": 0.5,
+                "precision": 0.8,
+                "recall": 0.14285714285714285,
+                "f1": 0.24242424242424243,
+                "pr_auc": 0.4861886535164297,
+                "roc_auc": 0.9167819112155996,
+                "brier": 0.0063514763739014
+              }
+            ]
+          },
+          "validation_tuned_balanced_guarded": {
+            "aggregate": {
+              "macro_f1": 0.7326639552141234,
+              "micro_f1": 0.8196564123052337,
+              "weighted_f1": 0.8109570894804203,
+              "macro_precision": 0.8622302678321263,
+              "macro_recall": 0.6498274018754131,
+              "macro_pr_auc": 0.8122394578261654,
+              "micro_pr_auc": 0.9155553867066607,
+              "macro_roc_auc": 0.9329381572375783,
+              "micro_roc_auc": 0.9610286672708025,
+              "macro_brier": 0.0643029453218577
+            },
+            "per_label": [
+              {
+                "label": "hydroxy_containing",
+                "test_positives": 809,
+                "threshold": 0.7,
+                "precision": 0.9201596806387226,
+                "recall": 0.5698393077873919,
+                "f1": 0.7038167938931298,
+                "pr_auc": 0.8724270368051888,
+                "roc_auc": 0.9367789674189526,
+                "brier": 0.08028792893806377
+              },
+              {
+                "label": "carbonyl_containing",
+                "test_positives": 1340,
+                "threshold": 0.5499999999999999,
+                "precision": 0.9300595238095238,
+                "recall": 0.9328358208955224,
+                "f1": 0.9314456035767511,
+                "pr_auc": 0.9711036631410831,
+                "roc_auc": 0.981399243291099,
+                "brier": 0.04424951500156989
+              },
+              {
+                "label": "nitrogen_containing",
+                "test_positives": 1094,
+                "threshold": 0.5,
+                "precision": 0.8092672413793104,
+                "recall": 0.6864716636197441,
+                "f1": 0.7428288822947576,
+                "pr_auc": 0.8392114662591251,
+                "roc_auc": 0.903490487396711,
+                "brier": 0.11677153936603743
+              },
+              {
+                "label": "aromatic_system",
+                "test_positives": 1965,
+                "threshold": 0.6499999999999999,
+                "precision": 0.9332974717590102,
+                "recall": 0.8829516539440203,
+                "f1": 0.9074267782426778,
+                "pr_auc": 0.9681777371048831,
+                "roc_auc": 0.9539602247594521,
+                "brier": 0.07588683956363358
+              },
+              {
+                "label": "C_O_containing",
+                "test_positives": 847,
+                "threshold": 0.6,
+                "precision": 0.8827893175074184,
+                "recall": 0.7024793388429752,
+                "f1": 0.7823800131492439,
+                "pr_auc": 0.8887449353100222,
+                "roc_auc": 0.9410582240725781,
+                "brier": 0.07692886216717962
+              },
+              {
+                "label": "unsaturation_possible",
+                "test_positives": 496,
+                "threshold": 0.39999999999999997,
+                "precision": 0.75,
+                "recall": 0.43548387096774194,
+                "f1": 0.5510204081632653,
+                "pr_auc": 0.6443109460769928,
+                "roc_auc": 0.8547168683561998,
+                "brier": 0.08987070473303324
+              },
+              {
+                "label": "nitro_family",
+                "test_positives": 206,
+                "threshold": 0.6,
+                "precision": 0.907563025210084,
+                "recall": 0.5242718446601942,
+                "f1": 0.6646153846153846,
+                "pr_auc": 0.8277512243955981,
+                "roc_auc": 0.9753193313900347,
+                "brier": 0.0240766964314426
+              },
+              {
+                "label": "silicon_oxygen_family",
+                "test_positives": 28,
+                "threshold": 0.19999999999999998,
+                "precision": 0.7647058823529411,
+                "recall": 0.4642857142857143,
+                "f1": 0.5777777777777777,
+                "pr_auc": 0.4861886535164297,
+                "roc_auc": 0.9167819112155996,
+                "brier": 0.0063514763739014
+              }
+            ]
+          },
+          "validation_tuned_f1": {
+            "aggregate": {
+              "macro_f1": 0.758501019190082,
+              "micro_f1": 0.8371990280538988,
+              "weighted_f1": 0.836157629826336,
+              "macro_precision": 0.7818042629116524,
+              "macro_recall": 0.7429195486083897,
+              "macro_pr_auc": 0.8122394578261654,
+              "micro_pr_auc": 0.9155553867066607,
+              "macro_roc_auc": 0.9329381572375783,
+              "micro_roc_auc": 0.9610286672708025,
+              "macro_brier": 0.0643029453218577
+            },
+            "per_label": [
+              {
+                "label": "hydroxy_containing",
+                "test_positives": 809,
+                "threshold": 0.45,
+                "precision": 0.8309659090909091,
+                "recall": 0.723114956736712,
+                "f1": 0.7732980832782551,
+                "pr_auc": 0.8724270368051888,
+                "roc_auc": 0.9367789674189526,
+                "brier": 0.08028792893806377
+              },
+              {
+                "label": "carbonyl_containing",
+                "test_positives": 1340,
+                "threshold": 0.45,
+                "precision": 0.9195402298850575,
+                "recall": 0.9552238805970149,
+                "f1": 0.9370424597364568,
+                "pr_auc": 0.9711036631410831,
+                "roc_auc": 0.981399243291099,
+                "brier": 0.04424951500156989
+              },
+              {
+                "label": "nitrogen_containing",
+                "test_positives": 1094,
+                "threshold": 0.45,
+                "precision": 0.7862068965517242,
+                "recall": 0.7294332723948812,
+                "f1": 0.7567567567567568,
+                "pr_auc": 0.8392114662591251,
+                "roc_auc": 0.903490487396711,
+                "brier": 0.11677153936603743
+              },
+              {
+                "label": "aromatic_system",
+                "test_positives": 1965,
+                "threshold": 0.44999999999999996,
+                "precision": 0.9056234718826406,
+                "recall": 0.9424936386768448,
+                "f1": 0.9236907730673317,
+                "pr_auc": 0.9681777371048831,
+                "roc_auc": 0.9539602247594521,
+                "brier": 0.07588683956363358
+              },
+              {
+                "label": "C_O_containing",
+                "test_positives": 847,
+                "threshold": 0.39999999999999997,
+                "precision": 0.788826815642458,
+                "recall": 0.833530106257379,
+                "f1": 0.8105625717566016,
+                "pr_auc": 0.8887449353100222,
+                "roc_auc": 0.9410582240725781,
+                "brier": 0.07692886216717962
+              },
+              {
+                "label": "unsaturation_possible",
+                "test_positives": 496,
+                "threshold": 0.25,
+                "precision": 0.5595026642984015,
+                "recall": 0.6350806451612904,
+                "f1": 0.5949008498583569,
+                "pr_auc": 0.6443109460769928,
+                "roc_auc": 0.8547168683561998,
+                "brier": 0.08987070473303324
+              },
+              {
+                "label": "nitro_family",
+                "test_positives": 206,
+                "threshold": 0.45,
+                "precision": 0.84472049689441,
+                "recall": 0.6601941747572816,
+                "f1": 0.7411444141689373,
+                "pr_auc": 0.8277512243955981,
+                "roc_auc": 0.9753193313900347,
+                "brier": 0.0240766964314426
+              },
+              {
+                "label": "silicon_oxygen_family",
+                "test_positives": 28,
+                "threshold": 0.15,
+                "precision": 0.6190476190476191,
+                "recall": 0.4642857142857143,
+                "f1": 0.5306122448979592,
+                "pr_auc": 0.4861886535164297,
+                "roc_auc": 0.9167819112155996,
+                "brier": 0.0063514763739014
+              }
+            ]
+          }
+        }
+      },
+      "577d": {
+        "feature_dim": 577,
+        "n_train": 12508,
+        "n_test": 3127,
+        "n_inner_train": 10006,
+        "n_inner_val": 2502,
+        "regimes": {
+          "fixed_0.5": {
+            "aggregate": {
+              "macro_f1": 0.7099651005859071,
+              "micro_f1": 0.8446171783909833,
+              "weighted_f1": 0.83239779096675,
+              "macro_precision": 0.8972566535050528,
+              "macro_recall": 0.6456515176577642,
+              "macro_pr_auc": 0.8262649011370513,
+              "micro_pr_auc": 0.9231925580202764,
+              "macro_roc_auc": 0.9374160594714092,
+              "micro_roc_auc": 0.9643597818821238,
+              "macro_brier": 0.06070488683725693
+            },
+            "per_label": [
+              {
+                "label": "hydroxy_containing",
+                "test_positives": 809,
+                "threshold": 0.5,
+                "precision": 0.8725341426403642,
+                "recall": 0.7107540173053152,
+                "f1": 0.7833787465940054,
+                "pr_auc": 0.8832519256927058,
+                "roc_auc": 0.9416849485565217,
+                "brier": 0.07555973494560249
+              },
+              {
+                "label": "carbonyl_containing",
+                "test_positives": 1340,
+                "threshold": 0.5,
+                "precision": 0.9302496328928047,
+                "recall": 0.9455223880597015,
+                "f1": 0.9378238341968912,
+                "pr_auc": 0.9704626724202233,
+                "roc_auc": 0.9821672276557895,
+                "brier": 0.044108355503130414
+              },
+              {
+                "label": "nitrogen_containing",
+                "test_positives": 1094,
+                "threshold": 0.5,
+                "precision": 0.8421052631578947,
+                "recall": 0.7312614259597806,
+                "f1": 0.7827788649706457,
+                "pr_auc": 0.872237581954016,
+                "roc_auc": 0.9224203746051215,
+                "brier": 0.1032851440939118
+              },
+              {
+                "label": "aromatic_system",
+                "test_positives": 1965,
+                "threshold": 0.5,
+                "precision": 0.9214214214214215,
+                "recall": 0.9368956743002544,
+                "f1": 0.9290941206156952,
+                "pr_auc": 0.9728629684740898,
+                "roc_auc": 0.9608291398965545,
+                "brier": 0.06993761083982653
+              },
+              {
+                "label": "C_O_containing",
+                "test_positives": 847,
+                "threshold": 0.5,
+                "precision": 0.8439086294416244,
+                "recall": 0.7851239669421488,
+                "f1": 0.8134556574923547,
+                "pr_auc": 0.890724609760177,
+                "roc_auc": 0.9443774726071377,
+                "brier": 0.07530128239600266
+              },
+              {
+                "label": "unsaturation_possible",
+                "test_positives": 496,
+                "threshold": 0.5,
+                "precision": 0.8641304347826086,
+                "recall": 0.32056451612903225,
+                "f1": 0.4676470588235294,
+                "pr_auc": 0.6637078340243971,
+                "roc_auc": 0.8648143720650802,
+                "brier": 0.08763456364301492
+              },
+              {
+                "label": "nitro_family",
+                "test_positives": 206,
+                "threshold": 0.5,
+                "precision": 0.9037037037037037,
+                "recall": 0.5922330097087378,
+                "f1": 0.7155425219941349,
+                "pr_auc": 0.84507005491387,
+                "roc_auc": 0.9733981912033052,
+                "brier": 0.02342876454983625
+              },
+              {
+                "label": "silicon_oxygen_family",
+                "test_positives": 28,
+                "threshold": 0.5,
+                "precision": 1.0,
+                "recall": 0.14285714285714285,
+                "f1": 0.25,
+                "pr_auc": 0.5118015618569319,
+                "roc_auc": 0.9096367491817636,
+                "brier": 0.006383638726730418
+              }
+            ]
+          },
+          "validation_tuned_balanced_guarded": {
+            "aggregate": {
+              "macro_f1": 0.7321907317501348,
+              "micro_f1": 0.8360082631495312,
+              "weighted_f1": 0.8286494334275907,
+              "macro_precision": 0.8640858141349264,
+              "macro_recall": 0.6526634785134912,
+              "macro_pr_auc": 0.8262649011370513,
+              "micro_pr_auc": 0.9231925580202764,
+              "macro_roc_auc": 0.9374160594714092,
+              "micro_roc_auc": 0.9643597818821238,
+              "macro_brier": 0.06070488683725693
+            },
+            "per_label": [
+              {
+                "label": "hydroxy_containing",
+                "test_positives": 809,
+                "threshold": 0.5499999999999999,
+                "precision": 0.893719806763285,
+                "recall": 0.6860321384425216,
+                "f1": 0.7762237762237763,
+                "pr_auc": 0.8832519256927058,
+                "roc_auc": 0.9416849485565217,
+                "brier": 0.07555973494560249
+              },
+              {
+                "label": "carbonyl_containing",
+                "test_positives": 1340,
+                "threshold": 0.7,
+                "precision": 0.947244094488189,
+                "recall": 0.8977611940298508,
+                "f1": 0.9218390804597701,
+                "pr_auc": 0.9704626724202233,
+                "roc_auc": 0.9821672276557895,
+                "brier": 0.044108355503130414
+              },
+              {
+                "label": "nitrogen_containing",
+                "test_positives": 1094,
+                "threshold": 0.5499999999999999,
+                "precision": 0.8627002288329519,
+                "recall": 0.6892138939670932,
+                "f1": 0.766260162601626,
+                "pr_auc": 0.872237581954016,
+                "roc_auc": 0.9224203746051215,
+                "brier": 0.1032851440939118
+              },
+              {
+                "label": "aromatic_system",
+                "test_positives": 1965,
+                "threshold": 0.6,
+                "precision": 0.9423280423280423,
+                "recall": 0.9063613231552163,
+                "f1": 0.9239948119325552,
+                "pr_auc": 0.9728629684740898,
+                "roc_auc": 0.9608291398965545,
+                "brier": 0.06993761083982653
+              },
+              {
+                "label": "C_O_containing",
+                "test_positives": 847,
+                "threshold": 0.5499999999999999,
+                "precision": 0.8616438356164383,
+                "recall": 0.7426210153482881,
+                "f1": 0.797717184527584,
+                "pr_auc": 0.890724609760177,
+                "roc_auc": 0.9443774726071377,
+                "brier": 0.07530128239600266
+              },
+              {
+                "label": "unsaturation_possible",
+                "test_positives": 496,
+                "threshold": 0.39999999999999997,
+                "precision": 0.774074074074074,
+                "recall": 0.4213709677419355,
+                "f1": 0.5456919060052219,
+                "pr_auc": 0.6637078340243971,
+                "roc_auc": 0.8648143720650802,
+                "brier": 0.08763456364301492
+              },
+              {
+                "label": "nitro_family",
+                "test_positives": 206,
+                "threshold": 0.5,
+                "precision": 0.9037037037037037,
+                "recall": 0.5922330097087378,
+                "f1": 0.7155425219941349,
+                "pr_auc": 0.84507005491387,
+                "roc_auc": 0.9733981912033052,
+                "brier": 0.02342876454983625
+              },
+              {
+                "label": "silicon_oxygen_family",
+                "test_positives": 28,
+                "threshold": 0.3,
+                "precision": 0.7272727272727273,
+                "recall": 0.2857142857142857,
+                "f1": 0.41025641025641024,
+                "pr_auc": 0.5118015618569319,
+                "roc_auc": 0.9096367491817636,
+                "brier": 0.006383638726730418
+              }
+            ]
+          },
+          "validation_tuned_f1": {
+            "aggregate": {
+              "macro_f1": 0.7499457122765623,
+              "micro_f1": 0.8455452865064695,
+              "weighted_f1": 0.8440953065089614,
+              "macro_precision": 0.8078273574706454,
+              "macro_recall": 0.7223384335294549,
+              "macro_pr_auc": 0.8262649011370513,
+              "micro_pr_auc": 0.9231925580202764,
+              "macro_roc_auc": 0.9374160594714092,
+              "micro_roc_auc": 0.9643597818821238,
+              "macro_brier": 0.06070488683725693
+            },
+            "per_label": [
+              {
+                "label": "hydroxy_containing",
+                "test_positives": 809,
+                "threshold": 0.45,
+                "precision": 0.844950213371266,
+                "recall": 0.7342398022249691,
+                "f1": 0.7857142857142857,
+                "pr_auc": 0.8832519256927058,
+                "roc_auc": 0.9416849485565217,
+                "brier": 0.07555973494560249
+              },
+              {
+                "label": "carbonyl_containing",
+                "test_positives": 1340,
+                "threshold": 0.5,
+                "precision": 0.9302496328928047,
+                "recall": 0.9455223880597015,
+                "f1": 0.9378238341968912,
+                "pr_auc": 0.9704626724202233,
+                "roc_auc": 0.9821672276557895,
+                "brier": 0.044108355503130414
+              },
+              {
+                "label": "nitrogen_containing",
+                "test_positives": 1094,
+                "threshold": 0.45,
+                "precision": 0.815968841285297,
+                "recall": 0.7659963436928702,
+                "f1": 0.7901933050447902,
+                "pr_auc": 0.872237581954016,
+                "roc_auc": 0.9224203746051215,
+                "brier": 0.1032851440939118
+              },
+              {
+                "label": "aromatic_system",
+                "test_positives": 1965,
+                "threshold": 0.44999999999999996,
+                "precision": 0.9091796875,
+                "recall": 0.9475826972010178,
+                "f1": 0.9279840518315474,
+                "pr_auc": 0.9728629684740898,
+                "roc_auc": 0.9608291398965545,
+                "brier": 0.06993761083982653
+              },
+              {
+                "label": "C_O_containing",
+                "test_positives": 847,
+                "threshold": 0.39999999999999997,
+                "precision": 0.7875417130144605,
+                "recall": 0.8358913813459268,
+                "f1": 0.8109965635738832,
+                "pr_auc": 0.890724609760177,
+                "roc_auc": 0.9443774726071377,
+                "brier": 0.07530128239600266
+              },
+              {
+                "label": "unsaturation_possible",
+                "test_positives": 496,
+                "threshold": 0.25,
+                "precision": 0.5732838589981447,
+                "recall": 0.6229838709677419,
+                "f1": 0.5971014492753624,
+                "pr_auc": 0.6637078340243971,
+                "roc_auc": 0.8648143720650802,
+                "brier": 0.08763456364301492
+              },
+              {
+                "label": "nitro_family",
+                "test_positives": 206,
+                "threshold": 0.45,
+                "precision": 0.8741721854304636,
+                "recall": 0.6407766990291263,
+                "f1": 0.7394957983193278,
+                "pr_auc": 0.84507005491387,
+                "roc_auc": 0.9733981912033052,
+                "brier": 0.02342876454983625
+              },
+              {
+                "label": "silicon_oxygen_family",
+                "test_positives": 28,
+                "threshold": 0.3,
+                "precision": 0.7272727272727273,
+                "recall": 0.2857142857142857,
+                "f1": 0.41025641025641024,
+                "pr_auc": 0.5118015618569319,
+                "roc_auc": 0.9096367491817636,
+                "brier": 0.006383638726730418
+              }
+            ]
+          },
+          "legacy_test_tuned_diagnostic_non_nested": {
+            "aggregate": {
+              "macro_f1": 0.7252556393964018,
+              "micro_f1": 0.834358769476628,
+              "weighted_f1": 0.8252272234210438,
+              "macro_precision": 0.9047898271978685,
+              "macro_recall": 0.638628000582846,
+              "macro_pr_auc": 0.8262649011370513,
+              "micro_pr_auc": 0.9231925580202764,
+              "macro_roc_auc": 0.9374160594714092,
+              "micro_roc_auc": 0.9643597818821238,
+              "macro_brier": 0.06070488683725693
+            },
+            "per_label": [
+              {
+                "label": "hydroxy_containing",
+                "test_positives": 809,
+                "threshold": 0.6499999999999999,
+                "precision": 0.918625678119349,
+                "recall": 0.6279357231149567,
+                "f1": 0.7459618208516887,
+                "pr_auc": 0.8832519256927058,
+                "roc_auc": 0.9416849485565217,
+                "brier": 0.07555973494560249
+              },
+              {
+                "label": "carbonyl_containing",
+                "test_positives": 1340,
+                "threshold": 0.6499999999999999,
+                "precision": 0.9438029253271748,
+                "recall": 0.9149253731343283,
+                "f1": 0.9291398256915498,
+                "pr_auc": 0.9704626724202233,
+                "roc_auc": 0.9821672276557895,
+                "brier": 0.044108355503130414
+              },
+              {
+                "label": "nitrogen_containing",
+                "test_positives": 1094,
+                "threshold": 0.6,
+                "precision": 0.88875,
+                "recall": 0.649908592321755,
+                "f1": 0.750791974656811,
+                "pr_auc": 0.872237581954016,
+                "roc_auc": 0.9224203746051215,
+                "brier": 0.1032851440939118
+              },
+              {
+                "label": "aromatic_system",
+                "test_positives": 1965,
+                "threshold": 0.6,
+                "precision": 0.9423280423280423,
+                "recall": 0.9063613231552163,
+                "f1": 0.9239948119325552,
+                "pr_auc": 0.9728629684740898,
+                "roc_auc": 0.9608291398965545,
+                "brier": 0.06993761083982653
+              },
+              {
+                "label": "C_O_containing",
+                "test_positives": 847,
+                "threshold": 0.5,
+                "precision": 0.8439086294416244,
+                "recall": 0.7851239669421488,
+                "f1": 0.8134556574923547,
+                "pr_auc": 0.890724609760177,
+                "roc_auc": 0.9443774726071377,
+                "brier": 0.07530128239600266
+              },
+              {
+                "label": "unsaturation_possible",
+                "test_positives": 496,
+                "threshold": 0.39999999999999997,
+                "precision": 0.774074074074074,
+                "recall": 0.4213709677419355,
+                "f1": 0.5456919060052219,
+                "pr_auc": 0.6637078340243971,
+                "roc_auc": 0.8648143720650802,
+                "brier": 0.08763456364301492
+              },
+              {
+                "label": "nitro_family",
+                "test_positives": 206,
+                "threshold": 0.5499999999999999,
+                "precision": 0.926829268292683,
+                "recall": 0.5533980582524272,
+                "f1": 0.6930091185410334,
+                "pr_auc": 0.84507005491387,
+                "roc_auc": 0.9733981912033052,
+                "brier": 0.02342876454983625
+              },
+              {
+                "label": "silicon_oxygen_family",
+                "test_positives": 28,
+                "threshold": 0.39999999999999997,
+                "precision": 1.0,
+                "recall": 0.25,
+                "f1": 0.4,
+                "pr_auc": 0.5118015618569319,
+                "roc_auc": 0.9096367491817636,
+                "brier": 0.006383638726730418
+              }
+            ]
+          }
+        }
+      }
+    },
+    "specific": {
+      "14d": {
+        "feature_dim": 14,
+        "n_train": 12600,
+        "n_test": 3151,
+        "n_inner_train": 10080,
+        "n_inner_val": 2520,
+        "regimes": {
+          "fixed_0.5": {
+            "aggregate": {
+              "macro_f1": 0.15706859200101167,
+              "micro_f1": 0.45366094986807387,
+              "weighted_f1": 0.3582297418517313,
+              "macro_precision": 0.37398937877297755,
+              "macro_recall": 0.1230527984232063,
+              "macro_pr_auc": 0.30924163678047034,
+              "micro_pr_auc": 0.566145479661534,
+              "macro_roc_auc": 0.8177921546002207,
+              "micro_roc_auc": 0.8875095386046439,
+              "macro_brier": 0.06254779391872965
+            },
+            "per_label": [
+              {
+                "label": "alcohol",
+                "test_positives": 372,
+                "threshold": 0.5,
+                "precision": 0.6158940397350994,
+                "recall": 0.25,
+                "f1": 0.35564053537284895,
+                "pr_auc": 0.4787153625648986,
+                "roc_auc": 0.8321870634985123,
+                "brier": 0.0794762937156468
+              },
+              {
+                "label": "phenol",
+                "test_positives": 216,
+                "threshold": 0.5,
+                "precision": 0.2727272727272727,
+                "recall": 0.027777777777777776,
+                "f1": 0.05042016806722689,
+                "pr_auc": 0.23552335140335978,
+                "roc_auc": 0.8277493848192314,
+                "brier": 0.05834787022552534
+              },
+              {
+                "label": "primary_amine",
+                "test_positives": 325,
+                "threshold": 0.5,
+                "precision": 0.5869565217391305,
+                "recall": 0.08307692307692308,
+                "f1": 0.14555256064690028,
+                "pr_auc": 0.3645175203927137,
+                "roc_auc": 0.8053067668354292,
+                "brier": 0.07834396551566374
+              },
+              {
+                "label": "secondary_amine",
+                "test_positives": 202,
+                "threshold": 0.5,
+                "precision": 0.2,
+                "recall": 0.0049504950495049506,
+                "f1": 0.00966183574879227,
+                "pr_auc": 0.17310774480266827,
+                "roc_auc": 0.7663010451604672,
+                "brier": 0.056852249936340894
+              },
+              {
+                "label": "tertiary_amine",
+                "test_positives": 185,
+                "threshold": 0.5,
+                "precision": 0.4,
+                "recall": 0.010810810810810811,
+                "f1": 0.021052631578947368,
+                "pr_auc": 0.1729111489031088,
+                "roc_auc": 0.7614823859597968,
+                "brier": 0.05224802089058351
+              },
+              {
+                "label": "aniline_like_amine",
+                "test_positives": 299,
+                "threshold": 0.5,
+                "precision": 0.6428571428571429,
+                "recall": 0.06020066889632107,
+                "f1": 0.11009174311926606,
+                "pr_auc": 0.3604208533879516,
+                "roc_auc": 0.8309090141518947,
+                "brier": 0.07182740146009346
+              },
+              {
+                "label": "aliphatic_amine",
+                "test_positives": 338,
+                "threshold": 0.5,
+                "precision": 0.45652173913043476,
+                "recall": 0.0621301775147929,
+                "f1": 0.109375,
+                "pr_auc": 0.3124684905238042,
+                "roc_auc": 0.7641855123191775,
+                "brier": 0.08504674419749515
+              },
+              {
+                "label": "amide",
+                "test_positives": 358,
+                "threshold": 0.5,
+                "precision": 0.5266272189349113,
+                "recall": 0.24860335195530725,
+                "f1": 0.3377609108159393,
+                "pr_auc": 0.4820952858695519,
+                "roc_auc": 0.8994993469307746,
+                "brier": 0.07354861071214491
+              },
+              {
+                "label": "pyrrole_like_NH",
+                "test_positives": 117,
+                "threshold": 0.5,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.1532140180158629,
+                "roc_auc": 0.7977677489872612,
+                "brier": 0.03455875812343538
+              },
+              {
+                "label": "cyclic_amine",
+                "test_positives": 179,
+                "threshold": 0.5,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.12660125215582838,
+                "roc_auc": 0.6911603269246674,
+                "brier": 0.052095117935664646
+              },
+              {
+                "label": "ketone",
+                "test_positives": 312,
+                "threshold": 0.5,
+                "precision": 0.5,
+                "recall": 0.003205128205128205,
+                "f1": 0.006369426751592357,
+                "pr_auc": 0.24536813315125575,
+                "roc_auc": 0.8052695513949475,
+                "brier": 0.0804033104337007
+              },
+              {
+                "label": "aldehyde",
+                "test_positives": 71,
+                "threshold": 0.5,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.1159802830596223,
+                "roc_auc": 0.8620175599048838,
+                "brier": 0.021052236368041512
+              },
+              {
+                "label": "ester",
+                "test_positives": 496,
+                "threshold": 0.5,
+                "precision": 0.6907514450867052,
+                "recall": 0.48185483870967744,
+                "f1": 0.5676959619952494,
+                "pr_auc": 0.6671596732954356,
+                "roc_auc": 0.9150598384059292,
+                "brier": 0.08045636408566724
+              },
+              {
+                "label": "carboxylic_acid",
+                "test_positives": 201,
+                "threshold": 0.5,
+                "precision": 0.5454545454545454,
+                "recall": 0.029850746268656716,
+                "f1": 0.05660377358490566,
+                "pr_auc": 0.3091969473040152,
+                "roc_auc": 0.8611552407454253,
+                "brier": 0.05084625009143472
+              },
+              {
+                "label": "carbonate",
+                "test_positives": 7,
+                "threshold": 0.5,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.007348830208539099,
+                "roc_auc": 0.7900763358778626,
+                "brier": 0.0022365243187753505
+              },
+              {
+                "label": "urethane",
+                "test_positives": 55,
+                "threshold": 0.5,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.08724986109525386,
+                "roc_auc": 0.8682699083861875,
+                "brier": 0.01662438590442594
+              },
+              {
+                "label": "ether",
+                "test_positives": 865,
+                "threshold": 0.5,
+                "precision": 0.646795827123696,
+                "recall": 0.5017341040462427,
+                "f1": 0.5651041666666666,
+                "pr_auc": 0.6446523940281451,
+                "roc_auc": 0.8402788524266838,
+                "brier": 0.1402178267113896
+              },
+              {
+                "label": "aryl_ether",
+                "test_positives": 340,
+                "threshold": 0.5,
+                "precision": 0.547945205479452,
+                "recall": 0.11764705882352941,
+                "f1": 0.1937046004842615,
+                "pr_auc": 0.3880888609951612,
+                "roc_auc": 0.8224381107832673,
+                "brier": 0.0797484869047827
+              },
+              {
+                "label": "nitrile",
+                "test_positives": 123,
+                "threshold": 0.5,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.07380308254745535,
+                "roc_auc": 0.6816944292296292,
+                "brier": 0.0369480518935527
+              },
+              {
+                "label": "nitro",
+                "test_positives": 203,
+                "threshold": 0.5,
+                "precision": 0.6410256410256411,
+                "recall": 0.12315270935960591,
+                "f1": 0.2066115702479339,
+                "pr_auc": 0.4048835108588408,
+                "roc_auc": 0.8733014283709085,
+                "brier": 0.04776104095856635
+              },
+              {
+                "label": "alkene",
+                "test_positives": 447,
+                "threshold": 0.5,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.21362740755135073,
+                "roc_auc": 0.6783462729835987,
+                "brier": 0.11847257880016264
+              },
+              {
+                "label": "alkyne",
+                "test_positives": 53,
+                "threshold": 0.5,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.056194597341346304,
+                "roc_auc": 0.7972885732730794,
+                "brier": 0.01617641318415853
+              },
+              {
+                "label": "aromatic",
+                "test_positives": 1987,
+                "threshold": 0.5,
+                "precision": 0.8129123468426013,
+                "recall": 0.8681429290387519,
+                "f1": 0.8396203455828669,
+                "pr_auc": 0.8784336577689368,
+                "roc_auc": 0.839625953577982,
+                "brier": 0.150168176338874
+              },
+              {
+                "label": "heteroaromatic",
+                "test_positives": 528,
+                "threshold": 0.5,
+                "precision": 0.6666666666666666,
+                "recall": 0.026515151515151516,
+                "f1": 0.051001821493624776,
+                "pr_auc": 0.3489716315103393,
+                "roc_auc": 0.735915676012893,
+                "brier": 0.1257460366986617
+              },
+              {
+                "label": "siloxane",
+                "test_positives": 14,
+                "threshold": 0.5,
+                "precision": 0.5,
+                "recall": 0.14285714285714285,
+                "f1": 0.2222222222222222,
+                "pr_auc": 0.45421442278519736,
+                "roc_auc": 0.9869984971993261,
+                "brier": 0.0033189220092896196
+              },
+              {
+                "label": "silicone_or_silane",
+                "test_positives": 51,
+                "threshold": 0.5,
+                "precision": 0.47058823529411764,
+                "recall": 0.1568627450980392,
+                "f1": 0.23529411764705882,
+                "pr_auc": 0.2855342347715869,
+                "roc_auc": 0.9283111954459204,
+                "brier": 0.013721004472893927
+              }
+            ]
+          },
+          "validation_tuned_balanced_guarded": {
+            "aggregate": {
+              "macro_f1": 0.18714382890475212,
+              "micro_f1": 0.4398496240601504,
+              "weighted_f1": 0.3746086462052487,
+              "macro_precision": 0.41208743156169975,
+              "macro_recall": 0.1791584111301294,
+              "macro_pr_auc": 0.30924163678047034,
+              "micro_pr_auc": 0.566145479661534,
+              "macro_roc_auc": 0.8177921546002207,
+              "micro_roc_auc": 0.8875095386046439,
+              "macro_brier": 0.06254779391872965
+            },
+            "per_label": [
+              {
+                "label": "alcohol",
+                "test_positives": 372,
+                "threshold": 0.25,
+                "precision": 0.4880174291938998,
+                "recall": 0.6021505376344086,
+                "f1": 0.5391095066185319,
+                "pr_auc": 0.4787153625648986,
+                "roc_auc": 0.8321870634985123,
+                "brier": 0.0794762937156468
+              },
+              {
+                "label": "phenol",
+                "test_positives": 216,
+                "threshold": 0.75,
+                "precision": 0.5,
+                "recall": 0.004629629629629629,
+                "f1": 0.009174311926605505,
+                "pr_auc": 0.23552335140335978,
+                "roc_auc": 0.8277493848192314,
+                "brier": 0.05834787022552534
+              },
+              {
+                "label": "primary_amine",
+                "test_positives": 325,
+                "threshold": 0.5499999999999999,
+                "precision": 0.6571428571428571,
+                "recall": 0.07076923076923076,
+                "f1": 0.12777777777777777,
+                "pr_auc": 0.3645175203927137,
+                "roc_auc": 0.8053067668354292,
+                "brier": 0.07834396551566374
+              },
+              {
+                "label": "secondary_amine",
+                "test_positives": 202,
+                "threshold": 0.15,
+                "precision": 0.2236842105263158,
+                "recall": 0.2524752475247525,
+                "f1": 0.2372093023255814,
+                "pr_auc": 0.17310774480266827,
+                "roc_auc": 0.7663010451604672,
+                "brier": 0.056852249936340894
+              },
+              {
+                "label": "tertiary_amine",
+                "test_positives": 185,
+                "threshold": 0.6,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.1729111489031088,
+                "roc_auc": 0.7614823859597968,
+                "brier": 0.05224802089058351
+              },
+              {
+                "label": "aniline_like_amine",
+                "test_positives": 299,
+                "threshold": 0.7,
+                "precision": 0.6666666666666666,
+                "recall": 0.006688963210702341,
+                "f1": 0.013245033112582781,
+                "pr_auc": 0.3604208533879516,
+                "roc_auc": 0.8309090141518947,
+                "brier": 0.07182740146009346
+              },
+              {
+                "label": "aliphatic_amine",
+                "test_positives": 338,
+                "threshold": 0.19999999999999998,
+                "precision": 0.34405940594059403,
+                "recall": 0.41124260355029585,
+                "f1": 0.3746630727762803,
+                "pr_auc": 0.3124684905238042,
+                "roc_auc": 0.7641855123191775,
+                "brier": 0.08504674419749515
+              },
+              {
+                "label": "amide",
+                "test_positives": 358,
+                "threshold": 0.45,
+                "precision": 0.5544554455445545,
+                "recall": 0.3128491620111732,
+                "f1": 0.4,
+                "pr_auc": 0.4820952858695519,
+                "roc_auc": 0.8994993469307746,
+                "brier": 0.07354861071214491
+              },
+              {
+                "label": "pyrrole_like_NH",
+                "test_positives": 117,
+                "threshold": 0.45,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.1532140180158629,
+                "roc_auc": 0.7977677489872612,
+                "brier": 0.03455875812343538
+              },
+              {
+                "label": "cyclic_amine",
+                "test_positives": 179,
+                "threshold": 0.45,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.12660125215582838,
+                "roc_auc": 0.6911603269246674,
+                "brier": 0.052095117935664646
+              },
+              {
+                "label": "ketone",
+                "test_positives": 312,
+                "threshold": 0.15,
+                "precision": 0.23994811932555124,
+                "recall": 0.592948717948718,
+                "f1": 0.34164358264081257,
+                "pr_auc": 0.24536813315125575,
+                "roc_auc": 0.8052695513949475,
+                "brier": 0.0804033104337007
+              },
+              {
+                "label": "aldehyde",
+                "test_positives": 71,
+                "threshold": 0.19999999999999998,
+                "precision": 0.17777777777777778,
+                "recall": 0.11267605633802817,
+                "f1": 0.13793103448275862,
+                "pr_auc": 0.1159802830596223,
+                "roc_auc": 0.8620175599048838,
+                "brier": 0.021052236368041512
+              },
+              {
+                "label": "ester",
+                "test_positives": 496,
+                "threshold": 0.6,
+                "precision": 0.7364016736401674,
+                "recall": 0.3548387096774194,
+                "f1": 0.47891156462585033,
+                "pr_auc": 0.6671596732954356,
+                "roc_auc": 0.9150598384059292,
+                "brier": 0.08045636408566724
+              },
+              {
+                "label": "carboxylic_acid",
+                "test_positives": 201,
+                "threshold": 0.5499999999999999,
+                "precision": 0.6666666666666666,
+                "recall": 0.01990049751243781,
+                "f1": 0.03864734299516908,
+                "pr_auc": 0.3091969473040152,
+                "roc_auc": 0.8611552407454253,
+                "brier": 0.05084625009143472
+              },
+              {
+                "label": "carbonate",
+                "test_positives": 7,
+                "threshold": 0.5,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.007348830208539099,
+                "roc_auc": 0.7900763358778626,
+                "brier": 0.0022365243187753505
+              },
+              {
+                "label": "urethane",
+                "test_positives": 55,
+                "threshold": 0.45,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.08724986109525386,
+                "roc_auc": 0.8682699083861875,
+                "brier": 0.01662438590442594
+              },
+              {
+                "label": "ether",
+                "test_positives": 865,
+                "threshold": 0.6499999999999999,
+                "precision": 0.7388888888888889,
+                "recall": 0.30751445086705204,
+                "f1": 0.4342857142857143,
+                "pr_auc": 0.6446523940281451,
+                "roc_auc": 0.8402788524266838,
+                "brier": 0.1402178267113896
+              },
+              {
+                "label": "aryl_ether",
+                "test_positives": 340,
+                "threshold": 0.85,
+                "precision": 1.0,
+                "recall": 0.0029411764705882353,
+                "f1": 0.005865102639296188,
+                "pr_auc": 0.3880888609951612,
+                "roc_auc": 0.8224381107832673,
+                "brier": 0.0797484869047827
+              },
+              {
+                "label": "nitrile",
+                "test_positives": 123,
+                "threshold": 0.45,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.07380308254745535,
+                "roc_auc": 0.6816944292296292,
+                "brier": 0.0369480518935527
+              },
+              {
+                "label": "nitro",
+                "test_positives": 203,
+                "threshold": 0.75,
+                "precision": 1.0,
+                "recall": 0.04433497536945813,
+                "f1": 0.08490566037735849,
+                "pr_auc": 0.4048835108588408,
+                "roc_auc": 0.8733014283709085,
+                "brier": 0.04776104095856635
+              },
+              {
+                "label": "alkene",
+                "test_positives": 447,
+                "threshold": 0.15,
+                "precision": 0.25441176470588234,
+                "recall": 0.3870246085011186,
+                "f1": 0.3070097604259095,
+                "pr_auc": 0.21362740755135073,
+                "roc_auc": 0.6783462729835987,
+                "brier": 0.11847257880016264
+              },
+              {
+                "label": "alkyne",
+                "test_positives": 53,
+                "threshold": 0.45,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.056194597341346304,
+                "roc_auc": 0.7972885732730794,
+                "brier": 0.01617641318415853
+              },
+              {
+                "label": "aromatic",
+                "test_positives": 1987,
+                "threshold": 0.5499999999999999,
+                "precision": 0.8232951717272274,
+                "recall": 0.8324106693507801,
+                "f1": 0.8278278278278278,
+                "pr_auc": 0.8784336577689368,
+                "roc_auc": 0.839625953577982,
+                "brier": 0.150168176338874
+              },
+              {
+                "label": "heteroaromatic",
+                "test_positives": 528,
+                "threshold": 0.6,
+                "precision": 0.6666666666666666,
+                "recall": 0.003787878787878788,
+                "f1": 0.007532956685499058,
+                "pr_auc": 0.3489716315103393,
+                "roc_auc": 0.735915676012893,
+                "brier": 0.1257460366986617
+              },
+              {
+                "label": "siloxane",
+                "test_positives": 14,
+                "threshold": 0.45,
+                "precision": 0.5,
+                "recall": 0.14285714285714285,
+                "f1": 0.2222222222222222,
+                "pr_auc": 0.45421442278519736,
+                "roc_auc": 0.9869984971993261,
+                "brier": 0.0033189220092896196
+              },
+              {
+                "label": "silicone_or_silane",
+                "test_positives": 51,
+                "threshold": 0.45,
+                "precision": 0.47619047619047616,
+                "recall": 0.19607843137254902,
+                "f1": 0.2777777777777778,
+                "pr_auc": 0.2855342347715869,
+                "roc_auc": 0.9283111954459204,
+                "brier": 0.013721004472893927
+              }
+            ]
+          },
+          "validation_tuned_f1": {
+            "aggregate": {
+              "macro_f1": 0.26115035816679083,
+              "micro_f1": 0.5002412545235223,
+              "weighted_f1": 0.460243824551353,
+              "macro_precision": 0.33289229844733426,
+              "macro_recall": 0.27535596864667183,
+              "macro_pr_auc": 0.30924163678047034,
+              "micro_pr_auc": 0.566145479661534,
+              "macro_roc_auc": 0.8177921546002207,
+              "micro_roc_auc": 0.8875095386046439,
+              "macro_brier": 0.06254779391872965
+            },
+            "per_label": [
+              {
+                "label": "alcohol",
+                "test_positives": 372,
+                "threshold": 0.25,
+                "precision": 0.4880174291938998,
+                "recall": 0.6021505376344086,
+                "f1": 0.5391095066185319,
+                "pr_auc": 0.4787153625648986,
+                "roc_auc": 0.8321870634985123,
+                "brier": 0.0794762937156468
+              },
+              {
+                "label": "phenol",
+                "test_positives": 216,
+                "threshold": 0.45,
+                "precision": 0.32142857142857145,
+                "recall": 0.041666666666666664,
+                "f1": 0.07377049180327869,
+                "pr_auc": 0.23552335140335978,
+                "roc_auc": 0.8277493848192314,
+                "brier": 0.05834787022552534
+              },
+              {
+                "label": "primary_amine",
+                "test_positives": 325,
+                "threshold": 0.19999999999999998,
+                "precision": 0.3482142857142857,
+                "recall": 0.48,
+                "f1": 0.4036222509702458,
+                "pr_auc": 0.3645175203927137,
+                "roc_auc": 0.8053067668354292,
+                "brier": 0.07834396551566374
+              },
+              {
+                "label": "secondary_amine",
+                "test_positives": 202,
+                "threshold": 0.15,
+                "precision": 0.2236842105263158,
+                "recall": 0.2524752475247525,
+                "f1": 0.2372093023255814,
+                "pr_auc": 0.17310774480266827,
+                "roc_auc": 0.7663010451604672,
+                "brier": 0.056852249936340894
+              },
+              {
+                "label": "tertiary_amine",
+                "test_positives": 185,
+                "threshold": 0.15,
+                "precision": 0.22705314009661837,
+                "recall": 0.25405405405405407,
+                "f1": 0.23979591836734693,
+                "pr_auc": 0.1729111489031088,
+                "roc_auc": 0.7614823859597968,
+                "brier": 0.05224802089058351
+              },
+              {
+                "label": "aniline_like_amine",
+                "test_positives": 299,
+                "threshold": 0.15,
+                "precision": 0.283987915407855,
+                "recall": 0.6287625418060201,
+                "f1": 0.39125910509885536,
+                "pr_auc": 0.3604208533879516,
+                "roc_auc": 0.8309090141518947,
+                "brier": 0.07182740146009346
+              },
+              {
+                "label": "aliphatic_amine",
+                "test_positives": 338,
+                "threshold": 0.19999999999999998,
+                "precision": 0.34405940594059403,
+                "recall": 0.41124260355029585,
+                "f1": 0.3746630727762803,
+                "pr_auc": 0.3124684905238042,
+                "roc_auc": 0.7641855123191775,
+                "brier": 0.08504674419749515
+              },
+              {
+                "label": "amide",
+                "test_positives": 358,
+                "threshold": 0.45,
+                "precision": 0.5544554455445545,
+                "recall": 0.3128491620111732,
+                "f1": 0.4,
+                "pr_auc": 0.4820952858695519,
+                "roc_auc": 0.8994993469307746,
+                "brier": 0.07354861071214491
+              },
+              {
+                "label": "pyrrole_like_NH",
+                "test_positives": 117,
+                "threshold": 0.45,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.1532140180158629,
+                "roc_auc": 0.7977677489872612,
+                "brier": 0.03455875812343538
+              },
+              {
+                "label": "cyclic_amine",
+                "test_positives": 179,
+                "threshold": 0.45,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.12660125215582838,
+                "roc_auc": 0.6911603269246674,
+                "brier": 0.052095117935664646
+              },
+              {
+                "label": "ketone",
+                "test_positives": 312,
+                "threshold": 0.15,
+                "precision": 0.23994811932555124,
+                "recall": 0.592948717948718,
+                "f1": 0.34164358264081257,
+                "pr_auc": 0.24536813315125575,
+                "roc_auc": 0.8052695513949475,
+                "brier": 0.0804033104337007
+              },
+              {
+                "label": "aldehyde",
+                "test_positives": 71,
+                "threshold": 0.15,
+                "precision": 0.17272727272727273,
+                "recall": 0.2676056338028169,
+                "f1": 0.20994475138121546,
+                "pr_auc": 0.1159802830596223,
+                "roc_auc": 0.8620175599048838,
+                "brier": 0.021052236368041512
+              },
+              {
+                "label": "ester",
+                "test_positives": 496,
+                "threshold": 0.45,
+                "precision": 0.6592592592592592,
+                "recall": 0.5383064516129032,
+                "f1": 0.5926748057713651,
+                "pr_auc": 0.6671596732954356,
+                "roc_auc": 0.9150598384059292,
+                "brier": 0.08045636408566724
+              },
+              {
+                "label": "carboxylic_acid",
+                "test_positives": 201,
+                "threshold": 0.45,
+                "precision": 0.5294117647058824,
+                "recall": 0.04477611940298507,
+                "f1": 0.08256880733944955,
+                "pr_auc": 0.3091969473040152,
+                "roc_auc": 0.8611552407454253,
+                "brier": 0.05084625009143472
+              },
+              {
+                "label": "carbonate",
+                "test_positives": 7,
+                "threshold": 0.5,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.007348830208539099,
+                "roc_auc": 0.7900763358778626,
+                "brier": 0.0022365243187753505
+              },
+              {
+                "label": "urethane",
+                "test_positives": 55,
+                "threshold": 0.45,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.08724986109525386,
+                "roc_auc": 0.8682699083861875,
+                "brier": 0.01662438590442594
+              },
+              {
+                "label": "ether",
+                "test_positives": 865,
+                "threshold": 0.35,
+                "precision": 0.5758157389635317,
+                "recall": 0.6936416184971098,
+                "f1": 0.6292606187729418,
+                "pr_auc": 0.6446523940281451,
+                "roc_auc": 0.8402788524266838,
+                "brier": 0.1402178267113896
+              },
+              {
+                "label": "aryl_ether",
+                "test_positives": 340,
+                "threshold": 0.45,
+                "precision": 0.4954128440366973,
+                "recall": 0.1588235294117647,
+                "f1": 0.24053452115812918,
+                "pr_auc": 0.3880888609951612,
+                "roc_auc": 0.8224381107832673,
+                "brier": 0.0797484869047827
+              },
+              {
+                "label": "nitrile",
+                "test_positives": 123,
+                "threshold": 0.45,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.07380308254745535,
+                "roc_auc": 0.6816944292296292,
+                "brier": 0.0369480518935527
+              },
+              {
+                "label": "nitro",
+                "test_positives": 203,
+                "threshold": 0.45,
+                "precision": 0.6792452830188679,
+                "recall": 0.17733990147783252,
+                "f1": 0.28125,
+                "pr_auc": 0.4048835108588408,
+                "roc_auc": 0.8733014283709085,
+                "brier": 0.04776104095856635
+              },
+              {
+                "label": "alkene",
+                "test_positives": 447,
+                "threshold": 0.15,
+                "precision": 0.25441176470588234,
+                "recall": 0.3870246085011186,
+                "f1": 0.3070097604259095,
+                "pr_auc": 0.21362740755135073,
+                "roc_auc": 0.6783462729835987,
+                "brier": 0.11847257880016264
+              },
+              {
+                "label": "alkyne",
+                "test_positives": 53,
+                "threshold": 0.45,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.056194597341346304,
+                "roc_auc": 0.7972885732730794,
+                "brier": 0.01617641318415853
+              },
+              {
+                "label": "aromatic",
+                "test_positives": 1987,
+                "threshold": 0.39999999999999997,
+                "precision": 0.7909677419354839,
+                "recall": 0.9255158530447911,
+                "f1": 0.8529684601113172,
+                "pr_auc": 0.8784336577689368,
+                "roc_auc": 0.839625953577982,
+                "brier": 0.150168176338874
+              },
+              {
+                "label": "heteroaromatic",
+                "test_positives": 528,
+                "threshold": 0.45,
+                "precision": 0.4909090909090909,
+                "recall": 0.05113636363636364,
+                "f1": 0.09262435677530018,
+                "pr_auc": 0.3489716315103393,
+                "roc_auc": 0.735915676012893,
+                "brier": 0.1257460366986617
+              },
+              {
+                "label": "siloxane",
+                "test_positives": 14,
+                "threshold": 0.45,
+                "precision": 0.5,
+                "recall": 0.14285714285714285,
+                "f1": 0.2222222222222222,
+                "pr_auc": 0.45421442278519736,
+                "roc_auc": 0.9869984971993261,
+                "brier": 0.0033189220092896196
+              },
+              {
+                "label": "silicone_or_silane",
+                "test_positives": 51,
+                "threshold": 0.45,
+                "precision": 0.47619047619047616,
+                "recall": 0.19607843137254902,
+                "f1": 0.2777777777777778,
+                "pr_auc": 0.2855342347715869,
+                "roc_auc": 0.9283111954459204,
+                "brier": 0.013721004472893927
+              }
+            ]
+          }
+        }
+      },
+      "434d": {
+        "feature_dim": 434,
+        "n_train": 12600,
+        "n_test": 3151,
+        "n_inner_train": 10080,
+        "n_inner_val": 2520,
+        "regimes": {
+          "fixed_0.5": {
+            "aggregate": {
+              "macro_f1": 0.5392281984598,
+              "micro_f1": 0.6925928422187774,
+              "weighted_f1": 0.6677847965759526,
+              "macro_precision": 0.6611755057071537,
+              "macro_recall": 0.47258970640648107,
+              "macro_pr_auc": 0.5896529816597774,
+              "micro_pr_auc": 0.7755494865897704,
+              "macro_roc_auc": 0.9157655167481062,
+              "micro_roc_auc": 0.9492758866107281,
+              "macro_brier": 0.042265942700163935
+            },
+            "per_label": [
+              {
+                "label": "alcohol",
+                "test_positives": 372,
+                "threshold": 0.5,
+                "precision": 0.794392523364486,
+                "recall": 0.6854838709677419,
+                "f1": 0.7359307359307359,
+                "pr_auc": 0.768368487811317,
+                "roc_auc": 0.9394421293340608,
+                "brier": 0.04686276068130796
+              },
+              {
+                "label": "phenol",
+                "test_positives": 216,
+                "threshold": 0.5,
+                "precision": 0.7483870967741936,
+                "recall": 0.5370370370370371,
+                "f1": 0.6253369272237197,
+                "pr_auc": 0.6859062602494054,
+                "roc_auc": 0.9506719666855953,
+                "brier": 0.0344804513372369
+              },
+              {
+                "label": "primary_amine",
+                "test_positives": 325,
+                "threshold": 0.5,
+                "precision": 0.7531914893617021,
+                "recall": 0.5446153846153846,
+                "f1": 0.6321428571428571,
+                "pr_auc": 0.7401063743414057,
+                "roc_auc": 0.9478915564265883,
+                "brier": 0.04702342228204208
+              },
+              {
+                "label": "secondary_amine",
+                "test_positives": 202,
+                "threshold": 0.5,
+                "precision": 0.3918918918918919,
+                "recall": 0.14356435643564355,
+                "f1": 0.21014492753623187,
+                "pr_auc": 0.31240039519862994,
+                "roc_auc": 0.8581059530164613,
+                "brier": 0.05121589416220193
+              },
+              {
+                "label": "tertiary_amine",
+                "test_positives": 185,
+                "threshold": 0.5,
+                "precision": 0.5166666666666667,
+                "recall": 0.16756756756756758,
+                "f1": 0.2530612244897959,
+                "pr_auc": 0.3379560933561035,
+                "roc_auc": 0.8515263071567859,
+                "brier": 0.0461220707037236
+              },
+              {
+                "label": "aniline_like_amine",
+                "test_positives": 299,
+                "threshold": 0.5,
+                "precision": 0.7109004739336493,
+                "recall": 0.5016722408026756,
+                "f1": 0.5882352941176471,
+                "pr_auc": 0.6936229809333913,
+                "roc_auc": 0.9395425143184153,
+                "brier": 0.047261425458139966
+              },
+              {
+                "label": "aliphatic_amine",
+                "test_positives": 338,
+                "threshold": 0.5,
+                "precision": 0.6402116402116402,
+                "recall": 0.35798816568047337,
+                "f1": 0.45920303605313095,
+                "pr_auc": 0.5363739321830274,
+                "roc_auc": 0.8669806498568565,
+                "brier": 0.06760128468155713
+              },
+              {
+                "label": "amide",
+                "test_positives": 358,
+                "threshold": 0.5,
+                "precision": 0.7333333333333333,
+                "recall": 0.5837988826815642,
+                "f1": 0.6500777604976672,
+                "pr_auc": 0.7237871038334657,
+                "roc_auc": 0.9431139700808286,
+                "brier": 0.051486533404905145
+              },
+              {
+                "label": "pyrrole_like_NH",
+                "test_positives": 117,
+                "threshold": 0.5,
+                "precision": 0.5652173913043478,
+                "recall": 0.3333333333333333,
+                "f1": 0.41935483870967744,
+                "pr_auc": 0.40597332282668835,
+                "roc_auc": 0.9134030841347913,
+                "brier": 0.027310244707971196
+              },
+              {
+                "label": "cyclic_amine",
+                "test_positives": 179,
+                "threshold": 0.5,
+                "precision": 0.5319148936170213,
+                "recall": 0.13966480446927373,
+                "f1": 0.22123893805309736,
+                "pr_auc": 0.3128035679792209,
+                "roc_auc": 0.8255674940036242,
+                "brier": 0.04586068166342091
+              },
+              {
+                "label": "ketone",
+                "test_positives": 312,
+                "threshold": 0.5,
+                "precision": 0.6547085201793722,
+                "recall": 0.46794871794871795,
+                "f1": 0.5457943925233645,
+                "pr_auc": 0.5802533261484684,
+                "roc_auc": 0.9195477822635273,
+                "brier": 0.05698156820831995
+              },
+              {
+                "label": "aldehyde",
+                "test_positives": 71,
+                "threshold": 0.5,
+                "precision": 0.47619047619047616,
+                "recall": 0.28169014084507044,
+                "f1": 0.35398230088495575,
+                "pr_auc": 0.32778136193227,
+                "roc_auc": 0.9285074080848728,
+                "brier": 0.01900589814476918
+              },
+              {
+                "label": "ester",
+                "test_positives": 496,
+                "threshold": 0.5,
+                "precision": 0.8652631578947368,
+                "recall": 0.8286290322580645,
+                "f1": 0.8465499485066942,
+                "pr_auc": 0.9209286465972655,
+                "roc_auc": 0.9823264078731547,
+                "brier": 0.03530144918676909
+              },
+              {
+                "label": "carboxylic_acid",
+                "test_positives": 201,
+                "threshold": 0.5,
+                "precision": 0.7364864864864865,
+                "recall": 0.5422885572139303,
+                "f1": 0.6246418338108882,
+                "pr_auc": 0.6730116956656594,
+                "roc_auc": 0.9341883801332321,
+                "brier": 0.03278865148395961
+              },
+              {
+                "label": "carbonate",
+                "test_positives": 7,
+                "threshold": 0.5,
+                "precision": 0.2857142857142857,
+                "recall": 0.2857142857142857,
+                "f1": 0.2857142857142857,
+                "pr_auc": 0.13149433981569567,
+                "roc_auc": 0.9243456924754636,
+                "brier": 0.002968981185267036
+              },
+              {
+                "label": "urethane",
+                "test_positives": 55,
+                "threshold": 0.5,
+                "precision": 0.5,
+                "recall": 0.2545454545454545,
+                "f1": 0.3373493975903614,
+                "pr_auc": 0.37575853504922374,
+                "roc_auc": 0.9285823349776838,
+                "brier": 0.014316092371322973
+              },
+              {
+                "label": "ether",
+                "test_positives": 865,
+                "threshold": 0.5,
+                "precision": 0.8243412797992472,
+                "recall": 0.7595375722543353,
+                "f1": 0.7906137184115524,
+                "pr_auc": 0.8785881646607688,
+                "roc_auc": 0.9368409873621288,
+                "brier": 0.08038462161131919
+              },
+              {
+                "label": "aryl_ether",
+                "test_positives": 340,
+                "threshold": 0.5,
+                "precision": 0.7649402390438247,
+                "recall": 0.5647058823529412,
+                "f1": 0.649746192893401,
+                "pr_auc": 0.7332082541916685,
+                "roc_auc": 0.9211731223973048,
+                "brier": 0.04984506406512271
+              },
+              {
+                "label": "nitrile",
+                "test_positives": 123,
+                "threshold": 0.5,
+                "precision": 0.7321428571428571,
+                "recall": 0.3333333333333333,
+                "f1": 0.4581005586592179,
+                "pr_auc": 0.49300413090708795,
+                "roc_auc": 0.8656898755249112,
+                "brier": 0.02620044884520449
+              },
+              {
+                "label": "nitro",
+                "test_positives": 203,
+                "threshold": 0.5,
+                "precision": 0.7365591397849462,
+                "recall": 0.6748768472906403,
+                "f1": 0.7043701799485861,
+                "pr_auc": 0.7672639288503362,
+                "roc_auc": 0.9701342147302003,
+                "brier": 0.026732111663855678
+              },
+              {
+                "label": "alkene",
+                "test_positives": 447,
+                "threshold": 0.5,
+                "precision": 0.7960199004975125,
+                "recall": 0.3579418344519016,
+                "f1": 0.49382716049382713,
+                "pr_auc": 0.6362622960730047,
+                "roc_auc": 0.8545877844406499,
+                "brier": 0.08005700321171134
+              },
+              {
+                "label": "alkyne",
+                "test_positives": 53,
+                "threshold": 0.5,
+                "precision": 0.5833333333333334,
+                "recall": 0.5283018867924528,
+                "f1": 0.5544554455445545,
+                "pr_auc": 0.5813786749841497,
+                "roc_auc": 0.9504184074935746,
+                "brier": 0.01146944359626019
+              },
+              {
+                "label": "aromatic",
+                "test_positives": 1987,
+                "threshold": 0.5,
+                "precision": 0.9055772994129159,
+                "recall": 0.9315551082033215,
+                "f1": 0.9183825353510295,
+                "pr_auc": 0.9647720514924776,
+                "roc_auc": 0.9468322446417176,
+                "brier": 0.08229022477585078
+              },
+              {
+                "label": "heteroaromatic",
+                "test_positives": 528,
+                "threshold": 0.5,
+                "precision": 0.6411149825783972,
+                "recall": 0.3484848484848485,
+                "f1": 0.45153374233128835,
+                "pr_auc": 0.552313801204272,
+                "roc_auc": 0.8532879307755403,
+                "brier": 0.10221474733489339
+              },
+              {
+                "label": "siloxane",
+                "test_positives": 14,
+                "threshold": 0.5,
+                "precision": 0.6923076923076923,
+                "recall": 0.6428571428571429,
+                "f1": 0.6666666666666666,
+                "pr_auc": 0.7209025991066073,
+                "roc_auc": 0.9235393232843025,
+                "brier": 0.002154052860350719
+              },
+              {
+                "label": "silicone_or_silane",
+                "test_positives": 51,
+                "threshold": 0.5,
+                "precision": 0.6097560975609756,
+                "recall": 0.49019607843137253,
+                "f1": 0.5434782608695652,
+                "pr_auc": 0.47675719776260445,
+                "roc_auc": 0.9336559139784946,
+                "brier": 0.010979382576779113
+              }
+            ]
+          },
+          "validation_tuned_balanced_guarded": {
+            "aggregate": {
+              "macro_f1": 0.5007317534482746,
+              "micro_f1": 0.65687393040502,
+              "weighted_f1": 0.63437109515645,
+              "macro_precision": 0.7121247253547277,
+              "macro_recall": 0.4133687217992196,
+              "macro_pr_auc": 0.5896529816597774,
+              "micro_pr_auc": 0.7755494865897704,
+              "macro_roc_auc": 0.9157655167481062,
+              "micro_roc_auc": 0.9492758866107281,
+              "macro_brier": 0.042265942700163935
+            },
+            "per_label": [
+              {
+                "label": "alcohol",
+                "test_positives": 372,
+                "threshold": 0.7,
+                "precision": 0.8755364806866953,
+                "recall": 0.5483870967741935,
+                "f1": 0.6743801652892562,
+                "pr_auc": 0.768368487811317,
+                "roc_auc": 0.9394421293340608,
+                "brier": 0.04686276068130796
+              },
+              {
+                "label": "phenol",
+                "test_positives": 216,
+                "threshold": 0.7999999999999999,
+                "precision": 0.8588235294117647,
+                "recall": 0.33796296296296297,
+                "f1": 0.4850498338870432,
+                "pr_auc": 0.6859062602494054,
+                "roc_auc": 0.9506719666855953,
+                "brier": 0.0344804513372369
+              },
+              {
+                "label": "primary_amine",
+                "test_positives": 325,
+                "threshold": 0.44999999999999996,
+                "precision": 0.720754716981132,
+                "recall": 0.5876923076923077,
+                "f1": 0.6474576271186441,
+                "pr_auc": 0.7401063743414057,
+                "roc_auc": 0.9478915564265883,
+                "brier": 0.04702342228204208
+              },
+              {
+                "label": "secondary_amine",
+                "test_positives": 202,
+                "threshold": 0.25,
+                "precision": 0.39069767441860465,
+                "recall": 0.4158415841584158,
+                "f1": 0.4028776978417266,
+                "pr_auc": 0.31240039519862994,
+                "roc_auc": 0.8581059530164613,
+                "brier": 0.05121589416220193
+              },
+              {
+                "label": "tertiary_amine",
+                "test_positives": 185,
+                "threshold": 0.6499999999999999,
+                "precision": 0.5,
+                "recall": 0.08108108108108109,
+                "f1": 0.13953488372093023,
+                "pr_auc": 0.3379560933561035,
+                "roc_auc": 0.8515263071567859,
+                "brier": 0.0461220707037236
+              },
+              {
+                "label": "aniline_like_amine",
+                "test_positives": 299,
+                "threshold": 0.6499999999999999,
+                "precision": 0.7848101265822784,
+                "recall": 0.41471571906354515,
+                "f1": 0.5426695842450766,
+                "pr_auc": 0.6936229809333913,
+                "roc_auc": 0.9395425143184153,
+                "brier": 0.047261425458139966
+              },
+              {
+                "label": "aliphatic_amine",
+                "test_positives": 338,
+                "threshold": 0.5,
+                "precision": 0.6402116402116402,
+                "recall": 0.35798816568047337,
+                "f1": 0.45920303605313095,
+                "pr_auc": 0.5363739321830274,
+                "roc_auc": 0.8669806498568565,
+                "brier": 0.06760128468155713
+              },
+              {
+                "label": "amide",
+                "test_positives": 358,
+                "threshold": 0.5,
+                "precision": 0.7333333333333333,
+                "recall": 0.5837988826815642,
+                "f1": 0.6500777604976672,
+                "pr_auc": 0.7237871038334657,
+                "roc_auc": 0.9431139700808286,
+                "brier": 0.051486533404905145
+              },
+              {
+                "label": "pyrrole_like_NH",
+                "test_positives": 117,
+                "threshold": 0.5,
+                "precision": 0.5652173913043478,
+                "recall": 0.3333333333333333,
+                "f1": 0.41935483870967744,
+                "pr_auc": 0.40597332282668835,
+                "roc_auc": 0.9134030841347913,
+                "brier": 0.027310244707971196
+              },
+              {
+                "label": "cyclic_amine",
+                "test_positives": 179,
+                "threshold": 0.75,
+                "precision": 0.6153846153846154,
+                "recall": 0.0446927374301676,
+                "f1": 0.08333333333333333,
+                "pr_auc": 0.3128035679792209,
+                "roc_auc": 0.8255674940036242,
+                "brier": 0.04586068166342091
+              },
+              {
+                "label": "ketone",
+                "test_positives": 312,
+                "threshold": 0.39999999999999997,
+                "precision": 0.6223021582733813,
+                "recall": 0.5544871794871795,
+                "f1": 0.5864406779661017,
+                "pr_auc": 0.5802533261484684,
+                "roc_auc": 0.9195477822635273,
+                "brier": 0.05698156820831995
+              },
+              {
+                "label": "aldehyde",
+                "test_positives": 71,
+                "threshold": 0.75,
+                "precision": 0.4230769230769231,
+                "recall": 0.15492957746478872,
+                "f1": 0.2268041237113402,
+                "pr_auc": 0.32778136193227,
+                "roc_auc": 0.9285074080848728,
+                "brier": 0.01900589814476918
+              },
+              {
+                "label": "ester",
+                "test_positives": 496,
+                "threshold": 0.7999999999999999,
+                "precision": 0.9325513196480938,
+                "recall": 0.6411290322580645,
+                "f1": 0.7598566308243727,
+                "pr_auc": 0.9209286465972655,
+                "roc_auc": 0.9823264078731547,
+                "brier": 0.03530144918676909
+              },
+              {
+                "label": "carboxylic_acid",
+                "test_positives": 201,
+                "threshold": 0.7,
+                "precision": 0.8282828282828283,
+                "recall": 0.4079601990049751,
+                "f1": 0.5466666666666666,
+                "pr_auc": 0.6730116956656594,
+                "roc_auc": 0.9341883801332321,
+                "brier": 0.03278865148395961
+              },
+              {
+                "label": "carbonate",
+                "test_positives": 7,
+                "threshold": 0.5,
+                "precision": 0.2857142857142857,
+                "recall": 0.2857142857142857,
+                "f1": 0.2857142857142857,
+                "pr_auc": 0.13149433981569567,
+                "roc_auc": 0.9243456924754636,
+                "brier": 0.002968981185267036
+              },
+              {
+                "label": "urethane",
+                "test_positives": 55,
+                "threshold": 0.85,
+                "precision": 0.75,
+                "recall": 0.10909090909090909,
+                "f1": 0.19047619047619047,
+                "pr_auc": 0.37575853504922374,
+                "roc_auc": 0.9285823349776838,
+                "brier": 0.014316092371322973
+              },
+              {
+                "label": "ether",
+                "test_positives": 865,
+                "threshold": 0.7,
+                "precision": 0.8908227848101266,
+                "recall": 0.6508670520231213,
+                "f1": 0.7521710086840347,
+                "pr_auc": 0.8785881646607688,
+                "roc_auc": 0.9368409873621288,
+                "brier": 0.08038462161131919
+              },
+              {
+                "label": "aryl_ether",
+                "test_positives": 340,
+                "threshold": 0.5499999999999999,
+                "precision": 0.7782608695652173,
+                "recall": 0.5264705882352941,
+                "f1": 0.6280701754385964,
+                "pr_auc": 0.7332082541916685,
+                "roc_auc": 0.9211731223973048,
+                "brier": 0.04984506406512271
+              },
+              {
+                "label": "nitrile",
+                "test_positives": 123,
+                "threshold": 0.5499999999999999,
+                "precision": 0.7735849056603774,
+                "recall": 0.3333333333333333,
+                "f1": 0.4659090909090909,
+                "pr_auc": 0.49300413090708795,
+                "roc_auc": 0.8656898755249112,
+                "brier": 0.02620044884520449
+              },
+              {
+                "label": "nitro",
+                "test_positives": 203,
+                "threshold": 0.7,
+                "precision": 0.8181818181818182,
+                "recall": 0.5320197044334976,
+                "f1": 0.6447761194029851,
+                "pr_auc": 0.7672639288503362,
+                "roc_auc": 0.9701342147302003,
+                "brier": 0.026732111663855678
+              },
+              {
+                "label": "alkene",
+                "test_positives": 447,
+                "threshold": 0.7,
+                "precision": 0.9099099099099099,
+                "recall": 0.22595078299776286,
+                "f1": 0.36200716845878134,
+                "pr_auc": 0.6362622960730047,
+                "roc_auc": 0.8545877844406499,
+                "brier": 0.08005700321171134
+              },
+              {
+                "label": "alkyne",
+                "test_positives": 53,
+                "threshold": 0.7,
+                "precision": 0.6410256410256411,
+                "recall": 0.4716981132075472,
+                "f1": 0.5434782608695652,
+                "pr_auc": 0.5813786749841497,
+                "roc_auc": 0.9504184074935746,
+                "brier": 0.01146944359626019
+              },
+              {
+                "label": "aromatic",
+                "test_positives": 1987,
+                "threshold": 0.75,
+                "precision": 0.9366666666666666,
+                "recall": 0.8485153497735279,
+                "f1": 0.8904145761816742,
+                "pr_auc": 0.9647720514924776,
+                "roc_auc": 0.9468322446417176,
+                "brier": 0.08229022477585078
+              },
+              {
+                "label": "heteroaromatic",
+                "test_positives": 528,
+                "threshold": 0.45,
+                "precision": 0.6239316239316239,
+                "recall": 0.4147727272727273,
+                "f1": 0.49829351535836175,
+                "pr_auc": 0.552313801204272,
+                "roc_auc": 0.8532879307755403,
+                "brier": 0.10221474733489339
+              },
+              {
+                "label": "siloxane",
+                "test_positives": 14,
+                "threshold": 0.6499999999999999,
+                "precision": 0.8888888888888888,
+                "recall": 0.5714285714285714,
+                "f1": 0.6956521739130435,
+                "pr_auc": 0.7209025991066073,
+                "roc_auc": 0.9235393232843025,
+                "brier": 0.002154052860350719
+              },
+              {
+                "label": "silicone_or_silane",
+                "test_positives": 51,
+                "threshold": 0.75,
+                "precision": 0.7272727272727273,
+                "recall": 0.3137254901960784,
+                "f1": 0.4383561643835616,
+                "pr_auc": 0.47675719776260445,
+                "roc_auc": 0.9336559139784946,
+                "brier": 0.010979382576779113
+              }
+            ]
+          },
+          "validation_tuned_f1": {
+            "aggregate": {
+              "macro_f1": 0.5777099418041586,
+              "micro_f1": 0.7017671266037279,
+              "weighted_f1": 0.6984338739287661,
+              "macro_precision": 0.6191832487835772,
+              "macro_recall": 0.5665193786193421,
+              "macro_pr_auc": 0.5896529816597774,
+              "micro_pr_auc": 0.7755494865897704,
+              "macro_roc_auc": 0.9157655167481062,
+              "micro_roc_auc": 0.9492758866107281,
+              "macro_brier": 0.042265942700163935
+            },
+            "per_label": [
+              {
+                "label": "alcohol",
+                "test_positives": 372,
+                "threshold": 0.39999999999999997,
+                "precision": 0.7344173441734417,
+                "recall": 0.728494623655914,
+                "f1": 0.7314439946018894,
+                "pr_auc": 0.768368487811317,
+                "roc_auc": 0.9394421293340608,
+                "brier": 0.04686276068130796
+              },
+              {
+                "label": "phenol",
+                "test_positives": 216,
+                "threshold": 0.45,
+                "precision": 0.7235294117647059,
+                "recall": 0.5694444444444444,
+                "f1": 0.6373056994818653,
+                "pr_auc": 0.6859062602494054,
+                "roc_auc": 0.9506719666855953,
+                "brier": 0.0344804513372369
+              },
+              {
+                "label": "primary_amine",
+                "test_positives": 325,
+                "threshold": 0.25,
+                "precision": 0.6140350877192983,
+                "recall": 0.7538461538461538,
+                "f1": 0.6767955801104972,
+                "pr_auc": 0.7401063743414057,
+                "roc_auc": 0.9478915564265883,
+                "brier": 0.04702342228204208
+              },
+              {
+                "label": "secondary_amine",
+                "test_positives": 202,
+                "threshold": 0.19999999999999998,
+                "precision": 0.35294117647058826,
+                "recall": 0.504950495049505,
+                "f1": 0.4154786150712831,
+                "pr_auc": 0.31240039519862994,
+                "roc_auc": 0.8581059530164613,
+                "brier": 0.05121589416220193
+              },
+              {
+                "label": "tertiary_amine",
+                "test_positives": 185,
+                "threshold": 0.15,
+                "precision": 0.31092436974789917,
+                "recall": 0.6,
+                "f1": 0.4095940959409594,
+                "pr_auc": 0.3379560933561035,
+                "roc_auc": 0.8515263071567859,
+                "brier": 0.0461220707037236
+              },
+              {
+                "label": "aniline_like_amine",
+                "test_positives": 299,
+                "threshold": 0.3,
+                "precision": 0.6334405144694534,
+                "recall": 0.6588628762541806,
+                "f1": 0.6459016393442623,
+                "pr_auc": 0.6936229809333913,
+                "roc_auc": 0.9395425143184153,
+                "brier": 0.047261425458139966
+              },
+              {
+                "label": "aliphatic_amine",
+                "test_positives": 338,
+                "threshold": 0.25,
+                "precision": 0.4794520547945205,
+                "recall": 0.621301775147929,
+                "f1": 0.5412371134020618,
+                "pr_auc": 0.5363739321830274,
+                "roc_auc": 0.8669806498568565,
+                "brier": 0.06760128468155713
+              },
+              {
+                "label": "amide",
+                "test_positives": 358,
+                "threshold": 0.45,
+                "precision": 0.717948717948718,
+                "recall": 0.6256983240223464,
+                "f1": 0.6686567164179105,
+                "pr_auc": 0.7237871038334657,
+                "roc_auc": 0.9431139700808286,
+                "brier": 0.051486533404905145
+              },
+              {
+                "label": "pyrrole_like_NH",
+                "test_positives": 117,
+                "threshold": 0.45,
+                "precision": 0.5662650602409639,
+                "recall": 0.4017094017094017,
+                "f1": 0.47,
+                "pr_auc": 0.40597332282668835,
+                "roc_auc": 0.9134030841347913,
+                "brier": 0.027310244707971196
+              },
+              {
+                "label": "cyclic_amine",
+                "test_positives": 179,
+                "threshold": 0.45,
+                "precision": 0.5333333333333333,
+                "recall": 0.1787709497206704,
+                "f1": 0.26778242677824265,
+                "pr_auc": 0.3128035679792209,
+                "roc_auc": 0.8255674940036242,
+                "brier": 0.04586068166342091
+              },
+              {
+                "label": "ketone",
+                "test_positives": 312,
+                "threshold": 0.3,
+                "precision": 0.5730337078651685,
+                "recall": 0.6538461538461539,
+                "f1": 0.6107784431137725,
+                "pr_auc": 0.5802533261484684,
+                "roc_auc": 0.9195477822635273,
+                "brier": 0.05698156820831995
+              },
+              {
+                "label": "aldehyde",
+                "test_positives": 71,
+                "threshold": 0.25,
+                "precision": 0.3644859813084112,
+                "recall": 0.5492957746478874,
+                "f1": 0.43820224719101125,
+                "pr_auc": 0.32778136193227,
+                "roc_auc": 0.9285074080848728,
+                "brier": 0.01900589814476918
+              },
+              {
+                "label": "ester",
+                "test_positives": 496,
+                "threshold": 0.6,
+                "precision": 0.8981900452488688,
+                "recall": 0.8004032258064516,
+                "f1": 0.8464818763326226,
+                "pr_auc": 0.9209286465972655,
+                "roc_auc": 0.9823264078731547,
+                "brier": 0.03530144918676909
+              },
+              {
+                "label": "carboxylic_acid",
+                "test_positives": 201,
+                "threshold": 0.5499999999999999,
+                "precision": 0.7463768115942029,
+                "recall": 0.5124378109452736,
+                "f1": 0.6076696165191741,
+                "pr_auc": 0.6730116956656594,
+                "roc_auc": 0.9341883801332321,
+                "brier": 0.03278865148395961
+              },
+              {
+                "label": "carbonate",
+                "test_positives": 7,
+                "threshold": 0.5,
+                "precision": 0.2857142857142857,
+                "recall": 0.2857142857142857,
+                "f1": 0.2857142857142857,
+                "pr_auc": 0.13149433981569567,
+                "roc_auc": 0.9243456924754636,
+                "brier": 0.002968981185267036
+              },
+              {
+                "label": "urethane",
+                "test_positives": 55,
+                "threshold": 0.45,
+                "precision": 0.48484848484848486,
+                "recall": 0.2909090909090909,
+                "f1": 0.36363636363636365,
+                "pr_auc": 0.37575853504922374,
+                "roc_auc": 0.9285823349776838,
+                "brier": 0.014316092371322973
+              },
+              {
+                "label": "ether",
+                "test_positives": 865,
+                "threshold": 0.39999999999999997,
+                "precision": 0.7819799777530589,
+                "recall": 0.8127167630057803,
+                "f1": 0.7970521541950113,
+                "pr_auc": 0.8785881646607688,
+                "roc_auc": 0.9368409873621288,
+                "brier": 0.08038462161131919
+              },
+              {
+                "label": "aryl_ether",
+                "test_positives": 340,
+                "threshold": 0.45,
+                "precision": 0.7518248175182481,
+                "recall": 0.6058823529411764,
+                "f1": 0.6710097719869706,
+                "pr_auc": 0.7332082541916685,
+                "roc_auc": 0.9211731223973048,
+                "brier": 0.04984506406512271
+              },
+              {
+                "label": "nitrile",
+                "test_positives": 123,
+                "threshold": 0.5499999999999999,
+                "precision": 0.7735849056603774,
+                "recall": 0.3333333333333333,
+                "f1": 0.4659090909090909,
+                "pr_auc": 0.49300413090708795,
+                "roc_auc": 0.8656898755249112,
+                "brier": 0.02620044884520449
+              },
+              {
+                "label": "nitro",
+                "test_positives": 203,
+                "threshold": 0.45,
+                "precision": 0.7272727272727273,
+                "recall": 0.7093596059113301,
+                "f1": 0.7182044887780549,
+                "pr_auc": 0.7672639288503362,
+                "roc_auc": 0.9701342147302003,
+                "brier": 0.026732111663855678
+              },
+              {
+                "label": "alkene",
+                "test_positives": 447,
+                "threshold": 0.35,
+                "precision": 0.6666666666666666,
+                "recall": 0.5145413870246085,
+                "f1": 0.5808080808080808,
+                "pr_auc": 0.6362622960730047,
+                "roc_auc": 0.8545877844406499,
+                "brier": 0.08005700321171134
+              },
+              {
+                "label": "alkyne",
+                "test_positives": 53,
+                "threshold": 0.5499999999999999,
+                "precision": 0.574468085106383,
+                "recall": 0.5094339622641509,
+                "f1": 0.54,
+                "pr_auc": 0.5813786749841497,
+                "roc_auc": 0.9504184074935746,
+                "brier": 0.01146944359626019
+              },
+              {
+                "label": "aromatic",
+                "test_positives": 1987,
+                "threshold": 0.44999999999999996,
+                "precision": 0.8968824940047961,
+                "recall": 0.9411172622043281,
+                "f1": 0.918467583497053,
+                "pr_auc": 0.9647720514924776,
+                "roc_auc": 0.9468322446417176,
+                "brier": 0.08229022477585078
+              },
+              {
+                "label": "heteroaromatic",
+                "test_positives": 528,
+                "threshold": 0.45,
+                "precision": 0.6239316239316239,
+                "recall": 0.4147727272727273,
+                "f1": 0.49829351535836175,
+                "pr_auc": 0.552313801204272,
+                "roc_auc": 0.8532879307755403,
+                "brier": 0.10221474733489339
+              },
+              {
+                "label": "siloxane",
+                "test_positives": 14,
+                "threshold": 0.45,
+                "precision": 0.6923076923076923,
+                "recall": 0.6428571428571429,
+                "f1": 0.6666666666666666,
+                "pr_auc": 0.7209025991066073,
+                "roc_auc": 0.9235393232843025,
+                "brier": 0.002154052860350719
+              },
+              {
+                "label": "silicone_or_silane",
+                "test_positives": 51,
+                "threshold": 0.45,
+                "precision": 0.5909090909090909,
+                "recall": 0.5098039215686274,
+                "f1": 0.5473684210526316,
+                "pr_auc": 0.47675719776260445,
+                "roc_auc": 0.9336559139784946,
+                "brier": 0.010979382576779113
+              }
+            ]
+          }
+        }
+      },
+      "577d": {
+        "feature_dim": 577,
+        "n_train": 12600,
+        "n_test": 3151,
+        "n_inner_train": 10080,
+        "n_inner_val": 2520,
+        "regimes": {
+          "fixed_0.5": {
+            "aggregate": {
+              "macro_f1": 0.5842410620085139,
+              "micro_f1": 0.7136187282172683,
+              "weighted_f1": 0.6970979637750091,
+              "macro_precision": 0.6742511378662918,
+              "macro_recall": 0.5269788075624517,
+              "macro_pr_auc": 0.6236139602696654,
+              "micro_pr_auc": 0.7879074975414991,
+              "macro_roc_auc": 0.9232939666464388,
+              "micro_roc_auc": 0.9526276367065575,
+              "macro_brier": 0.04044582317798337
+            },
+            "per_label": [
+              {
+                "label": "alcohol",
+                "test_positives": 372,
+                "threshold": 0.5,
+                "precision": 0.7810650887573964,
+                "recall": 0.7096774193548387,
+                "f1": 0.7436619718309859,
+                "pr_auc": 0.7729490894186842,
+                "roc_auc": 0.9398551734011229,
+                "brier": 0.045865293081815604
+              },
+              {
+                "label": "phenol",
+                "test_positives": 216,
+                "threshold": 0.5,
+                "precision": 0.7080745341614907,
+                "recall": 0.5277777777777778,
+                "f1": 0.6047745358090185,
+                "pr_auc": 0.6781739168123162,
+                "roc_auc": 0.9476843964918923,
+                "brier": 0.03484661300769443
+              },
+              {
+                "label": "primary_amine",
+                "test_positives": 325,
+                "threshold": 0.5,
+                "precision": 0.7432950191570882,
+                "recall": 0.5969230769230769,
+                "f1": 0.6621160409556314,
+                "pr_auc": 0.7614341908997594,
+                "roc_auc": 0.9532026784256084,
+                "brier": 0.044575251687074074
+              },
+              {
+                "label": "secondary_amine",
+                "test_positives": 202,
+                "threshold": 0.5,
+                "precision": 0.43023255813953487,
+                "recall": 0.18316831683168316,
+                "f1": 0.2569444444444444,
+                "pr_auc": 0.3359483123104351,
+                "roc_auc": 0.8695647794687913,
+                "brier": 0.0505915230609056
+              },
+              {
+                "label": "tertiary_amine",
+                "test_positives": 185,
+                "threshold": 0.5,
+                "precision": 0.652542372881356,
+                "recall": 0.41621621621621624,
+                "f1": 0.5082508250825083,
+                "pr_auc": 0.5039305170606886,
+                "roc_auc": 0.8642397623516976,
+                "brier": 0.0390904727904928
+              },
+              {
+                "label": "aniline_like_amine",
+                "test_positives": 299,
+                "threshold": 0.5,
+                "precision": 0.7534883720930232,
+                "recall": 0.5418060200668896,
+                "f1": 0.6303501945525292,
+                "pr_auc": 0.7088626394143276,
+                "roc_auc": 0.9472517085938637,
+                "brier": 0.04465788892558813
+              },
+              {
+                "label": "aliphatic_amine",
+                "test_positives": 338,
+                "threshold": 0.5,
+                "precision": 0.7195121951219512,
+                "recall": 0.5236686390532544,
+                "f1": 0.6061643835616438,
+                "pr_auc": 0.6474925126857012,
+                "roc_auc": 0.9000582670904529,
+                "brier": 0.05852486542343265
+              },
+              {
+                "label": "amide",
+                "test_positives": 358,
+                "threshold": 0.5,
+                "precision": 0.7533783783783784,
+                "recall": 0.6229050279329609,
+                "f1": 0.6819571865443425,
+                "pr_auc": 0.7323691065504344,
+                "roc_auc": 0.9490636007416785,
+                "brier": 0.04881358794937346
+              },
+              {
+                "label": "pyrrole_like_NH",
+                "test_positives": 117,
+                "threshold": 0.5,
+                "precision": 0.5714285714285714,
+                "recall": 0.41025641025641024,
+                "f1": 0.47761194029850745,
+                "pr_auc": 0.4288835902599634,
+                "roc_auc": 0.9051575027184783,
+                "brier": 0.027708981252427926
+              },
+              {
+                "label": "cyclic_amine",
+                "test_positives": 179,
+                "threshold": 0.5,
+                "precision": 0.5131578947368421,
+                "recall": 0.21787709497206703,
+                "f1": 0.3058823529411765,
+                "pr_auc": 0.3521401008637462,
+                "roc_auc": 0.8505906148258983,
+                "brier": 0.04479333317241299
+              },
+              {
+                "label": "ketone",
+                "test_positives": 312,
+                "threshold": 0.5,
+                "precision": 0.6785714285714286,
+                "recall": 0.48717948717948717,
+                "f1": 0.5671641791044776,
+                "pr_auc": 0.6278744512876426,
+                "roc_auc": 0.9224063185845502,
+                "brier": 0.0541396773715633
+              },
+              {
+                "label": "aldehyde",
+                "test_positives": 71,
+                "threshold": 0.5,
+                "precision": 0.527027027027027,
+                "recall": 0.5492957746478874,
+                "f1": 0.5379310344827586,
+                "pr_auc": 0.5467763295688857,
+                "roc_auc": 0.9330162794951528,
+                "brier": 0.016820115322944428
+              },
+              {
+                "label": "ester",
+                "test_positives": 496,
+                "threshold": 0.5,
+                "precision": 0.8618556701030928,
+                "recall": 0.842741935483871,
+                "f1": 0.8521916411824668,
+                "pr_auc": 0.9172538168001321,
+                "roc_auc": 0.9833006803960876,
+                "brier": 0.034146869844949516
+              },
+              {
+                "label": "carboxylic_acid",
+                "test_positives": 201,
+                "threshold": 0.5,
+                "precision": 0.711764705882353,
+                "recall": 0.6019900497512438,
+                "f1": 0.6522911051212938,
+                "pr_auc": 0.678718537053673,
+                "roc_auc": 0.9409376844590606,
+                "brier": 0.03147333436161387
+              },
+              {
+                "label": "carbonate",
+                "test_positives": 7,
+                "threshold": 0.5,
+                "precision": 0.3333333333333333,
+                "recall": 0.2857142857142857,
+                "f1": 0.3076923076923077,
+                "pr_auc": 0.1917453556828764,
+                "roc_auc": 0.9693747728098873,
+                "brier": 0.002512899737077132
+              },
+              {
+                "label": "urethane",
+                "test_positives": 55,
+                "threshold": 0.5,
+                "precision": 0.4339622641509434,
+                "recall": 0.41818181818181815,
+                "f1": 0.42592592592592593,
+                "pr_auc": 0.3881314558379769,
+                "roc_auc": 0.9249412731970872,
+                "brier": 0.016107578625160057
+              },
+              {
+                "label": "ether",
+                "test_positives": 865,
+                "threshold": 0.5,
+                "precision": 0.828996282527881,
+                "recall": 0.7734104046242775,
+                "f1": 0.8002392344497608,
+                "pr_auc": 0.8787333847762345,
+                "roc_auc": 0.940440681908981,
+                "brier": 0.07862834590391886
+              },
+              {
+                "label": "aryl_ether",
+                "test_positives": 340,
+                "threshold": 0.5,
+                "precision": 0.767175572519084,
+                "recall": 0.5911764705882353,
+                "f1": 0.6677740863787376,
+                "pr_auc": 0.7339494030345037,
+                "roc_auc": 0.9236026534413124,
+                "brier": 0.048815341982880615
+              },
+              {
+                "label": "nitrile",
+                "test_positives": 123,
+                "threshold": 0.5,
+                "precision": 0.7903225806451613,
+                "recall": 0.3983739837398374,
+                "f1": 0.5297297297297298,
+                "pr_auc": 0.525842902236377,
+                "roc_auc": 0.8642641578331239,
+                "brier": 0.024460473941031263
+              },
+              {
+                "label": "nitro",
+                "test_positives": 203,
+                "threshold": 0.5,
+                "precision": 0.7663043478260869,
+                "recall": 0.6945812807881774,
+                "f1": 0.7286821705426356,
+                "pr_auc": 0.7801396532662483,
+                "roc_auc": 0.9688642546336834,
+                "brier": 0.02603704376992238
+              },
+              {
+                "label": "alkene",
+                "test_positives": 447,
+                "threshold": 0.5,
+                "precision": 0.7899543378995434,
+                "recall": 0.3870246085011186,
+                "f1": 0.5195195195195195,
+                "pr_auc": 0.6402724875104119,
+                "roc_auc": 0.86535814039686,
+                "brier": 0.07911260635622051
+              },
+              {
+                "label": "alkyne",
+                "test_positives": 53,
+                "threshold": 0.5,
+                "precision": 0.56,
+                "recall": 0.5283018867924528,
+                "f1": 0.5436893203883495,
+                "pr_auc": 0.5972901530706237,
+                "roc_auc": 0.9515390330949974,
+                "brier": 0.011987751453807323
+              },
+              {
+                "label": "aromatic",
+                "test_positives": 1987,
+                "threshold": 0.5,
+                "precision": 0.9130434782608695,
+                "recall": 0.930045294413689,
+                "f1": 0.9214659685863874,
+                "pr_auc": 0.9728794280675808,
+                "roc_auc": 0.9569599302683941,
+                "brier": 0.07419832558882472
+              },
+              {
+                "label": "heteroaromatic",
+                "test_positives": 528,
+                "threshold": 0.5,
+                "precision": 0.6310679611650486,
+                "recall": 0.3693181818181818,
+                "f1": 0.4659498207885305,
+                "pr_auc": 0.5670905360421409,
+                "roc_auc": 0.860249945124135,
+                "brier": 0.10022794847471439
+              },
+              {
+                "label": "siloxane",
+                "test_positives": 14,
+                "threshold": 0.5,
+                "precision": 0.75,
+                "recall": 0.6428571428571429,
+                "f1": 0.6923076923076923,
+                "pr_auc": 0.753447516971265,
+                "roc_auc": 0.9272735552620794,
+                "brier": 0.0020752540056579415
+              },
+              {
+                "label": "silicone_or_silane",
+                "test_positives": 51,
+                "threshold": 0.5,
+                "precision": 0.5609756097560976,
+                "recall": 0.45098039215686275,
+                "f1": 0.5,
+                "pr_auc": 0.49163357952867404,
+                "roc_auc": 0.9464452877925363,
+                "brier": 0.011380025536063734
+              }
+            ]
+          },
+          "validation_tuned_balanced_guarded": {
+            "aggregate": {
+              "macro_f1": 0.5386797474711795,
+              "micro_f1": 0.6800563777307963,
+              "weighted_f1": 0.661348118467421,
+              "macro_precision": 0.7077890146112289,
+              "macro_recall": 0.44840907668571983,
+              "macro_pr_auc": 0.6236139602696654,
+              "micro_pr_auc": 0.7879074975414991,
+              "macro_roc_auc": 0.9232939666464388,
+              "micro_roc_auc": 0.9526276367065575,
+              "macro_brier": 0.04044582317798337
+            },
+            "per_label": [
+              {
+                "label": "alcohol",
+                "test_positives": 372,
+                "threshold": 0.6,
+                "precision": 0.823728813559322,
+                "recall": 0.6532258064516129,
+                "f1": 0.7286356821589205,
+                "pr_auc": 0.7729490894186842,
+                "roc_auc": 0.9398551734011229,
+                "brier": 0.045865293081815604
+              },
+              {
+                "label": "phenol",
+                "test_positives": 216,
+                "threshold": 0.7999999999999999,
+                "precision": 0.8314606741573034,
+                "recall": 0.3425925925925926,
+                "f1": 0.4852459016393443,
+                "pr_auc": 0.6781739168123162,
+                "roc_auc": 0.9476843964918923,
+                "brier": 0.03484661300769443
+              },
+              {
+                "label": "primary_amine",
+                "test_positives": 325,
+                "threshold": 0.7,
+                "precision": 0.8010752688172043,
+                "recall": 0.4584615384615385,
+                "f1": 0.5831702544031311,
+                "pr_auc": 0.7614341908997594,
+                "roc_auc": 0.9532026784256084,
+                "brier": 0.044575251687074074
+              },
+              {
+                "label": "secondary_amine",
+                "test_positives": 202,
+                "threshold": 0.5,
+                "precision": 0.43023255813953487,
+                "recall": 0.18316831683168316,
+                "f1": 0.2569444444444444,
+                "pr_auc": 0.3359483123104351,
+                "roc_auc": 0.8695647794687913,
+                "brier": 0.0505915230609056
+              },
+              {
+                "label": "tertiary_amine",
+                "test_positives": 185,
+                "threshold": 0.6499999999999999,
+                "precision": 0.6631578947368421,
+                "recall": 0.34054054054054056,
+                "f1": 0.45,
+                "pr_auc": 0.5039305170606886,
+                "roc_auc": 0.8642397623516976,
+                "brier": 0.0390904727904928
+              },
+              {
+                "label": "aniline_like_amine",
+                "test_positives": 299,
+                "threshold": 0.7,
+                "precision": 0.8181818181818182,
+                "recall": 0.4214046822742475,
+                "f1": 0.5562913907284768,
+                "pr_auc": 0.7088626394143276,
+                "roc_auc": 0.9472517085938637,
+                "brier": 0.04465788892558813
+              },
+              {
+                "label": "aliphatic_amine",
+                "test_positives": 338,
+                "threshold": 0.7999999999999999,
+                "precision": 0.8142857142857143,
+                "recall": 0.33727810650887574,
+                "f1": 0.4769874476987448,
+                "pr_auc": 0.6474925126857012,
+                "roc_auc": 0.9000582670904529,
+                "brier": 0.05852486542343265
+              },
+              {
+                "label": "amide",
+                "test_positives": 358,
+                "threshold": 0.45,
+                "precision": 0.7327044025157232,
+                "recall": 0.6508379888268156,
+                "f1": 0.6893491124260355,
+                "pr_auc": 0.7323691065504344,
+                "roc_auc": 0.9490636007416785,
+                "brier": 0.04881358794937346
+              },
+              {
+                "label": "pyrrole_like_NH",
+                "test_positives": 117,
+                "threshold": 0.5,
+                "precision": 0.5714285714285714,
+                "recall": 0.41025641025641024,
+                "f1": 0.47761194029850745,
+                "pr_auc": 0.4288835902599634,
+                "roc_auc": 0.9051575027184783,
+                "brier": 0.027708981252427926
+              },
+              {
+                "label": "cyclic_amine",
+                "test_positives": 179,
+                "threshold": 0.45,
+                "precision": 0.4948453608247423,
+                "recall": 0.2681564245810056,
+                "f1": 0.34782608695652173,
+                "pr_auc": 0.3521401008637462,
+                "roc_auc": 0.8505906148258983,
+                "brier": 0.04479333317241299
+              },
+              {
+                "label": "ketone",
+                "test_positives": 312,
+                "threshold": 0.44999999999999996,
+                "precision": 0.66015625,
+                "recall": 0.5416666666666666,
+                "f1": 0.5950704225352113,
+                "pr_auc": 0.6278744512876426,
+                "roc_auc": 0.9224063185845502,
+                "brier": 0.0541396773715633
+              },
+              {
+                "label": "aldehyde",
+                "test_positives": 71,
+                "threshold": 0.6499999999999999,
+                "precision": 0.5555555555555556,
+                "recall": 0.49295774647887325,
+                "f1": 0.5223880597014925,
+                "pr_auc": 0.5467763295688857,
+                "roc_auc": 0.9330162794951528,
+                "brier": 0.016820115322944428
+              },
+              {
+                "label": "ester",
+                "test_positives": 496,
+                "threshold": 0.6499999999999999,
+                "precision": 0.8919540229885058,
+                "recall": 0.782258064516129,
+                "f1": 0.8335123523093448,
+                "pr_auc": 0.9172538168001321,
+                "roc_auc": 0.9833006803960876,
+                "brier": 0.034146869844949516
+              },
+              {
+                "label": "carboxylic_acid",
+                "test_positives": 201,
+                "threshold": 0.6499999999999999,
+                "precision": 0.7829457364341085,
+                "recall": 0.5024875621890548,
+                "f1": 0.6121212121212121,
+                "pr_auc": 0.678718537053673,
+                "roc_auc": 0.9409376844590606,
+                "brier": 0.03147333436161387
+              },
+              {
+                "label": "carbonate",
+                "test_positives": 7,
+                "threshold": 0.7999999999999999,
+                "precision": 0.0,
+                "recall": 0.0,
+                "f1": 0.0,
+                "pr_auc": 0.1917453556828764,
+                "roc_auc": 0.9693747728098873,
+                "brier": 0.002512899737077132
+              },
+              {
+                "label": "urethane",
+                "test_positives": 55,
+                "threshold": 0.85,
+                "precision": 0.5416666666666666,
+                "recall": 0.23636363636363636,
+                "f1": 0.3291139240506329,
+                "pr_auc": 0.3881314558379769,
+                "roc_auc": 0.9249412731970872,
+                "brier": 0.016107578625160057
+              },
+              {
+                "label": "ether",
+                "test_positives": 865,
+                "threshold": 0.75,
+                "precision": 0.9003378378378378,
+                "recall": 0.6161849710982659,
+                "f1": 0.7316403568977351,
+                "pr_auc": 0.8787333847762345,
+                "roc_auc": 0.940440681908981,
+                "brier": 0.07862834590391886
+              },
+              {
+                "label": "aryl_ether",
+                "test_positives": 340,
+                "threshold": 0.75,
+                "precision": 0.8734177215189873,
+                "recall": 0.40588235294117647,
+                "f1": 0.5542168674698795,
+                "pr_auc": 0.7339494030345037,
+                "roc_auc": 0.9236026534413124,
+                "brier": 0.048815341982880615
+              },
+              {
+                "label": "nitrile",
+                "test_positives": 123,
+                "threshold": 0.5499999999999999,
+                "precision": 0.8245614035087719,
+                "recall": 0.3821138211382114,
+                "f1": 0.5222222222222223,
+                "pr_auc": 0.525842902236377,
+                "roc_auc": 0.8642641578331239,
+                "brier": 0.024460473941031263
+              },
+              {
+                "label": "nitro",
+                "test_positives": 203,
+                "threshold": 0.6499999999999999,
+                "precision": 0.831081081081081,
+                "recall": 0.6059113300492611,
+                "f1": 0.7008547008547008,
+                "pr_auc": 0.7801396532662483,
+                "roc_auc": 0.9688642546336834,
+                "brier": 0.02603704376992238
+              },
+              {
+                "label": "alkene",
+                "test_positives": 447,
+                "threshold": 0.6,
+                "precision": 0.8114285714285714,
+                "recall": 0.31767337807606266,
+                "f1": 0.4565916398713826,
+                "pr_auc": 0.6402724875104119,
+                "roc_auc": 0.86535814039686,
+                "brier": 0.07911260635622051
+              },
+              {
+                "label": "alkyne",
+                "test_positives": 53,
+                "threshold": 0.6,
+                "precision": 0.5833333333333334,
+                "recall": 0.5283018867924528,
+                "f1": 0.5544554455445545,
+                "pr_auc": 0.5972901530706237,
+                "roc_auc": 0.9515390330949974,
+                "brier": 0.011987751453807323
+              },
+              {
+                "label": "aromatic",
+                "test_positives": 1987,
+                "threshold": 0.7,
+                "precision": 0.939312567132116,
+                "recall": 0.8802214393558128,
+                "f1": 0.9088074824629774,
+                "pr_auc": 0.9728794280675808,
+                "roc_auc": 0.9569599302683941,
+                "brier": 0.07419832558882472
+              },
+              {
+                "label": "heteroaromatic",
+                "test_positives": 528,
+                "threshold": 0.5,
+                "precision": 0.6310679611650486,
+                "recall": 0.3693181818181818,
+                "f1": 0.4659498207885305,
+                "pr_auc": 0.5670905360421409,
+                "roc_auc": 0.860249945124135,
+                "brier": 0.10022794847471439
+              },
+              {
+                "label": "siloxane",
+                "test_positives": 14,
+                "threshold": 0.7,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.6666666666666666,
+                "pr_auc": 0.753447516971265,
+                "roc_auc": 0.9272735552620794,
+                "brier": 0.0020752540056579415
+              },
+              {
+                "label": "silicone_or_silane",
+                "test_positives": 51,
+                "threshold": 0.6499999999999999,
+                "precision": 0.5945945945945946,
+                "recall": 0.43137254901960786,
+                "f1": 0.5,
+                "pr_auc": 0.49163357952867404,
+                "roc_auc": 0.9464452877925363,
+                "brier": 0.011380025536063734
+              }
+            ]
+          },
+          "validation_tuned_f1": {
+            "aggregate": {
+              "macro_f1": 0.5971135144155439,
+              "micro_f1": 0.7184623040557353,
+              "weighted_f1": 0.7114119942645283,
+              "macro_precision": 0.6481439982047111,
+              "macro_recall": 0.5680875156774774,
+              "macro_pr_auc": 0.6236139602696654,
+              "micro_pr_auc": 0.7879074975414991,
+              "macro_roc_auc": 0.9232939666464388,
+              "micro_roc_auc": 0.9526276367065575,
+              "macro_brier": 0.04044582317798337
+            },
+            "per_label": [
+              {
+                "label": "alcohol",
+                "test_positives": 372,
+                "threshold": 0.3,
+                "precision": 0.6903073286052009,
+                "recall": 0.7849462365591398,
+                "f1": 0.7345911949685534,
+                "pr_auc": 0.7729490894186842,
+                "roc_auc": 0.9398551734011229,
+                "brier": 0.045865293081815604
+              },
+              {
+                "label": "phenol",
+                "test_positives": 216,
+                "threshold": 0.45,
+                "precision": 0.6954022988505747,
+                "recall": 0.5601851851851852,
+                "f1": 0.6205128205128205,
+                "pr_auc": 0.6781739168123162,
+                "roc_auc": 0.9476843964918923,
+                "brier": 0.03484661300769443
+              },
+              {
+                "label": "primary_amine",
+                "test_positives": 325,
+                "threshold": 0.25,
+                "precision": 0.6511627906976745,
+                "recall": 0.7753846153846153,
+                "f1": 0.7078651685393258,
+                "pr_auc": 0.7614341908997594,
+                "roc_auc": 0.9532026784256084,
+                "brier": 0.044575251687074074
+              },
+              {
+                "label": "secondary_amine",
+                "test_positives": 202,
+                "threshold": 0.25,
+                "precision": 0.3924050632911392,
+                "recall": 0.4603960396039604,
+                "f1": 0.42369020501138954,
+                "pr_auc": 0.3359483123104351,
+                "roc_auc": 0.8695647794687913,
+                "brier": 0.0505915230609056
+              },
+              {
+                "label": "tertiary_amine",
+                "test_positives": 185,
+                "threshold": 0.3,
+                "precision": 0.5198019801980198,
+                "recall": 0.5675675675675675,
+                "f1": 0.5426356589147286,
+                "pr_auc": 0.5039305170606886,
+                "roc_auc": 0.8642397623516976,
+                "brier": 0.0390904727904928
+              },
+              {
+                "label": "aniline_like_amine",
+                "test_positives": 299,
+                "threshold": 0.35,
+                "precision": 0.6904761904761905,
+                "recall": 0.6789297658862876,
+                "f1": 0.684654300168634,
+                "pr_auc": 0.7088626394143276,
+                "roc_auc": 0.9472517085938637,
+                "brier": 0.04465788892558813
+              },
+              {
+                "label": "aliphatic_amine",
+                "test_positives": 338,
+                "threshold": 0.25,
+                "precision": 0.5484633569739953,
+                "recall": 0.6863905325443787,
+                "f1": 0.6097240473061761,
+                "pr_auc": 0.6474925126857012,
+                "roc_auc": 0.9000582670904529,
+                "brier": 0.05852486542343265
+              },
+              {
+                "label": "amide",
+                "test_positives": 358,
+                "threshold": 0.45,
+                "precision": 0.7327044025157232,
+                "recall": 0.6508379888268156,
+                "f1": 0.6893491124260355,
+                "pr_auc": 0.7323691065504344,
+                "roc_auc": 0.9490636007416785,
+                "brier": 0.04881358794937346
+              },
+              {
+                "label": "pyrrole_like_NH",
+                "test_positives": 117,
+                "threshold": 0.45,
+                "precision": 0.5252525252525253,
+                "recall": 0.4444444444444444,
+                "f1": 0.48148148148148145,
+                "pr_auc": 0.4288835902599634,
+                "roc_auc": 0.9051575027184783,
+                "brier": 0.027708981252427926
+              },
+              {
+                "label": "cyclic_amine",
+                "test_positives": 179,
+                "threshold": 0.45,
+                "precision": 0.4948453608247423,
+                "recall": 0.2681564245810056,
+                "f1": 0.34782608695652173,
+                "pr_auc": 0.3521401008637462,
+                "roc_auc": 0.8505906148258983,
+                "brier": 0.04479333317241299
+              },
+              {
+                "label": "ketone",
+                "test_positives": 312,
+                "threshold": 0.39999999999999997,
+                "precision": 0.629757785467128,
+                "recall": 0.5833333333333334,
+                "f1": 0.6056572379367721,
+                "pr_auc": 0.6278744512876426,
+                "roc_auc": 0.9224063185845502,
+                "brier": 0.0541396773715633
+              },
+              {
+                "label": "aldehyde",
+                "test_positives": 71,
+                "threshold": 0.5499999999999999,
+                "precision": 0.5285714285714286,
+                "recall": 0.5211267605633803,
+                "f1": 0.524822695035461,
+                "pr_auc": 0.5467763295688857,
+                "roc_auc": 0.9330162794951528,
+                "brier": 0.016820115322944428
+              },
+              {
+                "label": "ester",
+                "test_positives": 496,
+                "threshold": 0.5499999999999999,
+                "precision": 0.8710359408033826,
+                "recall": 0.8306451612903226,
+                "f1": 0.8503611971104231,
+                "pr_auc": 0.9172538168001321,
+                "roc_auc": 0.9833006803960876,
+                "brier": 0.034146869844949516
+              },
+              {
+                "label": "carboxylic_acid",
+                "test_positives": 201,
+                "threshold": 0.45,
+                "precision": 0.6939890710382514,
+                "recall": 0.6318407960199005,
+                "f1": 0.6614583333333334,
+                "pr_auc": 0.678718537053673,
+                "roc_auc": 0.9409376844590606,
+                "brier": 0.03147333436161387
+              },
+              {
+                "label": "carbonate",
+                "test_positives": 7,
+                "threshold": 0.5,
+                "precision": 0.3333333333333333,
+                "recall": 0.2857142857142857,
+                "f1": 0.3076923076923077,
+                "pr_auc": 0.1917453556828764,
+                "roc_auc": 0.9693747728098873,
+                "brier": 0.002512899737077132
+              },
+              {
+                "label": "urethane",
+                "test_positives": 55,
+                "threshold": 0.85,
+                "precision": 0.5416666666666666,
+                "recall": 0.23636363636363636,
+                "f1": 0.3291139240506329,
+                "pr_auc": 0.3881314558379769,
+                "roc_auc": 0.9249412731970872,
+                "brier": 0.016107578625160057
+              },
+              {
+                "label": "ether",
+                "test_positives": 865,
+                "threshold": 0.5,
+                "precision": 0.828996282527881,
+                "recall": 0.7734104046242775,
+                "f1": 0.8002392344497608,
+                "pr_auc": 0.8787333847762345,
+                "roc_auc": 0.940440681908981,
+                "brier": 0.07862834590391886
+              },
+              {
+                "label": "aryl_ether",
+                "test_positives": 340,
+                "threshold": 0.5499999999999999,
+                "precision": 0.7892561983471075,
+                "recall": 0.5617647058823529,
+                "f1": 0.6563573883161512,
+                "pr_auc": 0.7339494030345037,
+                "roc_auc": 0.9236026534413124,
+                "brier": 0.048815341982880615
+              },
+              {
+                "label": "nitrile",
+                "test_positives": 123,
+                "threshold": 0.45,
+                "precision": 0.7777777777777778,
+                "recall": 0.3983739837398374,
+                "f1": 0.5268817204301075,
+                "pr_auc": 0.525842902236377,
+                "roc_auc": 0.8642641578331239,
+                "brier": 0.024460473941031263
+              },
+              {
+                "label": "nitro",
+                "test_positives": 203,
+                "threshold": 0.6,
+                "precision": 0.8089171974522293,
+                "recall": 0.625615763546798,
+                "f1": 0.7055555555555556,
+                "pr_auc": 0.7801396532662483,
+                "roc_auc": 0.9688642546336834,
+                "brier": 0.02603704376992238
+              },
+              {
+                "label": "alkene",
+                "test_positives": 447,
+                "threshold": 0.44999999999999996,
+                "precision": 0.7394636015325671,
+                "recall": 0.4317673378076063,
+                "f1": 0.5451977401129944,
+                "pr_auc": 0.6402724875104119,
+                "roc_auc": 0.86535814039686,
+                "brier": 0.07911260635622051
+              },
+              {
+                "label": "alkyne",
+                "test_positives": 53,
+                "threshold": 0.6,
+                "precision": 0.5833333333333334,
+                "recall": 0.5283018867924528,
+                "f1": 0.5544554455445545,
+                "pr_auc": 0.5972901530706237,
+                "roc_auc": 0.9515390330949974,
+                "brier": 0.011987751453807323
+              },
+              {
+                "label": "aromatic",
+                "test_positives": 1987,
+                "threshold": 0.5,
+                "precision": 0.9130434782608695,
+                "recall": 0.930045294413689,
+                "f1": 0.9214659685863874,
+                "pr_auc": 0.9728794280675808,
+                "roc_auc": 0.9569599302683941,
+                "brier": 0.07419832558882472
+              },
+              {
+                "label": "heteroaromatic",
+                "test_positives": 528,
+                "threshold": 0.45,
+                "precision": 0.6213333333333333,
+                "recall": 0.4412878787878788,
+                "f1": 0.5160575858250277,
+                "pr_auc": 0.5670905360421409,
+                "roc_auc": 0.860249945124135,
+                "brier": 0.10022794847471439
+              },
+              {
+                "label": "siloxane",
+                "test_positives": 14,
+                "threshold": 0.45,
+                "precision": 0.6923076923076923,
+                "recall": 0.6428571428571429,
+                "f1": 0.6666666666666666,
+                "pr_auc": 0.753447516971265,
+                "roc_auc": 0.9272735552620794,
+                "brier": 0.0020752540056579415
+              },
+              {
+                "label": "silicone_or_silane",
+                "test_positives": 51,
+                "threshold": 0.45,
+                "precision": 0.5581395348837209,
+                "recall": 0.47058823529411764,
+                "f1": 0.5106382978723404,
+                "pr_auc": 0.49163357952867404,
+                "roc_auc": 0.9464452877925363,
+                "brier": 0.011380025536063734
+              }
+            ]
+          },
+          "legacy_test_tuned_diagnostic_non_nested": {
+            "aggregate": {
+              "macro_f1": 0.5737078053150332,
+              "micro_f1": 0.6876731301939059,
+              "weighted_f1": 0.6763778285735322,
+              "macro_precision": 0.7226678418445077,
+              "macro_recall": 0.48760021037333107,
+              "macro_pr_auc": 0.6236139602696654,
+              "micro_pr_auc": 0.7879074975414991,
+              "macro_roc_auc": 0.9232939666464388,
+              "micro_roc_auc": 0.9526276367065575,
+              "macro_brier": 0.04044582317798337
+            },
+            "per_label": [
+              {
+                "label": "alcohol",
+                "test_positives": 372,
+                "threshold": 0.6499999999999999,
+                "precision": 0.8381294964028777,
+                "recall": 0.6263440860215054,
+                "f1": 0.7169230769230769,
+                "pr_auc": 0.7729490894186842,
+                "roc_auc": 0.9398551734011229,
+                "brier": 0.045865293081815604
+              },
+              {
+                "label": "phenol",
+                "test_positives": 216,
+                "threshold": 0.6,
+                "precision": 0.7862595419847328,
+                "recall": 0.47685185185185186,
+                "f1": 0.5936599423631124,
+                "pr_auc": 0.6781739168123162,
+                "roc_auc": 0.9476843964918923,
+                "brier": 0.03484661300769443
+              },
+              {
+                "label": "primary_amine",
+                "test_positives": 325,
+                "threshold": 0.5499999999999999,
+                "precision": 0.7796610169491526,
+                "recall": 0.5661538461538461,
+                "f1": 0.6559714795008913,
+                "pr_auc": 0.7614341908997594,
+                "roc_auc": 0.9532026784256084,
+                "brier": 0.044575251687074074
+              },
+              {
+                "label": "secondary_amine",
+                "test_positives": 202,
+                "threshold": 0.25,
+                "precision": 0.3924050632911392,
+                "recall": 0.4603960396039604,
+                "f1": 0.42369020501138954,
+                "pr_auc": 0.3359483123104351,
+                "roc_auc": 0.8695647794687913,
+                "brier": 0.0505915230609056
+              },
+              {
+                "label": "tertiary_amine",
+                "test_positives": 185,
+                "threshold": 0.44999999999999996,
+                "precision": 0.631578947368421,
+                "recall": 0.4540540540540541,
+                "f1": 0.5283018867924528,
+                "pr_auc": 0.5039305170606886,
+                "roc_auc": 0.8642397623516976,
+                "brier": 0.0390904727904928
+              },
+              {
+                "label": "aniline_like_amine",
+                "test_positives": 299,
+                "threshold": 0.5499999999999999,
+                "precision": 0.766497461928934,
+                "recall": 0.5050167224080268,
+                "f1": 0.6088709677419355,
+                "pr_auc": 0.7088626394143276,
+                "roc_auc": 0.9472517085938637,
+                "brier": 0.04465788892558813
+              },
+              {
+                "label": "aliphatic_amine",
+                "test_positives": 338,
+                "threshold": 0.75,
+                "precision": 0.810126582278481,
+                "recall": 0.378698224852071,
+                "f1": 0.5161290322580645,
+                "pr_auc": 0.6474925126857012,
+                "roc_auc": 0.9000582670904529,
+                "brier": 0.05852486542343265
+              },
+              {
+                "label": "amide",
+                "test_positives": 358,
+                "threshold": 0.6,
+                "precision": 0.7886178861788617,
+                "recall": 0.5418994413407822,
+                "f1": 0.6423841059602649,
+                "pr_auc": 0.7323691065504344,
+                "roc_auc": 0.9490636007416785,
+                "brier": 0.04881358794937346
+              },
+              {
+                "label": "pyrrole_like_NH",
+                "test_positives": 117,
+                "threshold": 0.5,
+                "precision": 0.5714285714285714,
+                "recall": 0.41025641025641024,
+                "f1": 0.47761194029850745,
+                "pr_auc": 0.4288835902599634,
+                "roc_auc": 0.9051575027184783,
+                "brier": 0.027708981252427926
+              },
+              {
+                "label": "cyclic_amine",
+                "test_positives": 179,
+                "threshold": 0.7,
+                "precision": 0.6046511627906976,
+                "recall": 0.1452513966480447,
+                "f1": 0.23423423423423423,
+                "pr_auc": 0.3521401008637462,
+                "roc_auc": 0.8505906148258983,
+                "brier": 0.04479333317241299
+              },
+              {
+                "label": "ketone",
+                "test_positives": 312,
+                "threshold": 0.44999999999999996,
+                "precision": 0.66015625,
+                "recall": 0.5416666666666666,
+                "f1": 0.5950704225352113,
+                "pr_auc": 0.6278744512876426,
+                "roc_auc": 0.9224063185845502,
+                "brier": 0.0541396773715633
+              },
+              {
+                "label": "aldehyde",
+                "test_positives": 71,
+                "threshold": 0.85,
+                "precision": 0.7045454545454546,
+                "recall": 0.43661971830985913,
+                "f1": 0.5391304347826087,
+                "pr_auc": 0.5467763295688857,
+                "roc_auc": 0.9330162794951528,
+                "brier": 0.016820115322944428
+              },
+              {
+                "label": "ester",
+                "test_positives": 496,
+                "threshold": 0.7,
+                "precision": 0.9033816425120773,
+                "recall": 0.7540322580645161,
+                "f1": 0.8219780219780219,
+                "pr_auc": 0.9172538168001321,
+                "roc_auc": 0.9833006803960876,
+                "brier": 0.034146869844949516
+              },
+              {
+                "label": "carboxylic_acid",
+                "test_positives": 201,
+                "threshold": 0.75,
+                "precision": 0.839622641509434,
+                "recall": 0.4427860696517413,
+                "f1": 0.5798045602605864,
+                "pr_auc": 0.678718537053673,
+                "roc_auc": 0.9409376844590606,
+                "brier": 0.03147333436161387
+              },
+              {
+                "label": "carbonate",
+                "test_positives": 7,
+                "threshold": 0.45,
+                "precision": 0.3333333333333333,
+                "recall": 0.2857142857142857,
+                "f1": 0.3076923076923077,
+                "pr_auc": 0.1917453556828764,
+                "roc_auc": 0.9693747728098873,
+                "brier": 0.002512899737077132
+              },
+              {
+                "label": "urethane",
+                "test_positives": 55,
+                "threshold": 0.5,
+                "precision": 0.4339622641509434,
+                "recall": 0.41818181818181815,
+                "f1": 0.42592592592592593,
+                "pr_auc": 0.3881314558379769,
+                "roc_auc": 0.9249412731970872,
+                "brier": 0.016107578625160057
+              },
+              {
+                "label": "ether",
+                "test_positives": 865,
+                "threshold": 0.7999999999999999,
+                "precision": 0.915129151291513,
+                "recall": 0.5734104046242775,
+                "f1": 0.7050461975835111,
+                "pr_auc": 0.8787333847762345,
+                "roc_auc": 0.940440681908981,
+                "brier": 0.07862834590391886
+              },
+              {
+                "label": "aryl_ether",
+                "test_positives": 340,
+                "threshold": 0.6499999999999999,
+                "precision": 0.8190954773869347,
+                "recall": 0.47941176470588237,
+                "f1": 0.6048237476808905,
+                "pr_auc": 0.7339494030345037,
+                "roc_auc": 0.9236026534413124,
+                "brier": 0.048815341982880615
+              },
+              {
+                "label": "nitrile",
+                "test_positives": 123,
+                "threshold": 0.5499999999999999,
+                "precision": 0.8245614035087719,
+                "recall": 0.3821138211382114,
+                "f1": 0.5222222222222223,
+                "pr_auc": 0.525842902236377,
+                "roc_auc": 0.8642641578331239,
+                "brier": 0.024460473941031263
+              },
+              {
+                "label": "nitro",
+                "test_positives": 203,
+                "threshold": 0.7,
+                "precision": 0.8428571428571429,
+                "recall": 0.5812807881773399,
+                "f1": 0.6880466472303207,
+                "pr_auc": 0.7801396532662483,
+                "roc_auc": 0.9688642546336834,
+                "brier": 0.02603704376992238
+              },
+              {
+                "label": "alkene",
+                "test_positives": 447,
+                "threshold": 0.5,
+                "precision": 0.7899543378995434,
+                "recall": 0.3870246085011186,
+                "f1": 0.5195195195195195,
+                "pr_auc": 0.6402724875104119,
+                "roc_auc": 0.86535814039686,
+                "brier": 0.07911260635622051
+              },
+              {
+                "label": "alkyne",
+                "test_positives": 53,
+                "threshold": 0.85,
+                "precision": 0.6875,
+                "recall": 0.41509433962264153,
+                "f1": 0.5176470588235295,
+                "pr_auc": 0.5972901530706237,
+                "roc_auc": 0.9515390330949974,
+                "brier": 0.011987751453807323
+              },
+              {
+                "label": "aromatic",
+                "test_positives": 1987,
+                "threshold": 0.7,
+                "precision": 0.939312567132116,
+                "recall": 0.8802214393558128,
+                "f1": 0.9088074824629774,
+                "pr_auc": 0.9728794280675808,
+                "roc_auc": 0.9569599302683941,
+                "brier": 0.07419832558882472
+              },
+              {
+                "label": "heteroaromatic",
+                "test_positives": 528,
+                "threshold": 0.45,
+                "precision": 0.6213333333333333,
+                "recall": 0.4412878787878788,
+                "f1": 0.5160575858250277,
+                "pr_auc": 0.5670905360421409,
+                "roc_auc": 0.860249945124135,
+                "brier": 0.10022794847471439
+              },
+              {
+                "label": "siloxane",
+                "test_positives": 14,
+                "threshold": 0.6,
+                "precision": 0.9,
+                "recall": 0.6428571428571429,
+                "f1": 0.75,
+                "pr_auc": 0.753447516971265,
+                "roc_auc": 0.9272735552620794,
+                "brier": 0.0020752540056579415
+              },
+              {
+                "label": "silicone_or_silane",
+                "test_positives": 51,
+                "threshold": 0.5499999999999999,
+                "precision": 0.6052631578947368,
+                "recall": 0.45098039215686275,
+                "f1": 0.5168539325842697,
+                "pr_auc": 0.49163357952867404,
+                "roc_auc": 0.9464452877925363,
+                "brier": 0.011380025536063734
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

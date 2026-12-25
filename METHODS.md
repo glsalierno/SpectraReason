@@ -79,7 +79,7 @@ When enabled (`--ml-mode both`), two **independent OvR SVMs** provide calibrated
 | Model | Labels (examples) | Min positives at build |
 |-------|-------------------|-------------------------|
 | **Family** | hydroxy_containing, carbonyl_containing, nitrogen_containing, aromatic_system, C_O_containing, unsaturation_possible, nitro_family, silicon_oxygen_family | 20 |
-| **Specific** | alcohol, phenol, amide, ester, ether, nitrile, nitro, siloxane, heteroaromatic, … (27 heads after ester SMARTS fix) | 10 |
+| **Specific** | alcohol, phenol, amide, ester, ether, nitrile, nitro, siloxane, heteroaromatic, … (26 heads after the v1.0.1 SMARTS cleanup; `carboxylic_acid_OH` removed as a duplicate of `carboxylic_acid`) | 10 |
 
 **Important:** **SMARTS substructure matching** is used only to construct weak binary **training labels** *y* when `--label-source smarts` and a parseable structure are available. **SMARTS are not included in the feature vector *X*** for v4 production models (`n_smarts = 0` in dataset metadata).
 
@@ -119,19 +119,36 @@ Features are extracted **per spectrum at dataset build time** from the same prep
 
 **Train/test split.** **`--split molecule`** (structure-level holdout), **20%** test fraction, **`random_state = 13`**.
 
-**Per-label thresholds.** After calibration, thresholds are tuned on the held-out split (not fixed at 0.5). **High-risk labels** use a precision-biased objective. Thresholds and precision/recall/F1 are stored in joblib metadata and `*_threshold_summary.csv`.
+**Per-label thresholds.** After calibration, thresholds are tuned on a validation split (not fixed at 0.5); the bundled v1.0.1 benchmark tunes them on an internal molecule-grouped split of the training set. **High-risk labels** use a precision-biased objective. Thresholds and precision/recall/F1 are stored in joblib metadata and `*_threshold_summary.csv`.
 
 **Hard-negative diagnostics.** For selected label pairs (e.g. phenol vs alcohol, siloxane vs ether), false-positive rates among hard-negative structures are logged at train time (`*_hard_negative_false_positives.csv`).
 
 **Published artifacts (latest symlinks):**
 
-- `ml/runs/struct_fg_family_v4_ontology_latest.joblib` — 8 heads; held-out test macro-F1 0.7253 (577-D retrain on commit `2ef15d6`)  
-- `ml/runs/struct_fg_specific_v4_ontology_latest.joblib` — 27 heads; held-out test macro-F1 0.5791 (577-D retrain on commit `2ef15d6`; the training log reports 0.5871 with the pre-duplication scaler used before hard-negative row duplication)
+- `ml/runs/struct_fg_family_v4_ontology_latest.joblib` — 8 heads; held-out test macro-F1 0.7499 (577-D, cleaned-SMARTS v1.0.1 models trained on commit `8449631`)  
+- `ml/runs/struct_fg_specific_v4_ontology_latest.joblib` — 26 heads; held-out test macro-F1 0.5971 (577-D, cleaned-SMARTS v1.0.1 retrain on commit `8449631`)
 
 These macro-F1 values are computed from the saved model bundles with the saved `StandardScaler`
-(the transform used at inference), with per-label thresholds tuned on the held-out split; see
-`data/training/bundled/v4_production/benchmarks/v4_577_benchmark_summary.json`. The previous 434-D
-bundles (builds of 2026-05-16) were quoted at ≈ 0.76 (family) and ≈ 0.54 (specific).
+(the transform used at inference), with per-label thresholds tuned on an internal molecule-grouped
+validation split of the training set (per-label F1 objective); see
+`data/training/bundled/v4_production/benchmarks/v4_v101_benchmark_summary.json`. With thresholds tuned
+on the held-out test split (the protocol quoted in earlier releases), the same models score 0.7253
+(family) and 0.5737 (specific). The previous bundled 577-D models (27 specific heads, commit `2ef15d6`)
+were quoted at 0.7253 (family) and 0.5791 (specific) under that test-tuned protocol.
+
+**Feature-dimension ablation (v1.0.1).** Same split and estimator, thresholds tuned on the internal validation split:
+
+| Model | Features | Heads | Macro-F1 (0.5) | Macro-F1 (validation-tuned) | Micro-F1 (validation-tuned) | Macro PR-AUC | Macro ROC-AUC |
+|-------|---------:|------:|---------------:|----------------------------:|----------------------------:|-------------:|--------------:|
+| Family | 14-D (spectral only) | 8 | 0.4353 | 0.5209 | 0.6827 | 0.5639 | 0.8324 |
+| Family | 434-D (v1.0.0 layout) | 8 | 0.6972 | 0.7585 | 0.8372 | 0.8122 | 0.9329 |
+| Family | 577-D (bundled) | 8 | 0.7100 | 0.7499 | 0.8455 | 0.8263 | 0.9374 |
+| Specific | 14-D (spectral only) | 26 | 0.1571 | 0.2612 | 0.5002 | 0.3092 | 0.8178 |
+| Specific | 434-D (v1.0.0 layout) | 26 | 0.5392 | 0.5777 | 0.7018 | 0.5897 | 0.9158 |
+| Specific | 577-D (bundled) | 26 | 0.5842 | 0.5971 | 0.7185 | 0.6236 | 0.9233 |
+
+Full results, including the balanced-guarded threshold objective, are in
+`data/training/bundled/v4_production/benchmarks/v4_v101_ablation_table.csv`.
 
 ---
 
