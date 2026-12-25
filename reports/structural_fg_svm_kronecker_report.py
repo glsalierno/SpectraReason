@@ -99,20 +99,46 @@ _SHADE_COLORS: tuple[str, ...] = (
 )
 
 def _merged_ml_by_label(pipeline: dict[str, Any]) -> dict[str, float]:
-    """Max ML probability or score per FG from refinement blocks (local hover uses subset)."""
+    """ML probability or score per FG, preferring each specific head's own probability over parent family heads."""
     out: dict[str, float] = {}
-    for key in ("basic", "subtle", "legacy"):
+    direct_labels: set[str] = set()
+    # Pass 1: exact head matches from specific (subtle), then family (basic), then legacy.
+    for key in ("subtle", "basic", "legacy"):
         block = (pipeline.get("ml_refinement") or {}).get(key) or {}
         if not isinstance(block, dict):
             continue
-        for lab, ent in (block.get("per_label") or {}).items():
+        raw_probs = block.get("ml_probabilities") or {}
+        per_label = block.get("per_label") or {}
+        for lab, ent in per_label.items():
+            lab_s = str(lab)
+            if lab_s == "carboxylic_acid_OH" or lab_s in direct_labels:
+                continue
+            src = str(ent.get("ml_source_label") or "")
+            is_direct = (lab_s in raw_probs) or (src.lower().strip() == lab_s.lower().strip())
+            if not is_direct:
+                continue
             v = ent.get("ml_probability")
             if v is None:
                 v = ent.get("ml_score")
             if v is None:
                 continue
-            fv = float(v)
-            out[str(lab)] = max(out.get(str(lab), 0.0), fv)
+            out[lab_s] = float(v)
+            direct_labels.add(lab_s)
+    # Pass 2: fallback for unmapped labels without a dedicated head (never overwrite direct heads).
+    for key in ("subtle", "basic", "legacy"):
+        block = (pipeline.get("ml_refinement") or {}).get(key) or {}
+        if not isinstance(block, dict):
+            continue
+        for lab, ent in (block.get("per_label") or {}).items():
+            lab_s = str(lab)
+            if lab_s == "carboxylic_acid_OH" or lab_s in direct_labels:
+                continue
+            v = ent.get("ml_probability")
+            if v is None:
+                v = ent.get("ml_score")
+            if v is None:
+                continue
+            out[lab_s] = max(out.get(lab_s, 0.0), float(v))
     return out
 
 
@@ -1952,7 +1978,11 @@ def cmd_batch(args: argparse.Namespace) -> int:
     page_title = args.title
     subtitle = args.subtitle
     if is_front_audience(audience):
-        ft, fs = front_page_header(n_spectra=len(paths), audience=audience)
+        ft, fs = front_page_header(
+            n_spectra=len(paths),
+            audience=audience,
+            ml_backend=getattr(args, "ml_backend", None),
+        )
         if page_title == default_title:
             page_title = ft
         if not subtitle:

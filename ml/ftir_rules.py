@@ -92,10 +92,11 @@ _FG_RULES: dict[str, dict[str, Any]] = {
         "min_score": 0.32,
     },
     "aldehyde": {
-        "required": ["aldehyde_co"],
+        "required": ["aldehyde_co", "aldehydic_ch_fermi"],
         "supporting": [],
-        "conflicts": [],
+        "conflicts": ["ester", "ketone"],
         "min_score": 0.32,
+        "caution_template": "Aldehyde requires C=O plus aldehydic C–H Fermi bands near 2720–2820 cm⁻¹.",
     },
     "ester": {
         "required": ["ester_co", "ester_co_o"],
@@ -177,11 +178,11 @@ _FG_RULES: dict[str, dict[str, Any]] = {
         "caution_template": "Carbonate C=O overlaps ester/ketone carbonyl region; confirm with other bands.",
     },
     "urethane": {
-        "required": ["urethane_co"],
-        "supporting": ["amide_nh"],
+        "required_any_groups": [["urethane_co"], ["amide_nh", "amine_nh", "amine_nh2"]],
+        "supporting": [],
         "conflicts": ["amide", "ester"],
         "min_score": 0.26,
-        "caution_template": "Urethane/urea carbonyl overlaps amide I; check N-H and fingerprint context.",
+        "caution_template": "Urethane/urea requires C=O plus N–H stretch support.",
     },
 }
 
@@ -502,6 +503,17 @@ def assign_functional_groups_from_evidence(
 
         min_req_sup = float(spec.get("min_required_support", 0.0))
         per_band_min: dict[str, float] = dict(spec.get("required_band_min") or {})
+        if label == "aromatic":
+            # Avoid false aromatic calls from weak ~1466 cm⁻¹ aliphatic CH₂ bend (~0.08)
+            # unless aromatic C–H (>3000 cm⁻¹) or aromatic OOP (670–900 cm⁻¹) bands exist.
+            arom_ch_ok, _, _ = _band_hit(match_map, "aromatic_ch_stretch", min_score=0.10)
+            has_arom_oop = any(
+                670.0 <= float(pk.get("wn_cm1", 0) or 0) <= 900.0
+                and float(pk.get("rel_height", 0) or 0) >= 0.15
+                for pk in (evidence.get("peaks") or [])
+            )
+            if not (arom_ch_ok or has_arom_oop):
+                per_band_min.setdefault("aromatic_cc", 0.16)
 
         if required_any_groups:
             seen_ids: set[str] = set()
