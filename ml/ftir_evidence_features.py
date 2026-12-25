@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 
 from ml.ftir_band_library import load_band_library
+from ml.ftir_artifacts import REPORT_ONLY_ARTIFACT_FLAGS
 from ml.ftir_interpretable_features import INTERPRETABLE_REGIONS, oh_broadness_metric
 
 EVIDENCE_FEATURE_VERSION_V1 = "evidence_v1"
@@ -86,6 +87,9 @@ def _build_evidence_v1(evidence: dict[str, Any]) -> tuple[list[float], list[str]
     art = evidence.get("artifacts") or {}
     flags = art.get("flags") or {}
     for fk, fv in sorted(flags.items()):
+        if fk in REPORT_ONLY_ARTIFACT_FLAGS:
+            # Report-only diagnostics are not part of the trained feature layout.
+            continue
         add("art", fk, 1.0 if fv else 0.0)
 
     lm = evidence.get("local_motifs") or {}
