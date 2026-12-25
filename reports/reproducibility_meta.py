@@ -49,7 +49,7 @@ def git_commit_hash(repo_root: Path | None = None) -> str:
 
 def package_versions() -> dict[str, str]:
     out: dict[str, str] = {"python": platform.python_version()}
-    for mod in ("numpy", "scipy", "sklearn", "plotly", "joblib", "pandas"):
+    for mod in ("numpy", "scipy", "sklearn", "onnxruntime", "plotly", "joblib", "pandas"):
         try:
             m = __import__(mod)
             out[mod] = getattr(m, "__version__", "?")
@@ -84,6 +84,7 @@ def build_run_context(
     family_model: Path | None = None,
     specific_model: Path | None = None,
     legacy_model: Path | None = None,
+    student_model: Path | None = None,
     repo_root: Path | None = None,
     anonymize_paths: bool = False,
     extra: dict[str, Any] | None = None,
@@ -103,6 +104,7 @@ def build_run_context(
         ("family", family_model),
         ("specific", specific_model),
         ("legacy", legacy_model),
+        ("student_onnx", student_model),
     ):
         if p and Path(p).is_file():
             rp = Path(p).resolve()

@@ -16,6 +16,7 @@ from ml.ftir_rule_config import evidence_config_from_rules, rules_assign_config_
 from ml.ftir_rules import assign_functional_groups_from_evidence
 
 MlMode = Literal["none", "basic", "subtle", "both", "legacy"]
+MlBackend = Literal["auto", "onnx", "student", "svm"]
 FusionMode = Literal["annotate", "weighted", "gate", "ml_only"]
 
 
@@ -38,6 +39,9 @@ def run_evidence_first_pipeline(
     atr_crystal: str | None = None,
     atr_aware: bool | None = None,
     spectrum_path: str | Path | None = None,
+    ml_backend: MlBackend | None = None,
+    student_model_path: str | Path | None = None,
+    spectrum_is_processed: bool = False,
 ) -> dict[str, Any]:
     """
     Full pipeline: evidence → rules → optional ML → consensus.
@@ -94,6 +98,58 @@ def run_evidence_first_pipeline(
     ml_legacy: dict[str, Any] | None = None
     warnings_list: list[str] = []
 
+    effective_backend = "custom"
+    if (
+        ml_backend is not None
+        and ml_mode != "none"
+        and basic_model is None
+        and subtle_model is None
+        and legacy_model is None
+    ):
+        backend_req = str(ml_backend).strip().lower()
+        from ml.student_onnx_infer import (
+            is_onnxruntime_available,
+            load_student_onnx_bundles,
+            resolve_bundled_svm_paths,
+            resolve_student_onnx_paths,
+        )
+
+        if backend_req in ("onnx", "student"):
+            basic_model, subtle_model = load_student_onnx_bundles(model_path=student_model_path)
+            effective_backend = "student_onnx"
+        elif backend_req == "auto":
+            mp, jp = resolve_student_onnx_paths(student_model_path)
+            if is_onnxruntime_available() and mp.is_file() and jp.is_file():
+                basic_model, subtle_model = load_student_onnx_bundles(model_path=mp, meta_path=jp)
+                effective_backend = "student_onnx"
+            else:
+                fam_p, spec_p = resolve_bundled_svm_paths()
+                if fam_p or spec_p:
+                    import joblib
+
+                    basic_model = joblib.load(fam_p) if fam_p else None
+                    subtle_model = joblib.load(spec_p) if spec_p else None
+                    effective_backend = "svm_fallback"
+                    warnings_list.append(
+                        "onnxruntime or student ONNX artifact unavailable; using 577-D LinearSVC fallback."
+                    )
+        elif backend_req == "svm":
+            fam_p, spec_p = resolve_bundled_svm_paths()
+            if fam_p or spec_p:
+                import joblib
+
+                basic_model = joblib.load(fam_p) if fam_p else None
+                subtle_model = joblib.load(spec_p) if spec_p else None
+                effective_backend = "svm"
+
+    md_ml = dict(md)
+    if "phase" not in md_ml:
+        from ml.student_onnx_infer import infer_phase_from_metadata
+
+        md_ml["phase"] = infer_phase_from_metadata(md_ml, spectrum_path=spectrum_path)
+    if spectrum_is_processed:
+        md_ml["_spectrum_is_processed"] = True
+
     if ml_mode in ("basic", "both", "legacy") and basic_model is None and legacy_model is None:
         warnings_list.append("basic/legacy ML requested but no model loaded; evidence-only for ML refinement.")
     if ml_mode in ("subtle", "both") and subtle_model is None:
@@ -116,7 +172,7 @@ def run_evidence_first_pipeline(
             evidence,
             wn=wn,
             y=y,
-            md=md,
+            md=md_ml,
             model_bundle=basic_bundle,
             model_kind=basic_kind,
             fusion_mode=fusion_mode,
@@ -129,7 +185,7 @@ def run_evidence_first_pipeline(
             evidence,
             wn=wn,
             y=y,
-            md=md,
+            md=md_ml,
             model_bundle=legacy_model,
             model_kind="legacy",
             fusion_mode=fusion_mode,
@@ -143,7 +199,7 @@ def run_evidence_first_pipeline(
             evidence,
             wn=wn,
             y=y,
-            md=md,
+            md=md_ml,
             model_bundle=subtle_model,
             model_kind=subtle_kind,
             fusion_mode=fusion_mode,
@@ -163,6 +219,7 @@ def run_evidence_first_pipeline(
         },
         "consensus": consensus,
         "ml_mode": ml_mode,
+        "ml_backend": effective_backend if effective_backend != "custom" else ("student_onnx" if str((basic_bundle or subtle_model or {}).get("backend") or "") == "student_onnx" else ("svm" if (basic_bundle or subtle_model or legacy_model) else "none")),
         "fusion_mode": fusion_mode,
         "rules_config_description": (rules_config or {}).get("description", ""),
         "warnings": warnings_list,

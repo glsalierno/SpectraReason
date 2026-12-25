@@ -55,6 +55,8 @@ def _ml_display_name(model_bundle: dict[str, Any] | None) -> str:
     """Human-readable ML column label for reports (matches saved calibration metadata)."""
     if model_bundle is None:
         return "SVM score"
+    if str(model_bundle.get("backend") or "").lower() == "student_onnx":
+        return "calibrated student ONNX probability"
     meta = model_bundle.get("meta") or {}
     cal = model_bundle.get("calibration") or meta.get("calibration") or {}
     fitted = bool(cal.get("fitted")) if isinstance(cal, dict) else False

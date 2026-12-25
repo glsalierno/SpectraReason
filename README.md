@@ -30,7 +30,8 @@ This repository includes **ready-to-use ML artifacts**, so inference and
 retraining on the bundled data work directly from a fresh clone:
 | Bundle | Location | Use |
 |--------|----------|-----|
-| **Production SVMs** | `data/training/bundled/v4_production/*.joblib` | Front/debug reports with `--ml-mode both` |
+| **Distilled 4-ch ONNX student** | `data/training/bundled/student_hybrid_cnn_4ch_stageb/student_hybrid_cnn_4ch_stageb.onnx` | 3.68 MB FP32 ONNX (Stage B Fresnel+KK pseudo-ATR, zero PyTorch at runtime; `--ml-backend onnx` / `auto`) |
+| **Production SVMs (fallback)** | `data/training/bundled/v4_production/*.joblib` | 577-D LinearSVC fallback (`--ml-backend svm` or when `onnxruntime` is absent) |
 | **v4 training matrices** | `data/training/bundled/v4_production/*.npz` | ~15.6k NIST spectra, **577-D** `spectral+evidence_v2` |
 | **PubChem cache** | `data/training/bundled/v4_production/pubchem_train_writable.json` | Structures used for SMARTS weak labels at build time |
 | **Legacy v7 (Mordred)** | `data/training/bundled/v7_mordred/` | **303-D** spectral+RDKit+Mordred NPZ + v7 joblib |
@@ -41,7 +42,7 @@ Details: [`data/training/bundled/README.md`](data/training/bundled/README.md) ·
 ---
 ## Quickstart (with ML)
 
-**Before cloning:** Install Git, [Git LFS](https://git-lfs.com/), and Python 3.10–3.12 (3.11 recommended; Python 3.13+ is not yet supported due to `mordred` dependency constraints). Use `git lfs pull` after cloning to fetch the actual bundled files, not just their pointers. The example uses the bundled production models, so the NIST index is needed only for a full dataset rebuild.
+**Before cloning:** Install Git, [Git LFS](https://git-lfs.com/), and Python 3.10–3.12 (3.11 recommended; Python 3.13+ is not yet supported due to `mordred` dependency constraints). Use `git lfs pull` after cloning to fetch the actual bundled files, not just their pointers. The example uses the bundled distilled ONNX student by default (`--ml-backend auto`; install it with `pip install -e ".[onnx]"` or `pip install onnxruntime`), and falls back to the bundled 577-D LinearSVC models when `onnxruntime` is absent. The NIST index is needed only for a full dataset rebuild.
 
 ### Windows (PowerShell)
 
@@ -58,8 +59,6 @@ $env:PYTHONPATH = (Get-Location).Path
 .\.venv\Scripts\python.exe reports/structural_fg_svm_kronecker_report.py batch `
   --inputs examples/spectra/Catechol-120-80-9-IR.jdx `
   --ontology v4 --guardrails v3 --ml-mode both `
-  --family-model ml/runs/struct_fg_family_v4_ontology_latest.joblib `
-  --specific-model ml/runs/struct_fg_specific_v4_ontology_latest.joblib `
   --fusion-mode annotate --ml-guardrails strict `
   --report-style product_v1 --report-audience front `
   --visual-theme matlab --show-region-ruler `
@@ -81,12 +80,26 @@ bash scripts/setup_bundled_artifacts.sh
 .venv/bin/python reports/structural_fg_svm_kronecker_report.py batch \
   --inputs examples/spectra/Catechol-120-80-9-IR.jdx \
   --ontology v4 --guardrails v3 --ml-mode both \
+  --fusion-mode annotate --ml-guardrails strict \
+  --report-style product_v1 --report-audience front \
+  --visual-theme matlab --show-region-ruler \
+  --out reports/demo_front/REPORT.html
+```
+
+### LinearSVC fallback (explicit 577-D `.joblib` models)
+
+Passing `--family-model` / `--specific-model` selects those explicit `.joblib` models, so `--ml-backend auto` does not use the ONNX student. Use this form (or `--ml-backend svm`) when you want the 577-D LinearSVC advisory models:
+
+```bash
+.venv/bin/python reports/structural_fg_svm_kronecker_report.py batch \
+  --inputs examples/spectra/Catechol-120-80-9-IR.jdx \
+  --ontology v4 --guardrails v3 --ml-mode both --ml-backend svm \
   --family-model ml/runs/struct_fg_family_v4_ontology_latest.joblib \
   --specific-model ml/runs/struct_fg_specific_v4_ontology_latest.joblib \
   --fusion-mode annotate --ml-guardrails strict \
   --report-style product_v1 --report-audience front \
   --visual-theme matlab --show-region-ruler \
-  --out reports/demo_front/REPORT.html
+  --out reports/demo_front_svm/REPORT.html
 ```
 
 ### Optional: install the `spectrareason` command
@@ -100,7 +113,7 @@ spectrareason svm --help            # same subcommands as python -m ml.structura
 
 The editable install puts the `lib`, `ml`, and `reports` packages on the import path, so `PYTHONPATH` is not needed for `spectrareason` or for `import ml` / `import reports`.
 
-**Expected result:** Open `reports/demo_front/REPORT.html` in your browser. Look for the spectrum, its band evidence, and a consensus table that distinguishes supported from tentative assignments. In this example the SVM scores are advisory.
+**Expected result:** Open `reports/demo_front/REPORT.html` in your browser. Look for the spectrum, its band evidence, and a consensus table that distinguishes supported from tentative assignments. In this example the ML scores are advisory.
 
 ---
 ## Benchmark results
@@ -114,8 +127,10 @@ dataset and split sizes come from the metadata stored in the bundled artifacts u
 
 | Model | Label heads | Spectra in dataset | Held-out test spectra | Test macro-F1 |
 |-------|------------:|-------------------:|----------------------:|--------------:|
-| Family v4 (`struct_fg_family_v4_ontology_latest.joblib`) | 8 | 15,635 | 3,127 | 0.7499 |
-| Specific v4 (`struct_fg_specific_v4_ontology_latest.joblib`) | 26 | 15,751 | 3,151 | 0.5971 |
+| Family v4 LinearSVC (`struct_fg_family_v4_ontology_latest.joblib`) | 8 | 15,635 | 3,127 | 0.7499 |
+| Specific v4 LinearSVC (`struct_fg_specific_v4_ontology_latest.joblib`) | 26 | 15,751 | 3,151 | 0.5971 |
+| **Stage B 4-ch Student ONNX — Family** (`student_hybrid_cnn_4ch_stageb.onnx`) | 8 | 14,770 train | 3,183 | **0.9066** |
+| **Stage B 4-ch Student ONNX — Specific** (`student_hybrid_cnn_4ch_stageb.onnx`) | 26 | 14,770 train | 3,183 | **0.8137** |
 
 - **Split:** molecule-level (structure) holdout, 20% test, `random_state = 13` (`METHODS.md`; `meta.split` in each bundled joblib).
 - **Scope:** these scores measure the ML advisory layer against weak labels on NIST reference spectra. In production reports (`fusion-mode annotate`), rules and band evidence remain the primary basis for assignments, and the SVM scores are shown as advisory.
@@ -136,6 +151,23 @@ Same molecule-level split and estimator for every row; 434-D is the v1.0.0 layou
 | Specific | 577-D (bundled) | 26 | 0.5842 | 0.5971 | 0.7185 | 0.6236 | 0.9233 |
 
 Adding evidence features improves both models strongly over spectral features alone. From 434-D to 577-D, the specific model improves in every regime; the family model improves at the fixed 0.5 threshold and in PR-AUC/ROC-AUC, while its validation-tuned macro-F1 is slightly lower (0.7499 vs 0.7585).
+
+### Stage B 4-channel distilled hybrid CNN student (`student_hybrid_cnn_4ch_stageb`, ONNX FP32)
+
+For higher accuracy, improved calibration, and strong zero-shot ATR generalization without PyTorch at runtime, install the optional ONNX extra (`pip install -e ".[onnx]"` or `pip install onnxruntime`) and use the default `--ml-backend auto` (or `--ml-backend onnx`); when `onnxruntime` is absent, `auto` falls back seamlessly to the bundled 577-D LinearSVC models.
+
+The self-contained **3.68 MB** FP32 ONNX graph (958,056 parameters; trained strictly 100% NIST-only on `N_train = 14,770` with Fresnel + Kramers–Kronig physics-informed pseudo-ATR augmentation and 27 ontology DAG consistency edges) takes 4 spectral channels `[global [0,1] abs, SG 1st deriv, region-norm FP/DT/X-H (floor=0.05), SG 2nd deriv]` plus 577-D evidence features (with automatic pure-spectral passthrough when `x_ev_raw = 0`) and phase one-hot. ONNX-vs-PyTorch parity is `max |p_torch - p_onnx| = 1.31e-6` on NIST test (3,183 spectra); CPU latency is **0.91 ms/spectrum** (batch 1, 4 threads; 0.58 ms/spec at batch 64; 2.22 ms/spec at 1 thread). Source: [`stageb_student_comparison.csv`](data/training/bundled/student_hybrid_cnn_4ch_stageb/benchmarks/stageb_student_comparison.csv) and [`stageb_student_comparison.json`](data/training/bundled/student_hybrid_cnn_4ch_stageb/benchmarks/stageb_student_comparison.json).
+
+| Benchmark | Group | Heads | Fixed-0.5 Macro-F1 | Val-tuned Macro-F1 | Val-tuned Micro-F1 | Macro PR-AUC | Macro ROC-AUC | Macro Brier | Micro ECE (15-bin) |
+|-----------|-------|------:|-------------------:|-------------------:|-------------------:|-------------:|--------------:|------------:|-------------------:|
+| NIST held-out (3,183) | Family | 8 | 0.9044 | **0.9066** | 0.9289 | 0.9599 | 0.9834 | 0.0296 | **0.0093** |
+| NIST held-out (3,183) | Specific | 26 | 0.7768 | **0.8137** | 0.8645 | 0.8782 | 0.9783 | 0.0207 | **0.0071** |
+| Zero-shot Chemotion ATR (2,085, std) | Family | 8 | 0.5960 | **0.5984** | 0.8024 | **0.7178** | 0.8956 | 0.0896 | **0.0555** |
+| Zero-shot Chemotion ATR (2,085, std) | Specific | 26 | 0.4361 | **0.4701** | 0.6785 | **0.5421** | 0.8729 | 0.0590 | **0.0363** |
+| Zero-shot Chemotion ATR (2,085, pure-spectral `x_ev=0`) | Family | 8 | 0.5952 | **0.5998** | 0.8061 | **0.7138** | 0.8926 | 0.0899 | **0.0589** |
+| Zero-shot Chemotion ATR (2,085, pure-spectral `x_ev=0`) | Specific | 26 | 0.4414 | **0.4752** | 0.6803 | **0.5339** | 0.8694 | 0.0592 | **0.0373** |
+
+Ontology DAG violations (27 specific→family edges, tolerance > 0.05) are halved relative to the 2-channel baseline: **2.39%** of NIST test spectra (vs 5.09%), **4.32%** on Chemotion ATR std (vs 9.11%), and **3.98%** on Chemotion ATR pure-spectral (vs 16.88%).
 
 - **Provenance:** earlier macro-F1 figures and head counts, `METHODS.md` section "Machine learning: dual v4 multi-label SVMs"; dataset sizes, `n_rows` in `ds_v4_family_spectral_evidence_v2_nist.meta.json` and `ds_v4_specific_spectral_evidence_v2_nist.meta.json`; test sizes, `meta.split.n_test` in the bundled joblibs.
 

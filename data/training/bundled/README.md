@@ -24,6 +24,19 @@ Path: `data/training/bundled/v4_production/`
 
 **Rows:** ~15,635 structure-resolved NIST spectra (see `n_rows` in meta).
 
+## Stage B 4-channel distilled ONNX student (`student_hybrid_cnn_4ch_stageb`)
+
+Path: `data/training/bundled/student_hybrid_cnn_4ch_stageb/`
+
+| File | Role |
+|------|------|
+| `student_hybrid_cnn_4ch_stageb.onnx` | Self-contained 3.68 MB FP32 ONNX model (4-channel Fresnel+KK pseudo-ATR student, 34 calibrated heads: 8 family + 26 specific, automatic `x_ev=0` pure-spectral passthrough, zero PyTorch at runtime; Git LFS) |
+| `student_hybrid_cnn_4ch_stageb_meta.json` | Label names, 4-channel spec, per-head OOF temperatures, validation-tuned thresholds, 27 ontology DAG edges |
+| `benchmarks/stageb_student_comparison.csv` | Held-out NIST (3,183) + zero-shot Chemotion ATR (2,085, std & pure-spectral) summary table |
+| `benchmarks/stageb_student_comparison.json` | Full metrics, ONNX parity (`max_diff = 1.31e-6`), CPU latency (0.91 ms/spec at 4T), and DAG violation stats |
+
+Requires `onnxruntime` (`pip install -e ".[onnx]"`). When `onnxruntime` is not installed, `--ml-backend auto` falls back seamlessly to the bundled 577-D LinearSVC models above.
+
 ## v7 legacy (spectral + RDKit + Mordred)
 
 Path: `data/training/bundled/v7_mordred/`
