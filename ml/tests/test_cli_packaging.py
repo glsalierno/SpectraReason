@@ -78,7 +78,7 @@ def test_console_script_help_and_version_without_pythonpath(tmp_path: Path) -> N
     proc = subprocess.run(
         [script, "--version"], cwd=tmp_path, env=_clean_env(), capture_output=True, text=True, timeout=120
     )
-    assert proc.stdout.strip() == "spectrareason 1.0.0"
+    assert proc.stdout.strip() == "spectrareason 1.1.0"
 
 
 def test_pyproject_declares_entry_point() -> None:

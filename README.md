@@ -42,7 +42,7 @@ Details: [`data/training/bundled/README.md`](data/training/bundled/README.md) ·
 ---
 ## Quickstart (with ML)
 
-**Before cloning:** Install Git, [Git LFS](https://git-lfs.com/), and Python 3.10–3.12 (3.11 recommended; Python 3.13+ is not yet supported due to `mordred` dependency constraints). Use `git lfs pull` after cloning to fetch the actual bundled files, not just their pointers. The example uses the bundled production models, so the NIST index is needed only for a full dataset rebuild.
+**Before cloning:** Install Git, [Git LFS](https://git-lfs.com/), and Python 3.10–3.12 (3.11 recommended; Python 3.13+ is not yet supported due to `mordred` dependency constraints). Use `git lfs pull` after cloning to fetch the actual bundled files, not just their pointers. The example uses the bundled distilled ONNX student by default (`--ml-backend auto`; install it with `pip install -e ".[onnx]"` or `pip install onnxruntime`), and falls back to the bundled 577-D LinearSVC models when `onnxruntime` is absent. The NIST index is needed only for a full dataset rebuild.
 
 ### Windows (PowerShell)
 
@@ -59,8 +59,6 @@ $env:PYTHONPATH = (Get-Location).Path
 .\.venv\Scripts\python.exe reports/structural_fg_svm_kronecker_report.py batch `
   --inputs examples/spectra/Catechol-120-80-9-IR.jdx `
   --ontology v4 --guardrails v3 --ml-mode both `
-  --family-model ml/runs/struct_fg_family_v4_ontology_latest.joblib `
-  --specific-model ml/runs/struct_fg_specific_v4_ontology_latest.joblib `
   --fusion-mode annotate --ml-guardrails strict `
   --report-style product_v1 --report-audience front `
   --visual-theme matlab --show-region-ruler `
@@ -82,12 +80,26 @@ bash scripts/setup_bundled_artifacts.sh
 .venv/bin/python reports/structural_fg_svm_kronecker_report.py batch \
   --inputs examples/spectra/Catechol-120-80-9-IR.jdx \
   --ontology v4 --guardrails v3 --ml-mode both \
+  --fusion-mode annotate --ml-guardrails strict \
+  --report-style product_v1 --report-audience front \
+  --visual-theme matlab --show-region-ruler \
+  --out reports/demo_front/REPORT.html
+```
+
+### LinearSVC fallback (explicit 577-D `.joblib` models)
+
+Passing `--family-model` / `--specific-model` selects those explicit `.joblib` models, so `--ml-backend auto` does not use the ONNX student. Use this form (or `--ml-backend svm`) when you want the 577-D LinearSVC advisory models:
+
+```bash
+.venv/bin/python reports/structural_fg_svm_kronecker_report.py batch \
+  --inputs examples/spectra/Catechol-120-80-9-IR.jdx \
+  --ontology v4 --guardrails v3 --ml-mode both --ml-backend svm \
   --family-model ml/runs/struct_fg_family_v4_ontology_latest.joblib \
   --specific-model ml/runs/struct_fg_specific_v4_ontology_latest.joblib \
   --fusion-mode annotate --ml-guardrails strict \
   --report-style product_v1 --report-audience front \
   --visual-theme matlab --show-region-ruler \
-  --out reports/demo_front/REPORT.html
+  --out reports/demo_front_svm/REPORT.html
 ```
 
 ### Optional: install the `spectrareason` command
@@ -101,7 +113,7 @@ spectrareason svm --help            # same subcommands as python -m ml.structura
 
 The editable install puts the `lib`, `ml`, and `reports` packages on the import path, so `PYTHONPATH` is not needed for `spectrareason` or for `import ml` / `import reports`.
 
-**Expected result:** Open `reports/demo_front/REPORT.html` in your browser. Look for the spectrum, its band evidence, and a consensus table that distinguishes supported from tentative assignments. In this example the SVM scores are advisory.
+**Expected result:** Open `reports/demo_front/REPORT.html` in your browser. Look for the spectrum, its band evidence, and a consensus table that distinguishes supported from tentative assignments. In this example the ML scores are advisory.
 
 ---
 ## Benchmark results

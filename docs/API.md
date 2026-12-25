@@ -461,14 +461,12 @@ Main options (run `... batch --help` for the full list):
 | `--export-static-figures`, `--static-format {png,svg,pdf}`, `--static-dpi` | off, `png`, `300` | Static figures (Plotly image export needs `kaleido`). |
 | `--show-deconvolution` | off | Advisory deconvolution overlay. |
 
-Production front report (README quickstart):
+Production front report (README quickstart). No model flags are passed, so `--ml-backend auto` (the default) uses the distilled ONNX student when `onnxruntime` is installed and falls back to the bundled 577-D LinearSVC models otherwise:
 
 ```bash
 python reports/structural_fg_svm_kronecker_report.py batch \
   --inputs examples/spectra/Catechol-120-80-9-IR.jdx \
   --ontology v4 --guardrails v3 --ml-mode both \
-  --family-model ml/runs/struct_fg_family_v4_ontology_latest.joblib \
-  --specific-model ml/runs/struct_fg_specific_v4_ontology_latest.joblib \
   --fusion-mode annotate --ml-guardrails strict \
   --report-style product_v1 --report-audience front \
   --visual-theme matlab --show-region-ruler \

@@ -10,16 +10,13 @@ authors:
 license: MIT
 repository-code: "https://github.com/glsalierno/SpectraReason"
 url: "https://github.com/glsalierno/SpectraReason"
-version: "1.0.0"
-date-released: "2026-12-23"
+version: "1.1.0"
+date-released: "2026-12-25"
 doi: "10.5281/zenodo.21007593"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.21007593"
     description: "Concept DOI representing all versions"
-  - type: doi
-    value: "10.5281/zenodo.25577412"
-    description: "Version 1.0.0"
 abstract: >-
   SpectraReason is an evidence-first, ambiguity-aware pipeline for FTIR
   interpretation. Band evidence and rules drive supported versus tentative

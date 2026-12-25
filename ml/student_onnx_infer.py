@@ -44,6 +44,30 @@ DEFAULT_STUDENT_ONNX_MODEL = _BUNDLED_DIR / "student_hybrid_cnn_tiny.onnx"
 DEFAULT_STUDENT_ONNX_META = _BUNDLED_DIR / "student_hybrid_cnn_tiny_meta.json"
 
 
+LFS_POINTER_SIGNATURE = b"version https://git-lfs.github.com/spec/v1"
+
+
+def check_not_lfs_pointer(path: str | Path) -> None:
+    """Raise a clear error if ``path`` is an unfetched Git LFS pointer file.
+
+    A clone without Git LFS leaves a small text pointer in place of the real
+    model, which ONNX Runtime would otherwise reject with a cryptic
+    "Protobuf parsing failed" error.
+    """
+    p = Path(path)
+    try:
+        with p.open("rb") as fh:
+            head = fh.read(len(LFS_POINTER_SIGNATURE))
+    except OSError:
+        return
+    if head == LFS_POINTER_SIGNATURE:
+        raise RuntimeError(
+            f"{p.name} is a Git LFS pointer, not the ONNX model itself. "
+            "Fetch the bundled model files with `git lfs install` and `git lfs pull`, "
+            "then rerun. To use the 577-D LinearSVC models instead, pass --ml-backend svm."
+        )
+
+
 def is_onnxruntime_available() -> bool:
     """Return True if ``onnxruntime`` can be imported in the active environment."""
     try:
@@ -337,6 +361,7 @@ class StudentHybridCNNOnnx:
             raise FileNotFoundError(f"Student ONNX model not found: {mp}")
         if not jp.is_file():
             raise FileNotFoundError(f"Student ONNX metadata not found: {jp}")
+        check_not_lfs_pointer(mp)
 
         self.model_path = mp
         self.meta_path = jp

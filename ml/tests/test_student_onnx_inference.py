@@ -277,3 +277,58 @@ def test_run_batch_auto_backend_falls_back_to_linear_svc_when_onnxruntime_missin
     assert not ref["subtle"].get("ml_error")
     assert len(ref["basic"]["ml_probabilities"]) == 8
     assert len(ref["subtle"]["ml_probabilities"]) == 26
+
+LFS_POINTER_TEXT = (
+    "version https://git-lfs.github.com/spec/v1\n"
+    "oid sha256:7960cf85bc2720a9cde8b1f86c7c9c992d82fb2b0bb9e5d8fbf674c67ce2219c\n"
+    "size 3077712\n"
+)
+
+
+def test_unfetched_git_lfs_pointer_raises_friendly_pull_instruction(tmp_path: Path) -> None:
+    from ml.student_onnx_infer import check_not_lfs_pointer
+
+    fake = tmp_path / "student_hybrid_cnn_tiny.onnx"
+    fake.write_text(LFS_POINTER_TEXT, encoding="utf-8")
+    meta = tmp_path / "student_hybrid_cnn_tiny_meta.json"
+    meta.write_bytes(DEFAULT_STUDENT_ONNX_META.read_bytes())
+
+    with pytest.raises(RuntimeError, match="git lfs pull") as excinfo:
+        check_not_lfs_pointer(fake)
+    message = str(excinfo.value)
+    assert "Git LFS pointer" in message
+    assert "Protobuf parsing failed" not in message
+
+    with pytest.raises(RuntimeError, match="git lfs pull"):
+        StudentHybridCNNOnnx(model_path=fake, meta_path=meta)
+
+    # A real ONNX file is not mistaken for a pointer.
+    check_not_lfs_pointer(DEFAULT_STUDENT_ONNX_MODEL)
+
+
+def test_auto_backend_surfaces_git_lfs_pull_instruction_for_pointer(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import ml.student_onnx_infer as mod
+
+    fake = tmp_path / "student_hybrid_cnn_tiny.onnx"
+    fake.write_text(LFS_POINTER_TEXT, encoding="utf-8")
+    meta = tmp_path / "student_hybrid_cnn_tiny_meta.json"
+    meta.write_bytes(DEFAULT_STUDENT_ONNX_META.read_bytes())
+    monkeypatch.setattr(mod, "resolve_student_onnx_paths", lambda *a, **k: (fake, meta))
+
+    ps = load_processed_spectrum(CATECHOL)
+    with pytest.raises(RuntimeError, match="git lfs pull"):
+        run_evidence_first_pipeline(
+            ps.wn,
+            ps.y,
+            md={"title": "Catechol"},
+            ml_mode="both",
+            ml_backend="auto",
+            fusion_mode="annotate",
+            guardrails_mode="v3",
+            rules_config={"ontology": "v4"},
+            spectrum_path=CATECHOL,
+            spectrum_is_processed=True,
+        )
