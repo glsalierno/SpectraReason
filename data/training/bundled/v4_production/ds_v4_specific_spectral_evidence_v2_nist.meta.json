@@ -7,7 +7,6 @@
   "label_names": [
     "alcohol",
     "phenol",
-    "carboxylic_acid_OH",
     "primary_amine",
     "secondary_amine",
     "tertiary_amine",
@@ -34,14 +33,13 @@
     "silicone_or_silane"
   ],
   "label_counts": {
-    "alcohol": 3058,
+    "alcohol": 2035,
     "phenol": 1074,
-    "carboxylic_acid_OH": 1085,
     "primary_amine": 1625,
     "secondary_amine": 1010,
-    "tertiary_amine": 1993,
-    "aniline_like_amine": 1625,
-    "aliphatic_amine": 4155,
+    "tertiary_amine": 991,
+    "aniline_like_amine": 1465,
+    "aliphatic_amine": 1773,
     "amide": 1839,
     "pyrrole_like_NH": 622,
     "cyclic_amine": 935,
@@ -66,7 +64,7 @@
   "dropped_label_records": [],
   "possible_structural_label_feature_leakage": false,
   "label_feature_smarts_leakage": false,
-  "smarts_library_version_hash": "9b6f6407e5468049",
+  "smarts_library_version_hash": "b3b530c94f2932bd",
   "min_label_positives": 10,
   "n_spectral": 14,
   "n_smarts": 0,
@@ -655,7 +653,10 @@
     "has_structure_flag"
   ],
   "evidence_feature_version": "evidence_v2",
-  "low_support_labels": [],
+  "low_support_labels": [
+    "carbonate",
+    "siloxane"
+  ],
   "evidence_feature_names": [
     "band_broad_oh",
     "band_alcohol_oh",

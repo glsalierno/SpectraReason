@@ -135,7 +135,7 @@ def _entries() -> list[SmartEntry]:
     subtle: list[SmartEntry] = [
         SmartEntry(
             label="alcohol",
-            smarts="[OX2H1;!$(O[c])]",
+            smarts="[OX2H1;!$(O[c]);!$(OC=O)]",
             model_kind="subtle",
             description="Aliphatic / non-aromatic-attached hydroxyl.",
             limitations="May miss some strained/heteroatom adjacency edge cases; overlaps phenol spectrally.",
@@ -198,16 +198,16 @@ def _entries() -> list[SmartEntry]:
         ),
         SmartEntry(
             label="tertiary_amine",
-            smarts="[NX3;H0;!$(NC=O)]",
+            smarts="[NX3;H0;!$(NC=O);!$(N=O);!$(N[O-]);!$(NN=O)]",
             model_kind="subtle",
-            description="Tertiary amine.",
+            description="Tertiary amine (three carbon substituents; excludes nitro, nitrate, nitrosamine and amide N).",
             limitations="No N–H stretch; FTIR evidence is indirect; many false negatives in spectra-only workflows.",
             priority=57,
             parent_label="amine_or_amide",
         ),
         SmartEntry(
             label="aniline_like_amine",
-            smarts="[NX3;H2,H1;$(a)]",
+            smarts="[NX3;H2,H1;$(N[a]);!$(NC=O)]",
             model_kind="subtle",
             description="Amino substituent on aromatic ring (aniline-like).",
             limitations="Overlaps other aromatic amines; does not encode electronics of the ring.",
@@ -216,9 +216,9 @@ def _entries() -> list[SmartEntry]:
         ),
         SmartEntry(
             label="aliphatic_amine",
-            smarts="[NX3;H2,H1,H0;!$(a);!$(NC=O)]",
+            smarts="[NX3;H2,H1,H0;!$(a);!$(N[a]);!$(NC=O);!$(N=O);!$(N[O-])]",
             model_kind="subtle",
-            description="Aliphatic amine nitrogen.",
+            description="Aliphatic amine nitrogen (excludes aniline-like N attached to an aromatic carbon, and nitro/nitrate N).",
             limitations="Broad; includes tertiary aliphatic amines (no H).",
             priority=58,
             parent_label="amine_or_amide",

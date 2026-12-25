@@ -23,7 +23,7 @@ CATECHOL = ROOT / "examples" / "spectra" / "Catechol-120-80-9-IR.jdx"
 
 MODELS = {
     "family": (BUNDLED / "struct_fg_family_v4_ontology_latest.joblib", 8),
-    "specific": (BUNDLED / "struct_fg_specific_v4_ontology_latest.joblib", 27),
+    "specific": (BUNDLED / "struct_fg_specific_v4_ontology_latest.joblib", 26),
 }
 
 
@@ -89,6 +89,22 @@ def test_bundled_v4_model_returns_calibrated_probabilities_on_catechol(kind: str
     vals = np.asarray(list(probs.values()), dtype=float)
     assert np.all(np.isfinite(vals))
     assert np.all((vals >= 0.0) & (vals <= 1.0))
+
+
+def test_bundled_v4_specific_model_has_26_cleaned_heads_without_carboxylic_acid_oh() -> None:
+    from ml.ftir_ontology import TRAINABLE_SPECIFIC_V4
+
+    bundle = _load(MODELS["specific"][0])
+    labels = [str(x).lower() for x in bundle.get("labels") or []]
+    meta_labels = [str(x).lower() for x in (bundle.get("meta") or {}).get("label_names") or []]
+    assert len(labels) == 26
+    assert "carboxylic_acid_oh" not in labels
+    assert "carboxylic_acid_oh" not in meta_labels
+    assert labels == [str(x).lower() for x in TRAINABLE_SPECIFIC_V4]
+    npz = BUNDLED / "ds_v4_specific_spectral_evidence_v2_nist.npz"
+    if npz.is_file():
+        with np.load(npz, allow_pickle=True) as d:
+            assert int(d["Y"].shape[1]) == 26
 
 
 def test_evidence_first_pipeline_has_no_ml_error_on_catechol() -> None:
