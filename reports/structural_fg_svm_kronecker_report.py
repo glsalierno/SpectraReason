@@ -2143,12 +2143,12 @@ def main() -> int:
         "--ml-backend",
         choices=("auto", "onnx", "student", "svm"),
         default="auto",
-        help="ML advisory backend: auto=use explicit .joblib if passed, else student ONNX with LinearSVC fallback; onnx/student=require student_hybrid_cnn_4ch_stageb ONNX; svm=577-D LinearSVC.",
+        help="ML advisory backend: auto=use explicit .joblib if passed, else student ONNX with LinearSVC fallback; onnx/student=require student_hybrid_cnn_4ch_stageb_clean_43h ONNX; svm=577-D LinearSVC.",
     )
     p_b.add_argument(
         "--student-model",
         default="",
-        help="Path to student_hybrid_cnn_4ch_stageb .onnx model (optional; defaults to bundled artifact).",
+        help="Path to student_hybrid_cnn_4ch_stageb_clean_43h .onnx model (optional; defaults to bundled artifact).",
     )
     p_b.add_argument(
         "--ml-mode",

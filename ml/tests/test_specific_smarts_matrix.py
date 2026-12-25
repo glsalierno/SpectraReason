@@ -137,7 +137,7 @@ MATRIX: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "carboxylic_acid": (("benzoic acid", "acetic acid"), ("ethyl acetate", "ethanol", "phenol")),
     "carbonate": (("dimethyl carbonate",), ("ethyl acetate", "acetone")),
     "urethane": (("ethyl carbamate",), ("acetamide", "ethyl acetate")),
-    "ether": (("diethyl ether", "anisole"), ("ethanol", "phenol")),
+    "ether": (("diethyl ether",), ("anisole", "ethyl acetate", "ethanol", "phenol")),
     "aryl_ether": (("anisole",), ("diethyl ether", "phenol")),
     "nitrile": (("acetonitrile",), ("phenylacetylene", "ethylamine")),
     "nitro": (("nitrobenzene",), ("aniline", "acetonitrile")),
@@ -193,10 +193,14 @@ def test_aniline_like_and_aliphatic_amine_heads_partition_amines() -> None:
 
 
 def test_nitro_groups_do_not_count_as_amines() -> None:
-    for name in ("nitrobenzene", "nitromethane", "methyl nitrate"):
+    for name in ("nitrobenzene", "nitromethane"):
         labels = _labels(name)
         assert labels["nitro"] == 1, name
         assert labels["tertiary_amine"] == 0 and labels["aliphatic_amine"] == 0, name
+    # Nitrate ester (R-O-NO2) is excluded from nitro and must never leak into amines
+    nitrate = _labels("methyl nitrate")
+    assert nitrate["nitro"] == 0
+    assert nitrate["tertiary_amine"] == 0 and nitrate["aliphatic_amine"] == 0
 
 
 def test_carboxylic_acid_oh_request_falls_back_to_own_smarts_only() -> None:

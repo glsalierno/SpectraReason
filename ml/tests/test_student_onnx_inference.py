@@ -1,4 +1,4 @@
-"""Tests for the Stage B 4-channel student_hybrid_cnn_4ch_stageb ONNX backend and LinearSVC fallback."""
+"""Tests for the Stage B 4-channel student_hybrid_cnn_4ch_stageb_clean_43h ONNX backend and LinearSVC fallback."""
 
 from __future__ import annotations
 
@@ -72,10 +72,12 @@ def test_bundled_onnx_artifacts_exist_and_align_with_v4_ontology() -> None:
         model_path=DEFAULT_STUDENT_ONNX_MODEL,
         meta_path=DEFAULT_STUDENT_ONNX_META,
     )
-    assert len(student.label_names) == 34
+    from ml.ftir_ontology import TRAINABLE_SPECIFIC_43H_V4
+
+    assert len(student.label_names) == 43
     assert student.label_names[:8] == list(TRAINABLE_FAMILY_V4)
-    assert student.label_names[8:] == list(TRAINABLE_SPECIFIC_V4)
-    assert student.thresholds.shape == (34,)
+    assert student.label_names[8:] == list(TRAINABLE_SPECIFIC_43H_V4)
+    assert student.thresholds.shape == (43,)
     assert np.all((student.thresholds > 0.0) & (student.thresholds < 1.0))
     inp0 = student.session.get_inputs()[0]
     assert inp0.name == "x_spec_4ch_raw"
@@ -160,7 +162,7 @@ def test_student_onnx_calibrated_predictions_on_nist_examples() -> None:
             raw_wn, raw_y, _extract_x_ev_577(CATECHOL), phase="gas", intensity_mode=raw_mode
         )
         p_cat = dict(zip(out_cat["label_names"], out_cat["probs"][0].tolist()))
-        assert out_cat["probs"].shape == (1, 34)
+        assert out_cat["probs"].shape == (1, 43)
         assert np.all(np.isfinite(out_cat["probs"]))
         assert np.all((out_cat["probs"] >= 0.0) & (out_cat["probs"] <= 1.0))
         assert p_cat["hydroxy_containing"] > 0.90
@@ -201,7 +203,7 @@ def test_pure_spectral_passthrough_x_ev_zero_and_none() -> None:
     out_zero = student.predict(
         raw_wn, raw_y, np.zeros(577, dtype=np.float32), phase="condensed", intensity_mode=raw_mode
     )
-    assert out_none["probs"].shape == (1, 34)
+    assert out_none["probs"].shape == (1, 43)
     assert np.all(np.isfinite(out_none["probs"]))
     assert np.all((out_none["probs"] >= 0.0) & (out_none["probs"] <= 1.0))
     np.testing.assert_array_equal(out_none["probs"], out_zero["probs"])
@@ -231,7 +233,7 @@ def test_pipeline_runs_student_onnx_backend_cleanly() -> None:
     fam_probs = ref["basic"]["ml_probabilities"]
     spec_probs = ref["subtle"]["ml_probabilities"]
     assert len(fam_probs) == 8
-    assert len(spec_probs) == 26
+    assert len(spec_probs) == 35
     assert fam_probs["hydroxy_containing"] > 0.90
     assert spec_probs["phenol"] > 0.90
 
@@ -306,7 +308,7 @@ def test_cli_report_batch_smoke_with_student_onnx_backend(tmp_path: Path) -> Non
     html_file = out_dir / "REPORT.html"
     assert html_file.is_file()
     html = html_file.read_text(encoding="utf-8")
-    assert "student_hybrid_cnn_4ch_stageb" in html or "student_onnx" in html
+    assert "student_hybrid_cnn_4ch_stageb_clean_43h" in html or "student_onnx" in html
 
 
 def test_run_batch_auto_backend_falls_back_to_linear_svc_when_onnxruntime_missing(
@@ -342,9 +344,9 @@ def test_run_batch_auto_backend_falls_back_to_linear_svc_when_onnxruntime_missin
 
 
 def test_unfetched_git_lfs_pointer_raises_friendly_pull_instruction(tmp_path: Path) -> None:
-    fake = tmp_path / "student_hybrid_cnn_4ch_stageb.onnx"
+    fake = tmp_path / "student_hybrid_cnn_4ch_stageb_clean_43h.onnx"
     fake.write_text(LFS_POINTER_TEXT, encoding="utf-8")
-    meta = tmp_path / "student_hybrid_cnn_4ch_stageb_meta.json"
+    meta = tmp_path / "student_hybrid_cnn_4ch_stageb_clean_43h_meta.json"
     meta.write_bytes(DEFAULT_STUDENT_ONNX_META.read_bytes())
 
     with pytest.raises(RuntimeError, match="git lfs pull") as excinfo:
@@ -366,9 +368,9 @@ def test_auto_backend_surfaces_git_lfs_pull_instruction_for_pointer(
 ) -> None:
     import ml.student_onnx_infer as mod
 
-    fake = tmp_path / "student_hybrid_cnn_4ch_stageb.onnx"
+    fake = tmp_path / "student_hybrid_cnn_4ch_stageb_clean_43h.onnx"
     fake.write_text(LFS_POINTER_TEXT, encoding="utf-8")
-    meta = tmp_path / "student_hybrid_cnn_4ch_stageb_meta.json"
+    meta = tmp_path / "student_hybrid_cnn_4ch_stageb_clean_43h_meta.json"
     meta.write_bytes(DEFAULT_STUDENT_ONNX_META.read_bytes())
     monkeypatch.setattr(mod, "resolve_student_onnx_paths", lambda *a, **k: (fake, meta))
 

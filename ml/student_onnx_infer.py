@@ -1,4 +1,4 @@
-"""Zero-PyTorch ONNX Runtime inference for the Stage B 4-channel student ``student_hybrid_cnn_4ch_stageb``.
+"""Zero-PyTorch ONNX Runtime inference for the Stage B 4-channel student ``student_hybrid_cnn_4ch_stageb_clean_43h``.
 
 Verified ONNX parity: ``max |p_torch - p_onnx| = 1.31e-6`` on the 3,183 held-out
 NIST test spectra (and ``1.37e-6`` / ``1.61e-6`` on 2,085 zero-shot Chemotion ATR
@@ -48,11 +48,11 @@ _SG1_KERNEL = savgol_coeffs(11, 3, deriv=1, delta=4.0, use="conv")[::-1].astype(
 _SG2_KERNEL = savgol_coeffs(11, 3, deriv=2, delta=4.0, use="conv")[::-1].astype(np.float32)
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-_BUNDLED_DIR = _REPO_ROOT / "data" / "training" / "bundled" / "student_hybrid_cnn_4ch_stageb"
+_BUNDLED_DIR = _REPO_ROOT / "data" / "training" / "bundled" / "student_hybrid_cnn_4ch_stageb_clean_43h"
 _RUNS_DIR = _REPO_ROOT / "ml" / "runs"
 
-DEFAULT_STUDENT_ONNX_MODEL = _BUNDLED_DIR / "student_hybrid_cnn_4ch_stageb.onnx"
-DEFAULT_STUDENT_ONNX_META = _BUNDLED_DIR / "student_hybrid_cnn_4ch_stageb_meta.json"
+DEFAULT_STUDENT_ONNX_MODEL = _BUNDLED_DIR / "student_hybrid_cnn_4ch_stageb_clean_43h.onnx"
+DEFAULT_STUDENT_ONNX_META = _BUNDLED_DIR / "student_hybrid_cnn_4ch_stageb_clean_43h_meta.json"
 
 LFS_POINTER_SIGNATURE = b"version https://git-lfs.github.com/spec/v1"
 
@@ -94,13 +94,13 @@ def resolve_student_onnx_paths(
     """Resolve the student ONNX model and metadata JSON paths.
 
     Search order when paths are omitted:
-    1. ``ml/runs/student_hybrid_cnn_4ch_stageb.{onnx,_meta.json}``
-    2. ``data/training/bundled/student_hybrid_cnn_4ch_stageb/student_hybrid_cnn_4ch_stageb.{onnx,_meta.json}``
+    1. ``ml/runs/student_hybrid_cnn_4ch_stageb_clean_43h.{onnx,_meta.json}``
+    2. ``data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_43h/student_hybrid_cnn_4ch_stageb_clean_43h.{onnx,_meta.json}``
     """
     if model_path is not None:
         mp = Path(model_path)
-    elif (_RUNS_DIR / "student_hybrid_cnn_4ch_stageb.onnx").is_file():
-        mp = _RUNS_DIR / "student_hybrid_cnn_4ch_stageb.onnx"
+    elif (_RUNS_DIR / "student_hybrid_cnn_4ch_stageb_clean_43h.onnx").is_file():
+        mp = _RUNS_DIR / "student_hybrid_cnn_4ch_stageb_clean_43h.onnx"
     else:
         mp = DEFAULT_STUDENT_ONNX_MODEL
 
@@ -108,8 +108,8 @@ def resolve_student_onnx_paths(
         jp = Path(meta_path)
     elif model_path is not None and (mp.parent / f"{mp.stem}_meta.json").is_file():
         jp = mp.parent / f"{mp.stem}_meta.json"
-    elif (_RUNS_DIR / "student_hybrid_cnn_4ch_stageb_meta.json").is_file():
-        jp = _RUNS_DIR / "student_hybrid_cnn_4ch_stageb_meta.json"
+    elif (_RUNS_DIR / "student_hybrid_cnn_4ch_stageb_clean_43h_meta.json").is_file():
+        jp = _RUNS_DIR / "student_hybrid_cnn_4ch_stageb_clean_43h_meta.json"
     else:
         jp = DEFAULT_STUDENT_ONNX_META
 
@@ -373,7 +373,7 @@ def infer_phase_from_metadata(
 
 
 class StudentHybridCNNOnnx:
-    """Zero-PyTorch ONNX Runtime wrapper for ``student_hybrid_cnn_4ch_stageb``."""
+    """Zero-PyTorch ONNX Runtime wrapper for ``student_hybrid_cnn_4ch_stageb_clean_43h``."""
 
     def __init__(
         self,
@@ -384,7 +384,7 @@ class StudentHybridCNNOnnx:
             import onnxruntime as ort
         except ImportError as exc:
             raise ImportError(
-                "onnxruntime is required for student_hybrid_cnn_4ch_stageb ONNX inference. "
+                "onnxruntime is required for student_hybrid_cnn_4ch_stageb_clean_43h ONNX inference. "
                 "Install with pip install onnxruntime (or pip install -e .[onnx]), "
                 "or select the 577-D LinearSVC backend with --ml-backend svm."
             ) from exc
@@ -401,14 +401,35 @@ class StudentHybridCNNOnnx:
         self.meta: dict[str, Any] = json.loads(jp.read_text(encoding="utf-8"))
         self.label_names: list[str] = list(self.meta["label_names"])
         self.thresholds = np.asarray(self.meta["thresholds_val_f1"], dtype=np.float32)
-        if self.thresholds.shape != (34,) or len(self.label_names) != 34:
-            raise ValueError("Expected 34 label names and 34 thresholds")
+        n_labels = len(self.label_names)
+        if n_labels not in (34, 43) or self.thresholds.shape != (n_labels,):
+            raise ValueError(
+                f"Expected 43 (or legacy 34) label names and matching thresholds, got {n_labels}"
+            )
 
+        label_groups = self.meta.get("label_groups") or {}
         head_groups = self.meta.get("head_groups") or {}
-        fam_grp = head_groups.get("family") or {"start": 0, "stop": 8}
-        spec_grp = head_groups.get("specific") or {"start": 8, "stop": 34}
-        self.family_slice = slice(int(fam_grp["start"]), int(fam_grp["stop"]))
-        self.specific_slice = slice(int(spec_grp["start"]), int(spec_grp["stop"]))
+        if "family" in label_groups and isinstance(label_groups["family"], (list, tuple)):
+            fam_lo, fam_hi = int(label_groups["family"][0]), int(label_groups["family"][1])
+            self.family_slice = slice(fam_lo, fam_hi + 1)
+            core_grp = label_groups.get("specific_core")
+            new_grp = label_groups.get("specific_new")
+            spec_start = int(core_grp[0]) if core_grp else fam_hi + 1
+            spec_stop = (int(new_grp[1]) + 1) if new_grp else n_labels
+            self.specific_slice = slice(spec_start, spec_stop)
+            self.specific_core_slice = (
+                slice(int(core_grp[0]), int(core_grp[1]) + 1) if core_grp else slice(spec_start, min(spec_start + 26, spec_stop))
+            )
+            self.specific_new_slice = (
+                slice(int(new_grp[0]), int(new_grp[1]) + 1) if new_grp else slice(spec_stop, spec_stop)
+            )
+        else:
+            fam_grp = head_groups.get("family") or {"start": 0, "stop": 8}
+            spec_grp = head_groups.get("specific") or {"start": 8, "stop": n_labels}
+            self.family_slice = slice(int(fam_grp["start"]), int(fam_grp["stop"]))
+            self.specific_slice = slice(int(spec_grp["start"]), int(spec_grp["stop"]))
+            self.specific_core_slice = slice(self.specific_slice.start, min(self.specific_slice.start + 26, self.specific_slice.stop))
+            self.specific_new_slice = slice(self.specific_core_slice.stop, self.specific_slice.stop)
 
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = 1
@@ -501,7 +522,7 @@ class StudentHybridCNNOnnx:
         intensity_mode: str = "absorbance",
         already_processed: bool = False,
     ) -> tuple[dict[str, float], dict[str, float]]:
-        """Return ``(family_probs_8, specific_probs_26)`` dicts for one spectrum."""
+        """Return ``(family_probs_8, specific_probs_35)`` dicts for one spectrum."""
         channels = (
             prepare_spectrum_channels_from_processed(wn, y)
             if already_processed
@@ -525,7 +546,7 @@ def load_student_onnx_bundles(
     model_path: str | Path | None = None,
     meta_path: str | Path | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Load ``student_hybrid_cnn_4ch_stageb`` as ``(family_bundle, specific_bundle)`` dicts.
+    """Load ``student_hybrid_cnn_4ch_stageb_clean_43h`` as ``(family_bundle, specific_bundle)`` dicts.
 
     Both bundles share a single ``StudentHybridCNNOnnx`` session and conform to
     the bundle interface expected by ``ml.ftir_pipeline.run_evidence_first_pipeline``
@@ -554,7 +575,7 @@ def load_student_onnx_bundles(
             "meta": {
                 "ontology": "v4",
                 "model_kind": kind,
-                "model_name": str(student.meta.get("model_name") or "student_hybrid_cnn_4ch_stageb"),
+                "model_name": str(student.meta.get("model_name") or "student_hybrid_cnn_4ch_stageb_clean_43h"),
                 "format": str(student.meta.get("format") or "onnx_fp32"),
                 "feature_set": "spectral_4ch+evidence_v2",
                 "feature_dim": 577,
