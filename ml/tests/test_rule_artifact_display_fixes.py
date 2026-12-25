@@ -73,9 +73,10 @@ def test_nist_n_heptyl_acetate_ester_is_clear_winner() -> None:
     cons_ester = pipe["consensus"]["per_label"]["ester"]
     assert cons_ester["agreement_status"] == "rule_and_ml_agree"
 
-    # 4. Merged ML map preserves each specific head's own probability
+    # 4. Merged ML map preserves each specific head's own probability (no ester -> ether leak)
     ml_map = _merged_ml_by_label(pipe)
-    assert ml_map["ester"] > 0.90
+    assert ml_map["ester"] > 0.99
+    assert ml_map["ether"] < 0.05
     assert ml_map["carboxylic_acid"] < 0.05
     assert ml_map["aryl_ether"] < 0.05
     assert ml_map["aldehyde"] < 0.05
