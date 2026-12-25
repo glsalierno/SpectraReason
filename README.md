@@ -30,7 +30,8 @@ This repository includes **ready-to-use ML artifacts**, so inference and
 retraining on the bundled data work directly from a fresh clone:
 | Bundle | Location | Use |
 |--------|----------|-----|
-| **Production SVMs** | `data/training/bundled/v4_production/*.joblib` | Front/debug reports with `--ml-mode both` |
+| **Distilled ONNX student** | `data/training/bundled/student_hybrid_cnn_tiny/student_hybrid_cnn_tiny.onnx` | 2.94 MB FP32 ONNX (zero PyTorch at runtime; `--ml-backend onnx` / `auto`) |
+| **Production SVMs (fallback)** | `data/training/bundled/v4_production/*.joblib` | 577-D LinearSVC fallback (`--ml-backend svm` or when `onnxruntime` is absent) |
 | **v4 training matrices** | `data/training/bundled/v4_production/*.npz` | ~15.6k NIST spectra, **577-D** `spectral+evidence_v2` |
 | **PubChem cache** | `data/training/bundled/v4_production/pubchem_train_writable.json` | Structures used for SMARTS weak labels at build time |
 | **Legacy v7 (Mordred)** | `data/training/bundled/v7_mordred/` | **303-D** spectral+RDKit+Mordred NPZ + v7 joblib |
@@ -114,8 +115,10 @@ dataset and split sizes come from the metadata stored in the bundled artifacts u
 
 | Model | Label heads | Spectra in dataset | Held-out test spectra | Test macro-F1 |
 |-------|------------:|-------------------:|----------------------:|--------------:|
-| Family v4 (`struct_fg_family_v4_ontology_latest.joblib`) | 8 | 15,635 | 3,127 | 0.7499 |
-| Specific v4 (`struct_fg_specific_v4_ontology_latest.joblib`) | 26 | 15,751 | 3,151 | 0.5971 |
+| Family v4 LinearSVC (`struct_fg_family_v4_ontology_latest.joblib`) | 8 | 15,635 | 3,127 | 0.7499 |
+| Specific v4 LinearSVC (`struct_fg_specific_v4_ontology_latest.joblib`) | 26 | 15,751 | 3,151 | 0.5971 |
+| **Distilled Student ONNX — Family** (`student_hybrid_cnn_tiny.onnx`) | 8 | 15,909 | 3,183 | **0.9091** |
+| **Distilled Student ONNX — Specific** (`student_hybrid_cnn_tiny.onnx`) | 26 | 15,909 | 3,183 | **0.8179** |
 
 - **Split:** molecule-level (structure) holdout, 20% test, `random_state = 13` (`METHODS.md`; `meta.split` in each bundled joblib).
 - **Scope:** these scores measure the ML advisory layer against weak labels on NIST reference spectra. In production reports (`fusion-mode annotate`), rules and band evidence remain the primary basis for assignments, and the SVM scores are shown as advisory.
@@ -136,6 +139,15 @@ Same molecule-level split and estimator for every row; 434-D is the v1.0.0 layou
 | Specific | 577-D (bundled) | 26 | 0.5842 | 0.5971 | 0.7185 | 0.6236 | 0.9233 |
 
 Adding evidence features improves both models strongly over spectral features alone. From 434-D to 577-D, the specific model improves in every regime; the family model improves at the fixed 0.5 threshold and in PR-AUC/ROC-AUC, while its validation-tuned macro-F1 is slightly lower (0.7499 vs 0.7585).
+
+### Distilled hybrid CNN student (`student_hybrid_cnn_tiny`, ONNX FP32)
+
+For higher accuracy at low CPU latency without PyTorch at runtime, install the optional ONNX extra (`pip install -e ".[onnx]"` or `pip install onnxruntime`) and pass `--ml-backend onnx` (or `--ml-backend auto`, which uses the student when `onnxruntime` is installed and falls back seamlessly to the bundled 577-D LinearSVC models when absent). The self-contained 2.94 MB FP32 ONNX graph bakes in feature standardization, CoordConv grid, hierarchical 8→26 skip connection, and per-head OOF temperature calibration (`max |p_torch - p_onnx| = 2.00e-6` across all 3,183 held-out NIST spectra; 0.60 ms/spectrum CPU batch-1 at 1 thread, 0.48 ms/spectrum at 4 threads). Source: [`student_distill_summary.csv`](data/training/bundled/student_hybrid_cnn_tiny/benchmarks/student_distill_summary.csv) and [`export_and_bench_summary.json`](data/training/bundled/student_hybrid_cnn_tiny/benchmarks/export_and_bench_summary.json).
+
+| Head group | Heads | Fixed-0.5 Macro-F1 | Val-tuned Macro-F1 | Val-tuned Micro-F1 | Macro PR-AUC | Macro ROC-AUC | Macro Brier | Micro ECE (15-bin) |
+|------------|------:|-------------------:|-------------------:|-------------------:|-------------:|--------------:|------------:|-------------------:|
+| Family | 8 | 0.9060 | **0.9091** | 0.9314 | 0.9579 | 0.9830 | 0.0293 | 0.0113 |
+| Specific | 26 | 0.8063 | **0.8179** | 0.8682 | 0.8795 | 0.9776 | 0.0205 | 0.0082 |
 
 - **Provenance:** earlier macro-F1 figures and head counts, `METHODS.md` section "Machine learning: dual v4 multi-label SVMs"; dataset sizes, `n_rows` in `ds_v4_family_spectral_evidence_v2_nist.meta.json` and `ds_v4_specific_spectral_evidence_v2_nist.meta.json`; test sizes, `meta.split.n_test` in the bundled joblibs.
 

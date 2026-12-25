@@ -1060,10 +1060,59 @@ def run_batch(
     deconv_min_component_height: float = 0.03,
     deconv_model: str = "pseudo_voigt",
     deconv_regions: str = "auto",
+    ml_backend: str | None = None,
+    student_model_path: Path | None = None,
 ) -> tuple[Path, list[dict[str, Any]]]:
     basic_art = load_model_bundle(basic_model_path) if basic_model_path else None
     subtle_art = load_model_bundle(subtle_model_path) if subtle_model_path else None
     legacy_art = load_model_bundle(model_path) if model_path else None
+    resolved_student_path: Path | None = None
+    effective_ml_backend = "svm" if (basic_art or subtle_art or legacy_art) else "none"
+
+    backend_req = str(ml_backend or "").strip().lower()
+    if str(ml_mode or "auto").strip().lower() != "none":
+        if backend_req in ("onnx", "student") or student_model_path is not None:
+            from ml.student_onnx_infer import load_student_onnx_bundles, resolve_student_onnx_paths
+
+            mp, jp = resolve_student_onnx_paths(student_model_path)
+            basic_art, subtle_art = load_student_onnx_bundles(model_path=mp, meta_path=jp)
+            resolved_student_path = mp
+            effective_ml_backend = "student_onnx"
+        elif backend_req == "auto" and basic_art is None and subtle_art is None and legacy_art is None:
+            from ml.student_onnx_infer import (
+                is_onnxruntime_available,
+                load_student_onnx_bundles,
+                resolve_bundled_svm_paths,
+                resolve_student_onnx_paths,
+            )
+
+            mp, jp = resolve_student_onnx_paths()
+            if is_onnxruntime_available() and mp.is_file() and jp.is_file():
+                basic_art, subtle_art = load_student_onnx_bundles(model_path=mp, meta_path=jp)
+                resolved_student_path = mp
+                effective_ml_backend = "student_onnx"
+            else:
+                fam_p, spec_p = resolve_bundled_svm_paths()
+                if fam_p:
+                    basic_model_path = fam_p
+                    basic_art = load_model_bundle(fam_p)
+                if spec_p:
+                    subtle_model_path = spec_p
+                    subtle_art = load_model_bundle(spec_p)
+                if basic_art or subtle_art:
+                    effective_ml_backend = "svm_fallback"
+        elif backend_req == "svm" and basic_art is None and subtle_art is None and legacy_art is None:
+            from ml.student_onnx_infer import resolve_bundled_svm_paths
+
+            fam_p, spec_p = resolve_bundled_svm_paths()
+            if fam_p:
+                basic_model_path = fam_p
+                basic_art = load_model_bundle(fam_p)
+            if spec_p:
+                subtle_model_path = spec_p
+                subtle_art = load_model_bundle(spec_p)
+            if basic_art or subtle_art:
+                effective_ml_backend = "svm"
 
     resolved_mode = _resolve_ml_mode(
         ml_mode,
@@ -1202,9 +1251,11 @@ def run_batch(
         family_model=Path(basic_model_path) if basic_model_path else None,
         specific_model=Path(subtle_model_path) if subtle_model_path else None,
         legacy_model=Path(model_path) if model_path else None,
+        student_model=resolved_student_path,
         anonymize_paths=anonymize_metadata,
         extra={
             "ontology": "v4",
+            "ml_backend": effective_ml_backend,
             "guardrails_mode": guardrails_mode,
             "ml_guardrails": ml_guardrails,
             "rules_preset": "conservative",
@@ -1281,6 +1332,7 @@ def run_batch(
             atr_crystal=atr_crystal or None,
             atr_aware=atr_aware,
             spectrum_path=p,
+            spectrum_is_processed=True,
         )
         pipeline_batch.append(
             {"spectrum": ps.name, "path": _path_for_publish(p, anonymize=anonymize_metadata), "pipeline": pipeline}
@@ -1917,6 +1969,12 @@ def cmd_batch(args: argparse.Namespace) -> int:
         max_peaks=int(args.max_peaks),
         hover_top_fg=int(args.hover_top_fg),
         ml_mode=ml_mode,
+        ml_backend=getattr(args, "ml_backend", "auto"),
+        student_model_path=(
+            _resolve_under_chunks(Path(args.student_model))
+            if getattr(args, "student_model", "")
+            else None
+        ),
         fusion_mode=getattr(args, "fusion_mode", "annotate"),
         include_evidence=bool(getattr(args, "include_evidence", True)),
         include_ml=bool(getattr(args, "include_ml", True)),
@@ -2050,6 +2108,17 @@ def main() -> int:
         "--specific-model",
         default="",
         help="v4 specific FG SVM .joblib (alias for --subtle-model)",
+    )
+    p_b.add_argument(
+        "--ml-backend",
+        choices=("auto", "onnx", "student", "svm"),
+        default="auto",
+        help="ML advisory backend: auto=use explicit .joblib if passed, else student ONNX with LinearSVC fallback; onnx/student=require student_hybrid_cnn_tiny ONNX; svm=577-D LinearSVC.",
+    )
+    p_b.add_argument(
+        "--student-model",
+        default="",
+        help="Path to student_hybrid_cnn_tiny .onnx model (optional; defaults to bundled artifact).",
     )
     p_b.add_argument(
         "--ml-mode",

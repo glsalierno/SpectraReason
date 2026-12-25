@@ -150,6 +150,21 @@ were quoted at 0.7253 (family) and 0.5791 (specific) under that test-tuned proto
 Full results, including the balanced-guarded threshold objective, are in
 `data/training/bundled/v4_production/benchmarks/v4_v101_ablation_table.csv`.
 
+### Distilled hybrid CNN student (`student_hybrid_cnn_tiny`, ONNX FP32)
+
+In addition to the 577-D LinearSVC baseline, SpectraReason bundles a distilled multi-modal student model (`data/training/bundled/student_hybrid_cnn_tiny/student_hybrid_cnn_tiny.onnx`, **2.94 MB** FP32, **zero PyTorch at runtime**, inference via `onnxruntime` in `ml/student_onnx_infer.py`).
+
+- **Inputs:**
+  - `x_spec_raw (batch, 2, 901)`: 400–4000 cm⁻¹ at 4 cm⁻¹ step — channel 0 is baseline-corrected, Savitzky–Golay smoothed, min-max normalized absorbance; channel 1 is its Savitzky–Golay first derivative (`window_length=11, polyorder=3, deriv=1, delta=4.0`).
+  - `x_ev_raw (batch, 577)`: raw 577-D `spectral+evidence_v2` feature vector (standardized inside the ONNX graph).
+  - `phase_oh (batch, 3)`: one-hot phase encoding `[gas, condensed, unknown]`.
+- **Output & calibration:** `probs (batch, 34)` (8 family heads followed by 26 cleaned specific heads matching `TRAINABLE_FAMILY_V4` and `TRAINABLE_SPECIFIC_V4`), with CoordConv grid, hierarchical 8→26 skip connection, and per-head OOF temperature scaling baked into the ONNX graph.
+- **Verification & latency:** ONNX-vs-PyTorch parity `max |p_torch - p_onnx| = 2.00e-6` (mean `3.68e-8`) across all 3,183 held-out NIST test spectra; CPU latency **0.60 ms/spectrum** (batch 1, 1 thread) / **0.48 ms/spectrum** (batch 1, 4 threads; **0.21 ms/spectrum** at batch 64).
+- **Held-out test performance** (`student_hybrid_cnn_tiny_single`, seed 13; full summaries in `data/training/bundled/student_hybrid_cnn_tiny/benchmarks/`):
+  - **Family (8 heads):** Fixed-0.5 Macro-F1 **0.9060**, Val-tuned Macro-F1 **0.9091** (+0.1592 over 577-D LinearSVC), Val-tuned Micro-F1 **0.9314**, Macro PR-AUC **0.9579**, Macro ROC-AUC **0.9830**, Macro Brier **0.0293**, Micro ECE **0.0113**.
+  - **Specific (26 heads):** Fixed-0.5 Macro-F1 **0.8063**, Val-tuned Macro-F1 **0.8179** (+0.2208 over 577-D LinearSVC), Val-tuned Micro-F1 **0.8682**, Macro PR-AUC **0.8795**, Macro ROC-AUC **0.9776**, Macro Brier **0.0205**, Micro ECE **0.0082**.
+- **Fallback behavior:** `--ml-backend auto` uses `student_hybrid_cnn_tiny` whenever `onnxruntime` is installed and falls back automatically to the bundled 577-D LinearSVC `.joblib` models when `onnxruntime` is absent (or when explicit `.joblib` paths / `--ml-backend svm` are specified).
+
 ---
 
 ## Application spectra (non-NIST samples)

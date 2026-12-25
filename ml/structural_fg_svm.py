@@ -2255,6 +2255,10 @@ def predict_proba_row(
     md: dict[str, Any],
 ) -> dict[str, float]:
     """Return label -> score for one spectrum + metadata (layout matches training)."""
+    if str(artifact.get("backend") or "").lower() == "student_onnx":
+        from ml.student_onnx_infer import predict_student_onnx_bundle
+
+        return predict_student_onnx_bundle(artifact, wn=wn, y=y, md=md)
     _require_sklearn()
     meta = artifact.get("meta") or {}
     mrq = int(meta.get("mordred_max_requested", 256))
