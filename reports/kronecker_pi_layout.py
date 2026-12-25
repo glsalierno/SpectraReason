@@ -242,6 +242,7 @@ def spectrum_needs_review(pipeline: dict[str, Any], *, ml_enabled: bool) -> tupl
         "fingerprint_crowding",
         "possible_saturation",
         "weak_nitrile_region_spike",
+        "high_frequency_noise",
     )
     if any(flags.get(k) for k in major_keys):
         reasons.append("artifact / interference flags")
@@ -1103,6 +1104,7 @@ def spectrum_summary_row(
             "atr_crystal_fingerprint_overlap",
             "possible_saturation",
             "weak_nitrile_region_spike",
+            "high_frequency_noise",
         )
     )
     has_high_confidence = any(
