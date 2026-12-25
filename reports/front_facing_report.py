@@ -187,8 +187,10 @@ def front_ml_check_line(pipeline: dict[str, Any], *, ml_enabled: bool) -> str:
 def _artifact_quality_flags(evidence: dict[str, Any]) -> list[str]:
     flags = (evidence.get("artifacts") or {}).get("flags") or {}
     out: list[str] = []
-    if flags.get("saturation_or_clipping"):
+    if flags.get("saturation_or_clipping") or flags.get("possible_saturation"):
         out.append("Possible saturation/clipping; peak intensities may be unreliable.")
+    if flags.get("high_frequency_noise"):
+        out.append("High-frequency noise / low SNR; weak bands and peak shapes may be unreliable.")
     if flags.get("fingerprint_crowding"):
         out.append("Fingerprint region crowded; subclass calls are tentative.")
     if flags.get("water_vapor_or_moisture_like"):
