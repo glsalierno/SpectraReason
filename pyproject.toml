@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spectrareason"
-version = "1.1.0"
+version = "1.2.0"
 description = "Evidence-first, ambiguity-aware FTIR interpretation with explainable reports and optional ML advisory layers"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -42,7 +42,7 @@ dependencies = [
 rdkit = ["rdkit"]
 # Static Plotly image export (PNG/SVG/PDF).
 static-export = ["kaleido>=0.2"]
-# Zero-PyTorch ONNX Runtime backend for the distilled student_hybrid_cnn_4ch_stageb model.
+# Zero-PyTorch ONNX Runtime backend for the distilled student_hybrid_cnn_4ch_stageb_clean_43h model.
 onnx = ["onnxruntime>=1.17"]
 dev = [
   "pytest>=7.0",

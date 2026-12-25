@@ -84,6 +84,30 @@ TRAINABLE_SPECIFIC_V4: tuple[str, ...] = (
 # Backward-compatible alias (subtle ≈ specific in v4)
 TRAINABLE_SUBTLE_V4: tuple[str, ...] = TRAINABLE_SPECIFIC_V4
 
+# Additional 9 clean recursive-SMARTS specific heads introduced in v1.2.0 (43-head student)
+TRAINABLE_SPECIFIC_NEW_V4: tuple[str, ...] = (
+    "alpha_beta_unsaturated_carbonyl",
+    "aryl_conjugated_carbonyl",
+    "conjugated_diene",
+    "organofluorine",
+    "organochlorine",
+    "organobromine",
+    "organoiodine",
+    "sulfonyl",
+    "phosphoryl",
+)
+
+# Full 35 specific heads (26 core + 9 new) and 43 combined heads (8 family + 35 specific)
+TRAINABLE_SPECIFIC_43H_V4: tuple[str, ...] = (
+    *TRAINABLE_SPECIFIC_V4,
+    *TRAINABLE_SPECIFIC_NEW_V4,
+)
+
+TRAINABLE_43H_V4: tuple[str, ...] = (
+    *TRAINABLE_FAMILY_V4,
+    *TRAINABLE_SPECIFIC_43H_V4,
+)
+
 TRAINABLE_COMBINED_V4: tuple[str, ...] = tuple(
     dict.fromkeys([*TRAINABLE_FAMILY_V4, *TRAINABLE_SPECIFIC_V4])
 )
@@ -144,15 +168,15 @@ HIGH_RISK_SPECIFIC_V4: frozenset[str] = frozenset(
     }
 )
 
-# SMARTS for v4 basic weak labels (structure-only; spectral evidence still required in reports)
+# Clean recursive SMARTS for v4 family heads (v1.2.0; structure-only, spectral evidence still required in reports)
 V4_FAMILY_SMARTS: tuple[tuple[str, str], ...] = (
     ("hydroxy_containing", "[OX2H1]"),
-    ("carbonyl_containing", "[CX3]=[OX1]"),
+    ("carbonyl_containing", "[#6]=[OX1]"),
     (
         "nitrogen_containing",
-        "[$([NX3][CX3]=[OX1]),$([NX3;H2,H1;!$(NC=O)]),$([NX3;H0;!$(NC=O)]),$([NX3;H1;!$(NC=O)])]",
+        "[$([NX3;!$(N=O);!$(N[O-])][CX3]=[OX1]),$([NX3;H2,H1;!$(NC=O)]),$([NX3;H0;!$(NC=O);!$(N=O);!$(N[O-])]),$([NX1]#[CX2]),$([nH])]",
     ),
-    ("aromatic_system", "a1aaaaa1"),
+    ("aromatic_system", "[a]"),
     (
         "C_O_containing",
         "[$([OD2]([#6])[#6]),$([CX3](=O)[OX2;!$(OC=O)])]",
@@ -160,6 +184,57 @@ V4_FAMILY_SMARTS: tuple[tuple[str, str], ...] = (
     ("unsaturation_possible", "[$([CX3]=[CX3]),$([CX2]#[CX2])]"),
     ("nitro_family", "[$([NX3+](=O)[O-]),$([NX3](=O)=O)]"),
     ("silicon_oxygen_family", "[Si][OX2]"),
+)
+
+# Clean recursive SMARTS for the 9 new v1.2.0 specific heads
+V4_NEW_SPECIFIC_SMARTS: tuple[tuple[str, str], ...] = (
+    ("alpha_beta_unsaturated_carbonyl", "[CX3]=[CX3]-[CX3]=[OX1]"),
+    ("aryl_conjugated_carbonyl", "[c]-[CX3]=[OX1]"),
+    ("conjugated_diene", "[CX3]=[CX3]-[CX3]=[CX3]"),
+    ("organofluorine", "[#6][F]"),
+    ("organochlorine", "[#6][Cl]"),
+    ("organobromine", "[#6][Br]"),
+    ("organoiodine", "[#6][I]"),
+    ("sulfonyl", "[#16X4](=[OX1])=[OX1]"),
+    ("phosphoryl", "[#15](=[OX1])"),
+)
+
+# 33-edge Specific -> Family DAG for the 43-head clean-SMARTS student
+# (drops nitro -> nitrogen_containing and ester -> C_O_containing)
+V4_DAG_EDGES_43H: tuple[tuple[str, str], ...] = (
+    ("alcohol", "hydroxy_containing"),
+    ("phenol", "hydroxy_containing"),
+    ("primary_amine", "nitrogen_containing"),
+    ("secondary_amine", "nitrogen_containing"),
+    ("tertiary_amine", "nitrogen_containing"),
+    ("aniline_like_amine", "nitrogen_containing"),
+    ("aliphatic_amine", "nitrogen_containing"),
+    ("amide", "carbonyl_containing"),
+    ("amide", "nitrogen_containing"),
+    ("cyclic_amine", "nitrogen_containing"),
+    ("ketone", "carbonyl_containing"),
+    ("aldehyde", "carbonyl_containing"),
+    ("ester", "carbonyl_containing"),
+    ("carboxylic_acid", "hydroxy_containing"),
+    ("carboxylic_acid", "carbonyl_containing"),
+    ("carbonate", "carbonyl_containing"),
+    ("urethane", "carbonyl_containing"),
+    ("urethane", "nitrogen_containing"),
+    ("ether", "C_O_containing"),
+    ("aryl_ether", "C_O_containing"),
+    ("nitro", "nitro_family"),
+    ("alkene", "unsaturation_possible"),
+    ("alkyne", "unsaturation_possible"),
+    ("aromatic", "aromatic_system"),
+    ("siloxane", "silicon_oxygen_family"),
+    ("pyrrole_like_NH", "nitrogen_containing"),
+    ("nitrile", "nitrogen_containing"),
+    ("heteroaromatic", "aromatic_system"),
+    ("alpha_beta_unsaturated_carbonyl", "carbonyl_containing"),
+    ("alpha_beta_unsaturated_carbonyl", "unsaturation_possible"),
+    ("aryl_conjugated_carbonyl", "carbonyl_containing"),
+    ("aryl_conjugated_carbonyl", "aromatic_system"),
+    ("conjugated_diene", "unsaturation_possible"),
 )
 
 V4_BASIC_SMARTS = V4_FAMILY_SMARTS
@@ -265,16 +340,17 @@ def build_v4_ontology() -> dict[str, OntologyEntry]:
         (
             "nitrogen_family",
             "Nitrogen functional family",
-            ("primary_amine", "secondary_amine", "tertiary_amine", "amide", "nitrile", "nitro"),
+            ("primary_amine", "secondary_amine", "tertiary_amine", "amide", "nitrile"),
             False,
         ),
-        ("aromatic_family", "Aromatic systems", ("aromatic", "heteroaromatic"), False),
-        ("ether_C_O_family", "C–O / ether family", ("ether", "aryl_ether", "ester"), False),
-        ("unsaturation_family", "Unsaturation family", ("alkene", "alkyne"), False),
+        ("aromatic_family", "Aromatic systems", ("aromatic", "heteroaromatic", "aryl_conjugated_carbonyl"), False),
+        ("ether_C_O_family", "C–O / ether family", ("ether", "aryl_ether"), False),
+        ("unsaturation_family", "Unsaturation family", ("alkene", "alkyne", "alpha_beta_unsaturated_carbonyl", "conjugated_diene"), False),
         ("silicon_oxygen_family", "Silicon–oxygen family", ("siloxane", "silicone_or_silane"), True),
         ("nitro_family", "Nitro family", ("nitro",), False),
-        ("sulfur_family", "Sulfur functional family (reserved)", (), False),
-        ("halogenated_family", "Halogenated motifs (reserved)", (), False),
+        ("sulfur_family", "Sulfur functional family", ("sulfonyl",), False),
+        ("halogenated_family", "Halogenated motifs", ("organofluorine", "organochlorine", "organobromine", "organoiodine"), False),
+        ("phosphorus_family", "Phosphorus functional family", ("phosphoryl",), False),
     ):
         o[lab] = _e(lab, disp, "family", children=ch, rp=40, tb=tb)
 
@@ -293,7 +369,7 @@ def build_v4_ontology() -> dict[str, OntologyEntry]:
         ("cyclic_amine", "Cyclic amine", ("nitrogen_family",), ("pyrrole_like_NH",), False),
         ("ketone", "Ketone", ("carbonyl_family",), ("ester", "amide"), False),
         ("aldehyde", "Aldehyde", ("carbonyl_family",), ("ketone",), False),
-        ("ester", "Ester", ("carbonyl_family", "ether_C_O_family"), ("ether",), True),
+        ("ester", "Ester", ("carbonyl_family",), ("ether",), True),
         ("carboxylic_acid", "Carboxylic acid", ("carbonyl_family", "hydroxy_family"), ("ester",), True),
         ("carbonate", "Carbonate", ("carbonyl_family",), ("ester", "ketone"), True),
         ("urethane", "Urethane / carbamate", ("carbonyl_family", "nitrogen_family"), ("amide", "ester"), True),
@@ -307,10 +383,19 @@ def build_v4_ontology() -> dict[str, OntologyEntry]:
         ("heteroaromatic", "Heteroaromatic", ("aromatic_family",), ("aromatic",), True),
         ("siloxane", "Siloxane", ("silicon_oxygen_family",), ("ether", "aryl_ether"), True),
         ("silicone_or_silane", "Silicone / organosilicon", ("silicon_oxygen_family",), ("siloxane",), True),
+        ("alpha_beta_unsaturated_carbonyl", "α,β-Unsaturated carbonyl", ("carbonyl_family", "unsaturation_family"), (), True),
+        ("aryl_conjugated_carbonyl", "Aryl-conjugated carbonyl", ("carbonyl_family", "aromatic_family"), (), True),
+        ("conjugated_diene", "Conjugated diene", ("unsaturation_family",), ("alkene",), True),
+        ("organofluorine", "Organofluorine (C–F)", ("halogenated_family",), (), True),
+        ("organochlorine", "Organochlorine (C–Cl)", ("halogenated_family",), (), True),
+        ("organobromine", "Organobromine (C–Br)", ("halogenated_family",), (), True),
+        ("organoiodine", "Organoiodine (C–I)", ("halogenated_family",), (), True),
+        ("sulfonyl", "Sulfonyl (S(=O)₂)", ("sulfur_family",), (), True),
+        ("phosphoryl", "Phosphoryl (P=O)", ("phosphorus_family",), (), True),
     ]
     for lab, disp, par, comp, hr in specifics:
         tb = lab in TRAINABLE_BASIC_V4
-        ts = lab in TRAINABLE_SUBTLE_V4
+        ts = lab in TRAINABLE_SPECIFIC_43H_V4
         o[lab] = _e(lab, disp, "specific_fg", parents=par, competing=comp, hr_fp=hr, rp=70, tb=tb, ts=ts)
 
     # C. Local motifs
@@ -345,10 +430,10 @@ def build_v4_ontology() -> dict[str, OntologyEntry]:
         (
             "nitrogen_containing",
             "Nitrogen-containing (ambiguous)",
-            ("primary_amine", "secondary_amine", "tertiary_amine", "amide", "nitrile", "nitro"),
+            ("primary_amine", "secondary_amine", "tertiary_amine", "amide", "nitrile"),
         ),
         ("carbonyl_containing", "Carbonyl-containing (ambiguous)", ("ketone", "ester", "amide", "aldehyde")),
-        ("C_O_containing", "C–O-containing (ambiguous)", ("ether", "aryl_ether", "ester")),
+        ("C_O_containing", "C–O-containing (ambiguous)", ("ether", "aryl_ether")),
         ("aromatic_system", "Aromatic system (ambiguous)", ("aromatic", "heteroaromatic")),
         ("unsaturation_possible", "Unsaturation possible", ("alkene", "alkyne", "nitrile")),
         ("fingerprint_C_O_or_Si_O_overlap", "Fingerprint C–O / Si–O overlap", ("ether", "aryl_ether", "siloxane")),

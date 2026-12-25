@@ -1,0 +1,612 @@
+{
+  "meta": {
+    "model_name": "student_hybrid_cnn_4ch_stageb_clean_43h",
+    "n_labels": 43,
+    "n_train": 14770,
+    "n_test_nist": 3183,
+    "n_all_negative_clean_oof": 702,
+    "n_chemotion_atr": 2085,
+    "n_params": 960441,
+    "onnx_bytes": 3866238,
+    "onnx_mib": 3.6871,
+    "onnx_initializer_dtypes": [
+      "FLOAT"
+    ],
+    "fold_best_epochs": [
+      52,
+      54,
+      51,
+      51,
+      53
+    ],
+    "fold_best_scores": [
+      0.8768938884916895,
+      0.8660379605931547,
+      0.8682713078687718,
+      0.8743902584493777,
+      0.866338632610375
+    ],
+    "single_epochs": 52,
+    "onnx_parity": {
+      "nist_test_3183": {
+        "max_abs_prob_diff": 1.4901161193847656e-06,
+        "max_abs_calibrated_logit_diff": 1.049041748046875e-05
+      },
+      "chemotion_std_2085": {
+        "max_abs_prob_diff": 1.7285346984863281e-06,
+        "max_abs_calibrated_logit_diff": 1.1444091796875e-05
+      },
+      "chemotion_noev_2085": {
+        "max_abs_prob_diff": 2.1457672119140625e-06,
+        "max_abs_calibrated_logit_diff": 1.0967254638671875e-05
+      }
+    },
+    "onnx_parity_pass_logit_lt_1e-5": false,
+    "cpu_latency_ms": {
+      "b1_1T": {
+        "median_ms_batch": 2.8053984278813004,
+        "p95_ms_batch": 2.9889177181757987,
+        "median_ms_per_spec": 2.8053984278813004
+      },
+      "b64_1T": {
+        "median_ms_batch": 164.49845500756055,
+        "p95_ms_batch": 165.96583605278283,
+        "median_ms_per_spec": 2.5702883594931336
+      },
+      "b1_4T": {
+        "median_ms_batch": 1.368291093967855,
+        "p95_ms_batch": 1.472539862152189,
+        "median_ms_per_spec": 1.368291093967855
+      },
+      "b64_4T": {
+        "median_ms_batch": 49.180487636476755,
+        "p95_ms_batch": 50.94866050640121,
+        "median_ms_per_spec": 0.7684451193199493
+      }
+    },
+    "dag_edges_count": 33,
+    "dag_definition": "binary: P(child) >= 0.5 and P(parent) < 0.5 (teacher eval definition); prob-excess > 0.05 also reported",
+    "metric_definition": "macro over heads with >=1 positive and >=1 negative, label_mask-aware; micro-F1 at val-F1 thresholds; ECE 15 bins pooled",
+    "label_mask_false_counts_all_rows": {
+      "family_0_7": 274,
+      "core_8_33": 158,
+      "new_34_42": 4
+    },
+    "distillation_config": {
+      "soft_target": "clean 43h teacher OOF logits / teacher temps",
+      "alpha_kd": 0.7,
+      "temperature_kd": 2.5,
+      "lambda_cons_sym_kl": 0.15,
+      "lambda_dag_sq": 0.1,
+      "clean_ev_drop": 0.4,
+      "atr_ev_drop": 0.6,
+      "phase_drop": 0.4,
+      "label_mask_applied_to": [
+        "hard BCE",
+        "soft KD",
+        "paired-view consistency",
+        "DAG loss",
+        "OOF temperature",
+        "val-F1 thresholds",
+        "metrics"
+      ],
+      "chemotion_usage": "zero-shot evaluation only"
+    }
+  },
+  "nist_test_3183": {
+    "teacher_hybrid_cnn1d_4ch_stageb_clean": {
+      "family_8h": {
+        "f1_05": 0.9299642344349806,
+        "val_f1": 0.9309647772576837,
+        "micro_f1": 0.9480596133982588,
+        "pr_auc": 0.9708866938432008,
+        "roc_auc": 0.9867978386834876,
+        "brier": 0.022558636010339153,
+        "ece_15": 0.003832307261881612
+      },
+      "specific_core_26h": {
+        "f1_05": 0.8462882352732877,
+        "val_f1": 0.8432584098389021,
+        "micro_f1": 0.8885906040268456,
+        "pr_auc": 0.9004441722646194,
+        "roc_auc": 0.9815527876557618,
+        "brier": 0.01512271673210768,
+        "ece_15": 0.0017937217543533776
+      },
+      "specific_full_35h": {
+        "f1_05": 0.8013018748593129,
+        "val_f1": 0.8030309798040073,
+        "micro_f1": 0.8669682208304338,
+        "pr_auc": 0.8622426738678156,
+        "roc_auc": 0.9759414543665432,
+        "brier": 0.016049992054220162,
+        "ece_15": 0.0017151469402269816
+      },
+      "specific_new_9h": {
+        "f1_05": 0.6713412781078301,
+        "val_f1": 0.6868184041476444,
+        "micro_f1": 0.7678860472644868,
+        "pr_auc": 0.7518827896103835,
+        "roc_auc": 0.959730935975467,
+        "brier": 0.018701856404392505,
+        "ece_15": 0.003504217217398061
+      }
+    },
+    "student_hybrid_cnn_4ch_stageb_clean_43h": {
+      "family_8h": {
+        "f1_05": 0.9008802617643443,
+        "val_f1": 0.9042734332504527,
+        "micro_f1": 0.9335394126738794,
+        "pr_auc": 0.95347478369028,
+        "roc_auc": 0.9819432015690583,
+        "brier": 0.028587907934061442,
+        "ece_15": 0.008667528427127614
+      },
+      "specific_core_26h": {
+        "f1_05": 0.7713216318026166,
+        "val_f1": 0.7989928860548854,
+        "micro_f1": 0.8572433687469219,
+        "pr_auc": 0.8631183956787456,
+        "roc_auc": 0.9764007903966806,
+        "brier": 0.019113599486898624,
+        "ece_15": 0.005735004463748269
+      },
+      "specific_full_35h": {
+        "f1_05": 0.703713394268237,
+        "val_f1": 0.755267003101055,
+        "micro_f1": 0.8282145312858125,
+        "pr_auc": 0.8104555608251216,
+        "roc_auc": 0.9689616908908694,
+        "brier": 0.020411793586364798,
+        "ece_15": 0.006334065313694921
+      },
+      "specific_new_9h": {
+        "f1_05": 0.5084007080578066,
+        "val_f1": 0.6289477856788781,
+        "micro_f1": 0.7008335906143871,
+        "pr_auc": 0.6583184823590968,
+        "roc_auc": 0.9474709589851928,
+        "brier": 0.02412442841000657,
+        "ece_15": 0.009034928679154145
+      }
+    }
+  },
+  "chemotion_atr_2085_std": {
+    "teacher_hybrid_cnn1d_4ch_stageb_clean": {
+      "family_8h": {
+        "f1_05": 0.620552802757761,
+        "val_f1": 0.6266315423702109,
+        "micro_f1": 0.8342622469932531,
+        "pr_auc": 0.7482390035956787,
+        "roc_auc": 0.9050615247628931,
+        "brier": 0.0798459980962575,
+        "ece_15": 0.045164852880456
+      },
+      "specific_core_26h": {
+        "f1_05": 0.43337581026812727,
+        "val_f1": 0.45638095188991984,
+        "micro_f1": 0.6993498506413636,
+        "pr_auc": 0.5438129877198833,
+        "roc_auc": 0.8831644504712108,
+        "brier": 0.05142973061794998,
+        "ece_15": 0.027144519694039478
+      },
+      "specific_full_35h": {
+        "f1_05": 0.39963189323763004,
+        "val_f1": 0.42167076341552856,
+        "micro_f1": 0.6501579836872657,
+        "pr_auc": 0.5058814737847781,
+        "roc_auc": 0.8611624275572498,
+        "brier": 0.05218422847849272,
+        "ece_15": 0.026711822546360196
+      },
+      "specific_new_9h": {
+        "f1_05": 0.3058987903751379,
+        "val_f1": 0.32525357320888626,
+        "micro_f1": 0.3987427031881455,
+        "pr_auc": 0.40051615729837464,
+        "roc_auc": 0.8000456972406919,
+        "brier": 0.054363888964505086,
+        "ece_15": 0.031604078635282494
+      }
+    },
+    "student_hybrid_cnn_4ch_stageb_clean_43h": {
+      "family_8h": {
+        "f1_05": 0.6153319462808495,
+        "val_f1": 0.6168360752348752,
+        "micro_f1": 0.829000577700751,
+        "pr_auc": 0.7220353330840525,
+        "roc_auc": 0.8985666894390518,
+        "brier": 0.08385921639880287,
+        "ece_15": 0.05224470099885401
+      },
+      "specific_core_26h": {
+        "f1_05": 0.40687404969870633,
+        "val_f1": 0.44305056416999267,
+        "micro_f1": 0.6850734856851585,
+        "pr_auc": 0.5110032959280079,
+        "roc_auc": 0.8721884586921553,
+        "brier": 0.05402263752911639,
+        "ece_15": 0.03239653347174502
+      },
+      "specific_full_35h": {
+        "f1_05": 0.3722091740013381,
+        "val_f1": 0.41210320153599406,
+        "micro_f1": 0.63948973932335,
+        "pr_auc": 0.4745514686790675,
+        "roc_auc": 0.8512820015888327,
+        "brier": 0.05416403113400475,
+        "ece_15": 0.030958369294843188
+      },
+      "specific_new_9h": {
+        "f1_05": 0.2759178526197597,
+        "val_f1": 0.32613830533044247,
+        "micro_f1": 0.4372408594044478,
+        "pr_auc": 0.3732963929875664,
+        "roc_auc": 0.793208509635159,
+        "brier": 0.05457250154812667,
+        "ece_15": 0.031304980239136325
+      }
+    }
+  },
+  "chemotion_atr_2085_noev": {
+    "teacher_hybrid_cnn1d_4ch_stageb_clean": {
+      "family_8h": {
+        "f1_05": 0.6364176226149685,
+        "val_f1": 0.6403869960037065,
+        "micro_f1": 0.8389520323637064,
+        "pr_auc": 0.7448227682970963,
+        "roc_auc": 0.903706788817984,
+        "brier": 0.07878149620513132,
+        "ece_15": 0.04095406080555655
+      },
+      "specific_core_26h": {
+        "f1_05": 0.4416632844485941,
+        "val_f1": 0.4612419042085441,
+        "micro_f1": 0.7020633687300354,
+        "pr_auc": 0.5403383263026842,
+        "roc_auc": 0.882584008899397,
+        "brier": 0.0508491463999555,
+        "ece_15": 0.024481459238429912
+      },
+      "specific_full_35h": {
+        "f1_05": 0.40253211247903137,
+        "val_f1": 0.4206197073287721,
+        "micro_f1": 0.6512708787218591,
+        "pr_auc": 0.502512095911698,
+        "roc_auc": 0.8617272710078487,
+        "brier": 0.051808652771654716,
+        "ece_15": 0.025316112840271496
+      },
+      "specific_new_9h": {
+        "f1_05": 0.2938344125635796,
+        "val_f1": 0.30778027155162746,
+        "micro_f1": 0.38225880201188844,
+        "pr_auc": 0.39743923371451406,
+        "roc_auc": 0.80379188797577,
+        "brier": 0.05458056006767469,
+        "ece_15": 0.031177466972104433
+      }
+    },
+    "student_hybrid_cnn_4ch_stageb_clean_43h": {
+      "family_8h": {
+        "f1_05": 0.6103067930236652,
+        "val_f1": 0.621089787182216,
+        "micro_f1": 0.8280230326295586,
+        "pr_auc": 0.7201960640125213,
+        "roc_auc": 0.8961085981934687,
+        "brier": 0.08460765279905222,
+        "ece_15": 0.05468073925025744
+      },
+      "specific_core_26h": {
+        "f1_05": 0.41028508942789904,
+        "val_f1": 0.4381015876749456,
+        "micro_f1": 0.6812086233237141,
+        "pr_auc": 0.504138284353052,
+        "roc_auc": 0.86876800108604,
+        "brier": 0.05457702725710712,
+        "ece_15": 0.033785445660798004
+      },
+      "specific_full_35h": {
+        "f1_05": 0.3664908582034687,
+        "val_f1": 0.4031384361612904,
+        "micro_f1": 0.6341429466211984,
+        "pr_auc": 0.46662947882752576,
+        "roc_auc": 0.8488957717537611,
+        "brier": 0.05481100899764296,
+        "ece_15": 0.03277399103745241
+      },
+      "specific_new_9h": {
+        "f1_05": 0.24484021591338465,
+        "val_f1": 0.30601857084558154,
+        "micro_f1": 0.41979126401236955,
+        "pr_auc": 0.3624383523677305,
+        "roc_auc": 0.7936951347196529,
+        "brier": 0.055486956248079866,
+        "ece_15": 0.03299362230961589
+      }
+    }
+  },
+  "all_negative_clean_oof": {
+    "teacher_hybrid_cnn1d_4ch_stageb_clean": {
+      "all_43_heads": {
+        "n_rows": 702,
+        "ge1_fp_rate_05": 0.09829059829059829,
+        "exact_0fp_rate_05": 0.9017094017094017,
+        "mean_fps_per_spectrum_05": 0.19230769230769232,
+        "ge1_fp_rate_val": 0.09971509971509972,
+        "exact_0fp_rate_val": 0.9002849002849003,
+        "mean_fps_per_spectrum_val": 0.20512820512820512
+      },
+      "core_34_heads_only": {
+        "n_rows": 702,
+        "ge1_fp_rate_05": 0.06695156695156695,
+        "exact_0fp_rate_05": 0.9330484330484331,
+        "mean_fps_per_spectrum_05": 0.1452991452991453,
+        "ge1_fp_rate_val": 0.07122507122507123,
+        "exact_0fp_rate_val": 0.9287749287749287,
+        "mean_fps_per_spectrum_val": 0.15669515669515668
+      }
+    },
+    "student_hybrid_cnn_4ch_stageb_clean_43h": {
+      "all_43_heads": {
+        "n_rows": 702,
+        "ge1_fp_rate_05": 0.07407407407407407,
+        "exact_0fp_rate_05": 0.9259259259259259,
+        "mean_fps_per_spectrum_05": 0.13675213675213677,
+        "ge1_fp_rate_val": 0.12108262108262108,
+        "exact_0fp_rate_val": 0.8789173789173789,
+        "mean_fps_per_spectrum_val": 0.22792022792022792
+      },
+      "core_34_heads_only": {
+        "n_rows": 702,
+        "ge1_fp_rate_05": 0.06125356125356125,
+        "exact_0fp_rate_05": 0.9387464387464387,
+        "mean_fps_per_spectrum_05": 0.12108262108262108,
+        "ge1_fp_rate_val": 0.0754985754985755,
+        "exact_0fp_rate_val": 0.9245014245014245,
+        "mean_fps_per_spectrum_val": 0.16809116809116809
+      }
+    },
+    "student_single_deployed_in_sample_INFO_ONLY": {
+      "all_43_heads": {
+        "n_rows": 702,
+        "ge1_fp_rate_05": 0.05270655270655271,
+        "exact_0fp_rate_05": 0.9472934472934473,
+        "mean_fps_per_spectrum_05": 0.09401709401709402,
+        "ge1_fp_rate_val": 0.09544159544159544,
+        "exact_0fp_rate_val": 0.9045584045584045,
+        "mean_fps_per_spectrum_val": 0.17094017094017094
+      },
+      "note": "deployed model saw these rows during training; not a held-out estimate"
+    }
+  },
+  "dag_violations": {
+    "teacher_hybrid_cnn1d_4ch_stageb_clean": {
+      "nist_test_3183": {
+        "n_edges": 33,
+        "binary_edge_viol_rate_05": 0.00020944601528955913,
+        "any_viol_spectrum_rate_05": 0.006911718504555451,
+        "mean_prob_excess": 0.00044587088632397354,
+        "edge_viol_rate_gt05": 0.0019611763249840534,
+        "spectrum_any_viol_rate_gt05": 0.060320452403393024,
+        "mean_excess": 0.00044587088632397354,
+        "max_excess": 0.5541019439697266
+      },
+      "chemotion_std_2085": {
+        "n_edges": 33,
+        "binary_edge_viol_rate_05": 0.00023254123973548435,
+        "any_viol_spectrum_rate_05": 0.007673860911270983,
+        "mean_prob_excess": 0.0004932880983687937,
+        "edge_viol_rate_gt05": 0.00267422425695807,
+        "spectrum_any_viol_rate_gt05": 0.08297362110311751,
+        "mean_excess": 0.0004932880983687937,
+        "max_excess": 0.28481075167655945
+      },
+      "chemotion_noev_2085": {
+        "n_edges": 33,
+        "binary_edge_viol_rate_05": 0.0001598721023181455,
+        "any_viol_spectrum_rate_05": 0.005275779376498801,
+        "mean_prob_excess": 0.0004911645664833486,
+        "edge_viol_rate_gt05": 0.002514352154639924,
+        "spectrum_any_viol_rate_gt05": 0.08057553956834532,
+        "mean_excess": 0.0004911645664833486,
+        "max_excess": 0.32258713245391846
+      }
+    },
+    "student_hybrid_cnn_4ch_stageb_clean_43h": {
+      "nist_test_3183": {
+        "n_edges": 33,
+        "binary_edge_viol_rate_05": 0.00031416902293433867,
+        "any_viol_spectrum_rate_05": 0.010367577756833177,
+        "mean_prob_excess": 0.0003758119128178805,
+        "edge_viol_rate_gt05": 0.0018088519502280106,
+        "spectrum_any_viol_rate_gt05": 0.05560791705937795,
+        "mean_excess": 0.0003758119128178805,
+        "max_excess": 0.41084280610084534
+      },
+      "chemotion_std_2085": {
+        "n_edges": 33,
+        "binary_edge_viol_rate_05": 0.0002470750672189521,
+        "any_viol_spectrum_rate_05": 0.00815347721822542,
+        "mean_prob_excess": 0.0003667752316687256,
+        "edge_viol_rate_gt05": 0.0017295254705326647,
+        "spectrum_any_viol_rate_gt05": 0.053237410071942444,
+        "mean_excess": 0.0003667752316687256,
+        "max_excess": 0.36801958084106445
+      },
+      "chemotion_noev_2085": {
+        "n_edges": 33,
+        "binary_edge_viol_rate_05": 0.0002906765496693554,
+        "any_viol_spectrum_rate_05": 0.009592326139088728,
+        "mean_prob_excess": 0.00030322594102472067,
+        "edge_viol_rate_gt05": 0.0014533827483467771,
+        "spectrum_any_viol_rate_gt05": 0.0460431654676259,
+        "mean_excess": 0.00030322594102472067,
+        "max_excess": 0.362900972366333
+      }
+    }
+  },
+  "n_heptyl_acetate_idx2429": {
+    "teacher_hybrid_cnn1d_4ch_stageb_clean": {
+      "global_idx": 2429,
+      "test_pos": 489,
+      "ground_truth_positive": [
+        "carbonyl_containing",
+        "C_O_containing",
+        "ester"
+      ],
+      "ester": 0.9948569536209106,
+      "ether": 0.013584980741143227,
+      "carboxylic_acid": 0.0019821792375296354,
+      "alkene": 0.010798677802085876,
+      "top5": [
+        [
+          "carbonyl_containing",
+          0.9983232617378235
+        ],
+        [
+          "C_O_containing",
+          0.9971928000450134
+        ],
+        [
+          "ester",
+          0.9948569536209106
+        ],
+        [
+          "ether",
+          0.013584980741143227
+        ],
+        [
+          "unsaturation_possible",
+          0.01314304769039154
+        ]
+      ],
+      "all_probs": {
+        "hydroxy_containing": 0.0037625173572450876,
+        "carbonyl_containing": 0.9983232617378235,
+        "nitrogen_containing": 0.007742344867438078,
+        "aromatic_system": 0.003216548589989543,
+        "C_O_containing": 0.9971928000450134,
+        "unsaturation_possible": 0.01314304769039154,
+        "nitro_family": 0.00044712377712130547,
+        "silicon_oxygen_family": 0.00010158342047361657,
+        "alcohol": 0.003896846668794751,
+        "phenol": 0.00013324989413376898,
+        "primary_amine": 0.0007622416596859694,
+        "secondary_amine": 0.00015892872761469334,
+        "tertiary_amine": 0.0006034188554622233,
+        "aniline_like_amine": 6.378429679898545e-05,
+        "aliphatic_amine": 0.00047464066301472485,
+        "amide": 0.0015257762279361486,
+        "pyrrole_like_NH": 4.49241379101295e-05,
+        "cyclic_amine": 0.00030401794356293976,
+        "ketone": 0.007434256840497255,
+        "aldehyde": 0.00013307885092217475,
+        "ester": 0.9948569536209106,
+        "carboxylic_acid": 0.0019821792375296354,
+        "carbonate": 0.0027041221037507057,
+        "urethane": 0.00024291095905937254,
+        "ether": 0.013584980741143227,
+        "aryl_ether": 0.0020582920406013727,
+        "nitrile": 0.0016176553908735514,
+        "nitro": 0.0004261747526470572,
+        "alkene": 0.010798677802085876,
+        "alkyne": 0.0015852185897529125,
+        "aromatic": 0.0031523306388407946,
+        "heteroaromatic": 0.00015750293096061796,
+        "siloxane": 8.055404236984032e-07,
+        "silicone_or_silane": 2.4477400074829347e-05,
+        "alpha_beta_unsaturated_carbonyl": 0.0031387843191623688,
+        "aryl_conjugated_carbonyl": 0.0005509215989150107,
+        "conjugated_diene": 0.00019045782391913235,
+        "organofluorine": 0.002402977552264929,
+        "organochlorine": 0.002387303626164794,
+        "organobromine": 0.0075968592427670956,
+        "organoiodine": 0.0008282511262223125,
+        "sulfonyl": 0.0004314282850828022,
+        "phosphoryl": 3.682979877339676e-05
+      }
+    },
+    "student_hybrid_cnn_4ch_stageb_clean_43h": {
+      "global_idx": 2429,
+      "test_pos": 489,
+      "ground_truth_positive": [
+        "carbonyl_containing",
+        "C_O_containing",
+        "ester"
+      ],
+      "ester": 0.9970251321792603,
+      "ether": 0.01080411672592163,
+      "carboxylic_acid": 0.0006532073020935059,
+      "alkene": 0.010697782039642334,
+      "top5": [
+        [
+          "carbonyl_containing",
+          0.9984498023986816
+        ],
+        [
+          "C_O_containing",
+          0.9975494146347046
+        ],
+        [
+          "ester",
+          0.9970251321792603
+        ],
+        [
+          "unsaturation_possible",
+          0.014349758625030518
+        ],
+        [
+          "ether",
+          0.01080411672592163
+        ]
+      ],
+      "all_probs": {
+        "hydroxy_containing": 0.0022929608821868896,
+        "carbonyl_containing": 0.9984498023986816,
+        "nitrogen_containing": 0.005178272724151611,
+        "aromatic_system": 0.0016009509563446045,
+        "C_O_containing": 0.9975494146347046,
+        "unsaturation_possible": 0.014349758625030518,
+        "nitro_family": 0.0006638169288635254,
+        "silicon_oxygen_family": 0.00018364191055297852,
+        "alcohol": 0.0014357566833496094,
+        "phenol": 3.9964914321899414e-05,
+        "primary_amine": 0.000248640775680542,
+        "secondary_amine": 0.0002295970916748047,
+        "tertiary_amine": 0.0004852712154388428,
+        "aniline_like_amine": 2.396106719970703e-05,
+        "aliphatic_amine": 0.0007637143135070801,
+        "amide": 0.0011686980724334717,
+        "pyrrole_like_NH": 2.384185791015625e-05,
+        "cyclic_amine": 0.0005077719688415527,
+        "ketone": 0.007271468639373779,
+        "aldehyde": 0.00014212727546691895,
+        "ester": 0.9970251321792603,
+        "carboxylic_acid": 0.0006532073020935059,
+        "carbonate": 0.0036502480506896973,
+        "urethane": 0.0002410411834716797,
+        "ether": 0.01080411672592163,
+        "aryl_ether": 0.0008871853351593018,
+        "nitrile": 0.002065211534500122,
+        "nitro": 0.0005812942981719971,
+        "alkene": 0.010697782039642334,
+        "alkyne": 0.001990973949432373,
+        "aromatic": 0.0016991198062896729,
+        "heteroaromatic": 0.00019809603691101074,
+        "siloxane": 5.960464477539063e-08,
+        "silicone_or_silane": 7.554888725280762e-05,
+        "alpha_beta_unsaturated_carbonyl": 0.0028065741062164307,
+        "aryl_conjugated_carbonyl": 0.0005868375301361084,
+        "conjugated_diene": 0.00042960047721862793,
+        "organofluorine": 0.0026194751262664795,
+        "organochlorine": 0.005972355604171753,
+        "organobromine": 0.0033217668533325195,
+        "organoiodine": 0.001443624496459961,
+        "sulfonyl": 0.00024259090423583984,
+        "phosphoryl": 8.979439735412598e-05
+      }
+    }
+  }
+}
