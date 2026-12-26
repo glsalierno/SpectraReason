@@ -41,6 +41,7 @@ def run_evidence_first_pipeline(
     spectrum_path: str | Path | None = None,
     ml_backend: MlBackend | None = None,
     student_model_path: str | Path | None = None,
+    student_heads: int | str | None = None,
     spectrum_is_processed: bool = False,
 ) -> dict[str, Any]:
     """
@@ -114,11 +115,13 @@ def run_evidence_first_pipeline(
             resolve_student_onnx_paths,
         )
 
+        prefer_66h = str(student_heads or "").strip() in {"66", "66h"}
         if backend_req in ("onnx", "student"):
-            basic_model, subtle_model = load_student_onnx_bundles(model_path=student_model_path)
+            mp, jp = resolve_student_onnx_paths(student_model_path, prefer_66h=prefer_66h)
+            basic_model, subtle_model = load_student_onnx_bundles(model_path=mp, meta_path=jp)
             effective_backend = "student_onnx"
         elif backend_req == "auto":
-            mp, jp = resolve_student_onnx_paths(student_model_path)
+            mp, jp = resolve_student_onnx_paths(student_model_path, prefer_66h=prefer_66h)
             if is_onnxruntime_available() and mp.is_file() and jp.is_file():
                 basic_model, subtle_model = load_student_onnx_bundles(model_path=mp, meta_path=jp)
                 effective_backend = "student_onnx"

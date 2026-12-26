@@ -108,6 +108,52 @@ TRAINABLE_43H_V4: tuple[str, ...] = (
     *TRAINABLE_SPECIFIC_43H_V4,
 )
 
+# Additional 13 specific heads (56h = 43h + 13 new)
+TRAINABLE_SPECIFIC_56H_NEW_V4: tuple[str, ...] = (
+    "thioether",
+    "lactam",
+    "urea",
+    "isothiocyanate",
+    "lactone",
+    "thiol",
+    "imine",
+    "acyl_halide",
+    "epoxide",
+    "isocyanate",
+    "oxime",
+    "anhydride",
+    "pyridine_like_N",
+)
+
+# Additional 10 specific heads (66h = 56h + 10 new, including alkane/methyl aliphatic background)
+TRAINABLE_SPECIFIC_66H_NEW_V4: tuple[str, ...] = (
+    "alkane",
+    "methyl",
+    "imide",
+    "hydrazine",
+    "sulfonamide",
+    "thioamide",
+    "hydrazone",
+    "azo",
+    "sulfonic_acid",
+    "enamine",
+)
+
+# Full 58 specific heads (26 core + 9 new43h + 13 new56h + 10 new66h) and 66 combined heads
+TRAINABLE_SPECIFIC_66H_V4: tuple[str, ...] = (
+    *TRAINABLE_SPECIFIC_43H_V4,
+    *TRAINABLE_SPECIFIC_56H_NEW_V4,
+    *TRAINABLE_SPECIFIC_66H_NEW_V4,
+)
+
+TRAINABLE_66H_V4: tuple[str, ...] = (
+    *TRAINABLE_FAMILY_V4,
+    *TRAINABLE_SPECIFIC_66H_V4,
+)
+
+# Background heads (aliphatic backbone) - always present, rank after discriminating groups
+BACKGROUND_HEADS_66H: frozenset[str] = frozenset({"alkane", "methyl"})
+
 TRAINABLE_COMBINED_V4: tuple[str, ...] = tuple(
     dict.fromkeys([*TRAINABLE_FAMILY_V4, *TRAINABLE_SPECIFIC_V4])
 )

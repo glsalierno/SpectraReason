@@ -14,7 +14,10 @@ $maps = @(
     @("v4_production/ds_v4_specific_spectral_evidence_v2_nist.meta.json", "ds_v4_specific_spectral_evidence_v2_nist.meta.json"),
     @("v4_production/pubchem_train_writable.json", "pubchem_train_writable.json"),
     @("student_hybrid_cnn_4ch_stageb_clean_43h/student_hybrid_cnn_4ch_stageb_clean_43h.onnx", "student_hybrid_cnn_4ch_stageb_clean_43h.onnx"),
-    @("student_hybrid_cnn_4ch_stageb_clean_43h/student_hybrid_cnn_4ch_stageb_clean_43h_meta.json", "student_hybrid_cnn_4ch_stageb_clean_43h_meta.json")
+    @("student_hybrid_cnn_4ch_stageb_clean_43h/student_hybrid_cnn_4ch_stageb_clean_43h_meta.json", "student_hybrid_cnn_4ch_stageb_clean_43h_meta.json"),
+    @("student_hybrid_cnn_4ch_stageb_clean_66h_wide/student_hybrid_cnn_4ch_stageb_clean_66h_wide.onnx", "student_hybrid_cnn_4ch_stageb_clean_66h_wide.onnx"),
+    @("student_hybrid_cnn_4ch_stageb_clean_66h_wide/student_hybrid_cnn_4ch_stageb_clean_66h_wide_meta.json", "student_hybrid_cnn_4ch_stageb_clean_66h_wide_meta.json"),
+    @("student_hybrid_cnn_4ch_stageb_clean_66h_wide/dag_edges_clean_66h.json", "dag_edges_clean_66h.json")
 )
 foreach ($m in $maps) {
     $src = Join-Path $Bundled $m[0]
