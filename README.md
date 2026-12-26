@@ -301,6 +301,28 @@ Details: [`docs/MAINTENANCE.md`](docs/MAINTENANCE.md) · API reference: [`docs/A
 
 ---
 
+## Using SpectraReason with AI Agents (Agent Skill)
+
+SpectraReason includes a drop-in **Agent Skill** for AI coding and science agents (Grok Bot, Cursor, Claude Code, etc.) to invoke FTIR interpretation reliably.
+
+**Skill location:** [`skills/spectrareason-ftir/SKILL.md`](skills/spectrareason-ftir/SKILL.md)
+
+**Setup for agents:**
+1. Copy the `skills/spectrareason-ftir/` directory into your agent's skills folder
+2. Ensure the agent can run `spectrareason report batch` from an installed clone
+3. The skill covers CLI usage, JSON/CSV output parsing, confidence interpretation, and scientific guardrails
+
+**What the skill provides:**
+- Verified CLI flags and production command templates
+- JSON/CSV output schema for machine parsing
+- Confidence class interpretation (supported, tentative, overlap-limited, insufficient)
+- Negative-evidence tie-breaking guidance (checking absent diagnostic bands)
+- Scientific guardrails (FTIR detects functional groups, not full molecular structure)
+
+See the full skill file for detailed usage instructions.
+
+---
+
 ## Contributing
 
 Read [`CONTRIBUTING.md`](CONTRIBUTING.md). Lab-only spectra stay in `data/experimental/` (gitignored).
