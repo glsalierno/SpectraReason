@@ -66,6 +66,17 @@ STUDENT_66H_ONNX_BYTES = 9693937
 LFS_POINTER_SIGNATURE = b"version https://git-lfs.github.com/spec/v1"
 
 
+def is_lfs_pointer(path: str | Path) -> bool:
+    """Return True when ``path`` is an unfetched Git LFS pointer file."""
+    p = Path(path)
+    try:
+        with p.open("rb") as fh:
+            head = fh.read(len(LFS_POINTER_SIGNATURE))
+    except OSError:
+        return False
+    return head == LFS_POINTER_SIGNATURE
+
+
 def check_not_lfs_pointer(path: str | Path) -> None:
     """Raise a clear error if ``path`` is an unfetched Git LFS pointer file.
 
@@ -74,17 +85,60 @@ def check_not_lfs_pointer(path: str | Path) -> None:
     "Protobuf parsing failed" error.
     """
     p = Path(path)
-    try:
-        with p.open("rb") as fh:
-            head = fh.read(len(LFS_POINTER_SIGNATURE))
-    except OSError:
-        return
-    if head == LFS_POINTER_SIGNATURE:
+    if is_lfs_pointer(p):
         raise RuntimeError(
             f"{p.name} is a Git LFS pointer, not the ONNX model itself. "
             "Fetch the bundled model files with `git lfs install` and `git lfs pull`, "
             "then rerun. To use the 577-D LinearSVC models instead, pass --ml-backend svm."
         )
+
+
+def student_onnx_artifact_ready(model_path: str | Path, meta_path: str | Path) -> bool:
+    """Return True when both ONNX and metadata files exist and the model is fetched."""
+    mp = Path(model_path)
+    jp = Path(meta_path)
+    return mp.is_file() and jp.is_file() and not is_lfs_pointer(mp)
+
+
+def prefer_66h_student(student_heads: int | str | None = None) -> bool:
+    """Return True when the caller wants the 66-head student (the default)."""
+    key = str(student_heads if student_heads is not None else "66").strip().lower()
+    return key in {"", "66", "66h"}
+
+
+def resolve_auto_student_onnx_paths(
+    model_path: str | Path | None = None,
+    meta_path: str | Path | None = None,
+    *,
+    student_heads: int | str | None = None,
+) -> tuple[Path, Path, str, str | None]:
+    """Resolve student ONNX paths for ``--ml-backend auto``.
+
+    Default / ``student_heads=66`` prefers the fetched 66-head artifact. If that
+    Git LFS binary is missing or still a pointer, fall back to the 43-head
+    student when it is fetched. Returns ``(model_path, meta_path, width, warning)``.
+    """
+    if model_path is not None:
+        mp, jp = resolve_student_onnx_paths(model_path, meta_path)
+        width = "66" if "66h" in mp.name else "43"
+        return mp, jp, width, None
+
+    if prefer_66h_student(student_heads):
+        mp66, jp66 = resolve_student_onnx_paths(meta_path=meta_path, prefer_66h=True)
+        if student_onnx_artifact_ready(mp66, jp66):
+            return mp66, jp66, "66", None
+        mp43, jp43 = resolve_student_onnx_paths(prefer_66h=False)
+        if student_onnx_artifact_ready(mp43, jp43):
+            return (
+                mp43,
+                jp43,
+                "43",
+                "66-head ONNX artifact unavailable or unfetched; using 43-head student fallback.",
+            )
+        return mp66, jp66, "66", None
+
+    mp43, jp43 = resolve_student_onnx_paths(meta_path=meta_path, prefer_66h=False)
+    return mp43, jp43, "43", None
 
 
 def is_onnxruntime_available() -> bool:
@@ -104,11 +158,11 @@ def resolve_student_onnx_paths(
 ) -> tuple[Path, Path]:
     """Resolve the student ONNX model and metadata JSON paths.
 
-    Search order when paths are omitted and prefer_66h=False (default, backward compatible):
+    Search order when paths are omitted and prefer_66h=False:
     1. ``ml/runs/student_hybrid_cnn_4ch_stageb_clean_43h.{onnx,_meta.json}``
     2. ``data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_43h/student_hybrid_cnn_4ch_stageb_clean_43h.{onnx,_meta.json}``
 
-    When prefer_66h=True:
+    When prefer_66h=True (the ``--ml-backend auto`` default):
     1. ``ml/runs/student_hybrid_cnn_4ch_stageb_clean_66h_wide.{onnx,_meta.json}``
     2. ``data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_66h_wide/student_hybrid_cnn_4ch_stageb_clean_66h_wide.{onnx,_meta.json}``
     """

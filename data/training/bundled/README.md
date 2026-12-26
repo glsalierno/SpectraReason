@@ -47,7 +47,7 @@ Path: `data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_66h_wide/`
 | `student_hybrid_cnn_4ch_stageb_clean_66h_wide_meta.json` | 66 head names, per-head calibration temperatures, Val-F1 thresholds, and model metadata |
 | `dag_edges_clean_66h.json` | 60 verified parent-child functional-group DAG edges |
 
-Select it with `--student-heads 66` (or `--student-model` pointing at the 66-head `.onnx`). The default `--ml-backend auto` path remains the 43-head student so existing report commands stay unchanged. Core SpectraReason stays CPU-instant and does not import PyTorch; the 66-head ONNX is an optional model bundle like the 43-head student.
+Default `--ml-backend auto` loads this 66-head student when the Git LFS binary is fetched. If it is still an LFS pointer, `auto` falls back to the 43-head student, then to rules / 577-D LinearSVC. Pass `--student-heads 43` to select the 43-head artifact explicitly. Core SpectraReason stays CPU-instant and does not import PyTorch.
 
 ## v7 legacy (spectral + RDKit + Mordred)
 

@@ -124,6 +124,51 @@ def test_66h_bundles_and_pipeline_specific_width() -> None:
     assert res["phase"] == "condensed"
 
 
+def test_auto_backend_falls_back_to_43h_when_66h_lfs_pointer(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import ml.student_onnx_infer as mod
+    from ml.student_onnx_infer import DEFAULT_STUDENT_ONNX_META, DEFAULT_STUDENT_ONNX_MODEL
+
+    fake = tmp_path / DEFAULT_STUDENT_66H_ONNX_MODEL.name
+    fake.write_text(
+        "version https://git-lfs.github.com/spec/v1\n"
+        "oid sha256:c4e61e8b45934dc4fb6897fb3d4898994d9d966991f79689230dc5a4cf5ab258\n"
+        "size 9693937\n",
+        encoding="utf-8",
+    )
+    meta = tmp_path / DEFAULT_STUDENT_66H_ONNX_META.name
+    meta.write_bytes(DEFAULT_STUDENT_66H_ONNX_META.read_bytes())
+
+    real_resolve = mod.resolve_student_onnx_paths
+
+    def _resolve(model_path=None, meta_path=None, *, prefer_66h=False):
+        if prefer_66h and model_path is None:
+            return fake, meta
+        return real_resolve(model_path, meta_path, prefer_66h=prefer_66h)
+
+    monkeypatch.setattr(mod, "resolve_student_onnx_paths", _resolve)
+    ps = load_processed_spectrum(BENZOIC_ACID)
+    res = run_evidence_first_pipeline(
+        ps.wn,
+        ps.y,
+        md={"title": "Benzoic acid"},
+        ml_mode="both",
+        ml_backend="auto",
+        fusion_mode="annotate",
+        guardrails_mode="v3",
+        rules_config={"ontology": "v4"},
+        spectrum_path=BENZOIC_ACID,
+        spectrum_is_processed=True,
+    )
+    assert res["ml_backend"] == "student_onnx"
+    assert res["n_heads"] == 43
+    assert any("43-head student fallback" in w for w in res.get("warnings") or [])
+    assert DEFAULT_STUDENT_ONNX_MODEL.is_file()
+    assert DEFAULT_STUDENT_ONNX_META.is_file()
+
+
 def test_66h_lfs_pointer_keeps_friendly_error_before_sha_check(tmp_path: Path) -> None:
     fake = tmp_path / DEFAULT_STUDENT_66H_ONNX_MODEL.name
     fake.write_text(

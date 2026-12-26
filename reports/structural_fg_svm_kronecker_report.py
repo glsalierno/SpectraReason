@@ -1115,7 +1115,9 @@ def run_batch(
 
     backend_req = str(ml_backend or "").strip().lower()
     if str(ml_mode or "auto").strip().lower() != "none":
-        prefer_66h = str(student_heads or "").strip() in {"66", "66h"}
+        from ml.student_onnx_infer import prefer_66h_student
+
+        prefer_66h = prefer_66h_student(student_heads)
         if backend_req in ("onnx", "student") or student_model_path is not None:
             from ml.student_onnx_infer import load_student_onnx_bundles, resolve_student_onnx_paths
 
@@ -1127,12 +1129,15 @@ def run_batch(
             from ml.student_onnx_infer import (
                 is_onnxruntime_available,
                 load_student_onnx_bundles,
+                resolve_auto_student_onnx_paths,
                 resolve_bundled_svm_paths,
-                resolve_student_onnx_paths,
+                student_onnx_artifact_ready,
             )
 
-            mp, jp = resolve_student_onnx_paths(prefer_66h=prefer_66h)
-            if is_onnxruntime_available() and mp.is_file() and jp.is_file():
+            mp, jp, _width, _fallback_warning = resolve_auto_student_onnx_paths(
+                student_heads=student_heads,
+            )
+            if is_onnxruntime_available() and student_onnx_artifact_ready(mp, jp):
                 basic_art, subtle_art = load_student_onnx_bundles(model_path=mp, meta_path=jp)
                 resolved_student_path = mp
                 effective_ml_backend = "student_onnx"
@@ -2075,7 +2080,7 @@ def cmd_batch(args: argparse.Namespace) -> int:
             if getattr(args, "student_model", "")
             else None
         ),
-        student_heads=getattr(args, "student_heads", "43"),
+        student_heads=getattr(args, "student_heads", "66"),
         narrate=str(getattr(args, "narrate", "off") or "off"),
         narrator_model=(getattr(args, "narrator_model", "") or None),
         narrator_lora=(getattr(args, "narrator_lora", "") or None),
@@ -2230,13 +2235,13 @@ def main() -> int:
     p_b.add_argument(
         "--student-model",
         default="",
-        help="Path to a bundled student .onnx model (optional; defaults to the 43-head artifact unless --student-heads 66).",
+        help="Path to a bundled student .onnx model (optional; defaults to the 66-head artifact, with 43-head fallback when that LFS binary is unfetched).",
     )
     p_b.add_argument(
         "--student-heads",
         choices=("43", "66"),
-        default="43",
-        help="ONNX student width: 43 (default, backward compatible) or 66 (student_hybrid_cnn_4ch_stageb_clean_66h_wide).",
+        default="66",
+        help="ONNX student width: 66 (default, student_hybrid_cnn_4ch_stageb_clean_66h_wide) or 43. --ml-backend auto falls back to the 43-head student if the 66-head LFS binary is not fetched.",
     )
     p_b.add_argument(
         "--narrate",

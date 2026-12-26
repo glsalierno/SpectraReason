@@ -290,6 +290,25 @@ def test_benzoic_acid_real_spectrum_narration_bundle_verifies() -> None:
     assert wrapped["summary"]
     assert verify_narrative_66h(bundle, wrapped)["passed"], wrapped
 
+    ps = load_processed_spectrum(BENZOIC_ACID)
+    default_pipeline = run_evidence_first_pipeline(
+        ps.wn,
+        ps.y,
+        md={"title": "Benzoic acid"},
+        ml_mode="both",
+        ml_backend="auto",
+        fusion_mode="annotate",
+        guardrails_mode="v3",
+        rules_config={"ontology": "v4"},
+        spectrum_path=BENZOIC_ACID,
+        spectrum_is_processed=True,
+    )
+    assert default_pipeline["n_heads"] == 66
+    default_bundle = build_narration_bundle_66h(default_pipeline, spectrum_id=BENZOIC_ACID.name)
+    default_narrative = render_leading_fallback(default_bundle)
+    assert "66-head" in default_narrative["summary"]
+    assert verify_narrative_66h(default_bundle, default_narrative)["passed"]
+
 
 @pytest.mark.parametrize("path", NIST_EXAMPLES, ids=lambda p: p.name)
 def test_bundled_nist_examples_deterministic_narration(path: Path) -> None:
@@ -323,7 +342,7 @@ def test_cli_report_batch_narrate_deterministic_on_benzoic_acid(tmp_path: Path) 
     assert "Optional narrative" in html
     assert "The most likely functional groups" in html
     assert "deterministic_leading_fallback" in html
-    assert "43-head" in html
+    assert "66-head" in html
     assert "unknown spectrum" not in html
 
 

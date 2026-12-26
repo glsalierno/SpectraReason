@@ -111,20 +111,28 @@ def run_evidence_first_pipeline(
         from ml.student_onnx_infer import (
             is_onnxruntime_available,
             load_student_onnx_bundles,
+            prefer_66h_student,
+            resolve_auto_student_onnx_paths,
             resolve_bundled_svm_paths,
             resolve_student_onnx_paths,
+            student_onnx_artifact_ready,
         )
 
-        prefer_66h = str(student_heads or "").strip() in {"66", "66h"}
+        prefer_66h = prefer_66h_student(student_heads)
         if backend_req in ("onnx", "student"):
             mp, jp = resolve_student_onnx_paths(student_model_path, prefer_66h=prefer_66h)
             basic_model, subtle_model = load_student_onnx_bundles(model_path=mp, meta_path=jp)
             effective_backend = "student_onnx"
         elif backend_req == "auto":
-            mp, jp = resolve_student_onnx_paths(student_model_path, prefer_66h=prefer_66h)
-            if is_onnxruntime_available() and mp.is_file() and jp.is_file():
+            mp, jp, _width, fallback_warning = resolve_auto_student_onnx_paths(
+                student_model_path,
+                student_heads=student_heads,
+            )
+            if is_onnxruntime_available() and student_onnx_artifact_ready(mp, jp):
                 basic_model, subtle_model = load_student_onnx_bundles(model_path=mp, meta_path=jp)
                 effective_backend = "student_onnx"
+                if fallback_warning:
+                    warnings_list.append(fallback_warning)
             else:
                 fam_p, spec_p = resolve_bundled_svm_paths()
                 if fam_p or spec_p:
