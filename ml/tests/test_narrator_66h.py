@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+import re
 from pathlib import Path
 
 import pytest
@@ -310,6 +311,65 @@ def test_benzoic_acid_real_spectrum_narration_bundle_verifies() -> None:
     assert verify_narrative_66h(default_bundle, default_narrative)["passed"]
 
 
+_NARRATIVE_BORDERLINE_RE = re.compile(
+    r"([A-Za-z0-9][A-Za-z0-9 /_-]*?) \(borderline, calibrated probability ([0-9.]+), threshold ([0-9.]+)\)"
+)
+
+
+def _assert_borderline_probability_floor(bundle: dict, narrative: dict) -> None:
+    borderline = (bundle.get("tentative_or_borderline_groups") or {}).get("student_borderline") or []
+    for group in borderline:
+        prob = float(group["calibrated_probability"])
+        threshold = float(group["threshold"])
+        assert prob >= max(0.5 * threshold, 0.03), (group["label"], prob, threshold)
+    for pred in (bundle.get("student_66h") or {}).get("predictions") or []:
+        if pred.get("borderline"):
+            prob = float(pred["calibrated_probability"])
+            threshold = float(pred["threshold"])
+            assert prob >= max(0.5 * threshold, 0.03), (pred["label"], prob, threshold)
+    summary = str(narrative.get("summary") or "")
+    for match in _NARRATIVE_BORDERLINE_RE.finditer(summary):
+        label, prob_s, thr_s = match.group(1), match.group(2), match.group(3)
+        prob = float(prob_s)
+        threshold = float(thr_s)
+        assert prob >= max(0.5 * threshold, 0.03), (label, prob, threshold)
+
+
+def test_borderline_requires_meaningful_probability_floor() -> None:
+    pipeline = {
+        "ml_refinement": {
+            "basic": {"ml_probabilities": {}, "per_label": {}},
+            "subtle": {
+                "ml_probabilities": {
+                    "epoxide": 0.0001,
+                    "thioamide": 0.0011,
+                    "enamine": 0.0001,
+                    "organobromine": 0.1746,
+                    "heteroaromatic": 0.4418,
+                },
+                "per_label": {
+                    "epoxide": {"ml_threshold": 0.07},
+                    "thioamide": {"ml_threshold": 0.07},
+                    "enamine": {"ml_threshold": 0.05},
+                    "organobromine": {"ml_threshold": 0.24},
+                    "heteroaromatic": {"ml_threshold": 0.45},
+                },
+            },
+        }
+    }
+    bundle = build_narration_bundle_66h(pipeline, spectrum_id="synthetic-borderline")
+    labels = [g["label"] for g in bundle["tentative_or_borderline_groups"]["student_borderline"]]
+    assert "epoxide" not in labels
+    assert "thioamide" not in labels
+    assert "enamine" not in labels
+    assert "organobromine" in labels
+    assert "heteroaromatic" in labels
+    narrative = render_leading_fallback(bundle)
+    _assert_borderline_probability_floor(bundle, narrative)
+    assert "epoxide" not in narrative["summary"].lower()
+    assert "borderline" in narrative["summary"].lower()
+
+
 @pytest.mark.parametrize("path", NIST_EXAMPLES, ids=lambda p: p.name)
 def test_bundled_nist_examples_deterministic_narration(path: Path) -> None:
     pipeline = _run_real_pipeline(path, student_heads=43)
@@ -321,6 +381,25 @@ def test_bundled_nist_examples_deterministic_narration(path: Path) -> None:
     assert ver["passed"], ver["violations"]
     assert narrative["summary"]
     assert "unknown spectrum" not in narrative["summary"]
+    _assert_borderline_probability_floor(bundle, narrative)
+
+
+@pytest.mark.parametrize("path", NIST_EXAMPLES, ids=lambda p: p.name)
+def test_bundled_nist_examples_66h_deterministic_narration(path: Path) -> None:
+    pipeline = _run_real_pipeline(path, student_heads=66)
+    bundle = build_narration_bundle_66h(pipeline, spectrum_id=path.name)
+    assert bundle["n_heads"] == 66
+    assert bundle["matched_peaks"]
+    assert bundle["matched_bands"]
+    narrative = render_leading_fallback(bundle)
+    ver = verify_narrative_66h(bundle, narrative)
+    assert ver["passed"], ver["violations"]
+    assert narrative["summary"]
+    assert "66-head" in narrative["summary"]
+    assert "unknown spectrum" not in narrative["summary"]
+    _assert_borderline_probability_floor(bundle, narrative)
+    for group in (bundle.get("tentative_or_borderline_groups") or {}).get("student_borderline") or []:
+        assert float(group["calibrated_probability"]) >= max(0.5 * float(group["threshold"]), 0.03)
 
 
 def test_cli_report_batch_narrate_deterministic_on_benzoic_acid(tmp_path: Path) -> None:

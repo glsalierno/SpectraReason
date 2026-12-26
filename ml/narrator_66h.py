@@ -1138,7 +1138,9 @@ def build_narration_bundle_66h(
         threshold = float(thr.get(lab, 0.5))
         rule_cc = _rule_status_for_label(pipeline, lab)
         above = prob >= threshold
-        near = (not above) and prob >= max(0.0, threshold - 0.08)
+        # Low 66-head thresholds (<= 0.07) would otherwise clamp threshold-0.08 to 0.0
+        # and mark near-zero probabilities as borderline.
+        near = (not above) and prob >= max(threshold - 0.08, 0.5 * threshold, 0.03)
         agree = None
         if above and rule_cc == "not_supported":
             agree = "student_above_threshold_rule_not_supported"
