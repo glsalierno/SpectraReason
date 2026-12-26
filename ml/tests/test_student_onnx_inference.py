@@ -220,6 +220,7 @@ def test_pipeline_runs_student_onnx_backend_cleanly() -> None:
         md={"title": "Catechol"},
         ml_mode="both",
         ml_backend="onnx",
+        student_heads=43,
         fusion_mode="annotate",
         guardrails_mode="v3",
         rules_config={"ontology": "v4"},
@@ -235,6 +236,28 @@ def test_pipeline_runs_student_onnx_backend_cleanly() -> None:
     assert len(fam_probs) == 8
     assert len(spec_probs) == 35
     assert fam_probs["hydroxy_containing"] > 0.90
+    assert spec_probs["phenol"] > 0.90
+    assert res["n_heads"] == 43
+
+
+def test_default_auto_backend_prefers_66h_student() -> None:
+    ps = load_processed_spectrum(CATECHOL)
+    res = run_evidence_first_pipeline(
+        ps.wn,
+        ps.y,
+        md={"title": "Catechol"},
+        ml_mode="both",
+        ml_backend="auto",
+        fusion_mode="annotate",
+        guardrails_mode="v3",
+        rules_config={"ontology": "v4"},
+        spectrum_path=CATECHOL,
+        spectrum_is_processed=True,
+    )
+    assert res["ml_backend"] == "student_onnx"
+    assert res["n_heads"] == 66
+    spec_probs = res["ml_refinement"]["subtle"]["ml_probabilities"]
+    assert len(spec_probs) == 58
     assert spec_probs["phenol"] > 0.90
 
 
@@ -308,7 +331,11 @@ def test_cli_report_batch_smoke_with_student_onnx_backend(tmp_path: Path) -> Non
     html_file = out_dir / "REPORT.html"
     assert html_file.is_file()
     html = html_file.read_text(encoding="utf-8")
-    assert "student_hybrid_cnn_4ch_stageb_clean_43h" in html or "student_onnx" in html
+    assert (
+        "student_hybrid_cnn_4ch_stageb_clean_66h_wide" in html
+        or "student_hybrid_cnn_4ch_stageb_clean_43h" in html
+        or "student_onnx" in html
+    )
 
 
 def test_run_batch_auto_backend_falls_back_to_linear_svc_when_onnxruntime_missing(
@@ -375,16 +402,18 @@ def test_auto_backend_surfaces_git_lfs_pull_instruction_for_pointer(
     monkeypatch.setattr(mod, "resolve_student_onnx_paths", lambda *a, **k: (fake, meta))
 
     ps = load_processed_spectrum(CATECHOL)
-    with pytest.raises(RuntimeError, match="git lfs pull"):
-        run_evidence_first_pipeline(
-            ps.wn,
-            ps.y,
-            md={"title": "Catechol"},
-            ml_mode="both",
-            ml_backend="auto",
-            fusion_mode="annotate",
-            guardrails_mode="v3",
-            rules_config={"ontology": "v4"},
-            spectrum_path=CATECHOL,
-            spectrum_is_processed=True,
-        )
+    res = run_evidence_first_pipeline(
+        ps.wn,
+        ps.y,
+        md={"title": "Catechol"},
+        ml_mode="both",
+        ml_backend="auto",
+        student_heads=43,
+        fusion_mode="annotate",
+        guardrails_mode="v3",
+        rules_config={"ontology": "v4"},
+        spectrum_path=CATECHOL,
+        spectrum_is_processed=True,
+    )
+    assert res["ml_backend"] == "svm_fallback"
+    assert any("LinearSVC fallback" in w for w in res.get("warnings") or [])

@@ -37,6 +37,18 @@ Path: `data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_43h/`
 
 Requires `onnxruntime` (`pip install -e ".[onnx]"`). When `onnxruntime` is not installed, `--ml-backend auto` falls back seamlessly to the bundled 577-D LinearSVC models above.
 
+## Stage B 4-channel distilled ONNX student (`student_hybrid_cnn_4ch_stageb_clean_66h_wide`)
+
+Path: `data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_66h_wide/`
+
+| File | Role |
+|------|------|
+| `student_hybrid_cnn_4ch_stageb_clean_66h_wide.onnx` | Self-contained 9.25 MiB FP32 ONNX model (66 calibrated heads: 8 family + 58 specific, same 4-channel preprocessing as the 43-head student, zero PyTorch at runtime; Git LFS) |
+| `student_hybrid_cnn_4ch_stageb_clean_66h_wide_meta.json` | 66 head names, per-head calibration temperatures, Val-F1 thresholds, and model metadata |
+| `dag_edges_clean_66h.json` | 60 verified parent-child functional-group DAG edges |
+
+Default `--ml-backend auto` loads this 66-head student when the Git LFS binary is fetched. If it is still an LFS pointer, `auto` falls back to the 43-head student, then to rules / 577-D LinearSVC. Pass `--student-heads 43` to select the 43-head artifact explicitly. Core SpectraReason stays CPU-instant and does not import PyTorch.
+
 ## v7 legacy (spectral + RDKit + Mordred)
 
 Path: `data/training/bundled/v7_mordred/`

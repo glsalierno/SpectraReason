@@ -71,7 +71,7 @@ spectrareason report batch \
 | `--ml-mode` | `auto`, `none`, `basic`, `subtle`, `both`, `legacy` | `auto` | ML advisory layer |
 | `--fusion-mode` | `annotate`, `weighted`, `gate`, `ml_only` | `annotate` | How ML combines with rules; **annotate keeps rules primary** |
 | `--ml-guardrails` | `strict`, `moderate`, `off` | `strict` | ML + weak evidence handling |
-| `--ml-backend` | `auto`, `onnx`, `student`, `svm` | `auto` | ML backend; auto prefers ONNX student |
+| `--ml-backend` | `auto`, `onnx`, `student`, `svm` | `auto` | ML backend; auto prefers the 66-head ONNX student, then 43-head / LinearSVC fallback |
 | `--export-csv` | `DIR` | — | Also write CSV tables for parsing |
 | `--report-audience` | `front`, `debug` | `front` | `front` for clean reports; `debug` for full diagnostics |
 | `--mode` | `ATR`, `transmission`, `unknown` | inferred | Measurement mode |

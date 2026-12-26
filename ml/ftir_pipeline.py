@@ -41,6 +41,7 @@ def run_evidence_first_pipeline(
     spectrum_path: str | Path | None = None,
     ml_backend: MlBackend | None = None,
     student_model_path: str | Path | None = None,
+    student_heads: int | str | None = None,
     spectrum_is_processed: bool = False,
 ) -> dict[str, Any]:
     """
@@ -110,18 +111,28 @@ def run_evidence_first_pipeline(
         from ml.student_onnx_infer import (
             is_onnxruntime_available,
             load_student_onnx_bundles,
+            prefer_66h_student,
+            resolve_auto_student_onnx_paths,
             resolve_bundled_svm_paths,
             resolve_student_onnx_paths,
+            student_onnx_artifact_ready,
         )
 
+        prefer_66h = prefer_66h_student(student_heads)
         if backend_req in ("onnx", "student"):
-            basic_model, subtle_model = load_student_onnx_bundles(model_path=student_model_path)
+            mp, jp = resolve_student_onnx_paths(student_model_path, prefer_66h=prefer_66h)
+            basic_model, subtle_model = load_student_onnx_bundles(model_path=mp, meta_path=jp)
             effective_backend = "student_onnx"
         elif backend_req == "auto":
-            mp, jp = resolve_student_onnx_paths(student_model_path)
-            if is_onnxruntime_available() and mp.is_file() and jp.is_file():
+            mp, jp, _width, fallback_warning = resolve_auto_student_onnx_paths(
+                student_model_path,
+                student_heads=student_heads,
+            )
+            if is_onnxruntime_available() and student_onnx_artifact_ready(mp, jp):
                 basic_model, subtle_model = load_student_onnx_bundles(model_path=mp, meta_path=jp)
                 effective_backend = "student_onnx"
+                if fallback_warning:
+                    warnings_list.append(fallback_warning)
             else:
                 fam_p, spec_p = resolve_bundled_svm_paths()
                 if fam_p or spec_p:
@@ -209,6 +220,28 @@ def run_evidence_first_pipeline(
 
     consensus = _build_consensus(rule_result, ml_basic, ml_subtle, ml_legacy, fusion_mode=fusion_mode)
 
+    n_heads = None
+    for bundle in (basic_bundle, subtle_model, basic_model):
+        if not isinstance(bundle, dict):
+            continue
+        student = bundle.get("student_model")
+        raw_heads = getattr(student, "n_heads", None) if student is not None else None
+        if raw_heads is None:
+            meta = bundle.get("meta") if isinstance(bundle.get("meta"), dict) else {}
+            raw_heads = bundle.get("n_heads") or meta.get("n_heads")
+        if raw_heads:
+            n_heads = int(raw_heads)
+            break
+    if n_heads is None:
+        fam_n = len((ml_basic or {}).get("ml_probabilities") or {})
+        spec_n = len((ml_subtle or {}).get("ml_probabilities") or {})
+        if fam_n or spec_n:
+            n_heads = fam_n + spec_n
+
+    phase = str(md_ml.get("phase") or "unknown")
+    measurement = dict(measurement)
+    measurement["phase"] = phase
+
     return {
         "evidence": evidence,
         "rule_assignments": rule_result,
@@ -227,6 +260,8 @@ def run_evidence_first_pipeline(
         "ml_guardrails": ml_guardrails,
         "ontology": str((rule_result or {}).get("ontology") or ru_cfg.get("ontology") or "v3").lower(),
         "measurement": measurement,
+        "phase": phase,
+        "n_heads": n_heads,
     }
 
 

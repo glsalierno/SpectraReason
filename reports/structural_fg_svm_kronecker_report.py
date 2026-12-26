@@ -814,6 +814,7 @@ def write_interactive_report_html(
     visual_theme: str = "default",
     export_static_figures: bool = False,
     editable_text: bool = False,
+    feedback_config: Any = None,
 ) -> Path:
     out_path = out_path.resolve()
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -847,6 +848,10 @@ summary { cursor: pointer; font-weight: 600; color: #334155; }
 #all-spectra { scroll-margin-top: 12px; }
 """
     css += KRONECKER_PI_EXTRA_CSS
+    # Add feedback button CSS only when a form URL is configured.
+    if feedback_config is not None and getattr(feedback_config, "is_configured", False):
+        from ml.feedback_config import FEEDBACK_BUTTON_CSS
+        css += FEEDBACK_BUTTON_CSS
     style_key = str(report_style or "legacy").lower()
     audience_key = str(report_audience or "debug").lower()
     body_classes = []
@@ -958,6 +963,12 @@ summary { cursor: pointer; font-weight: 600; color: #334155; }
         tables = sec.get("tables_html", "")
         anc = html.escape(sec["anchor"])
         title_html = sec.get("title_html", "")
+        # Render feedback button if configured
+        feedback_html = ""
+        if feedback_config is not None:
+            from ml.feedback_config import FeedbackConfig
+            if isinstance(feedback_config, FeedbackConfig) and feedback_config.is_configured:
+                feedback_html = sec.get("feedback_html", "")
         body_parts.extend(
             [
                 f"<section id='{anc}' class='card spec-card'>",
@@ -970,6 +981,7 @@ summary { cursor: pointer; font-weight: 600; color: #334155; }
                 tables,
                 sec.get("table_html", ""),
                 sec.get("interpret_html", ""),
+                feedback_html,
                 "</section>",
             ]
         )
@@ -1088,6 +1100,12 @@ def run_batch(
     deconv_regions: str = "auto",
     ml_backend: str | None = None,
     student_model_path: Path | None = None,
+    student_heads: int | str | None = None,
+    narrate: str = "off",
+    narrator_model: str | None = None,
+    narrator_lora: str | Path | None = None,
+    narrator_trust_remote_code: bool = False,
+    feedback_config: Any = None,
 ) -> tuple[Path, list[dict[str, Any]]]:
     basic_art = load_model_bundle(basic_model_path) if basic_model_path else None
     subtle_art = load_model_bundle(subtle_model_path) if subtle_model_path else None
@@ -1097,10 +1115,13 @@ def run_batch(
 
     backend_req = str(ml_backend or "").strip().lower()
     if str(ml_mode or "auto").strip().lower() != "none":
+        from ml.student_onnx_infer import prefer_66h_student
+
+        prefer_66h = prefer_66h_student(student_heads)
         if backend_req in ("onnx", "student") or student_model_path is not None:
             from ml.student_onnx_infer import load_student_onnx_bundles, resolve_student_onnx_paths
 
-            mp, jp = resolve_student_onnx_paths(student_model_path)
+            mp, jp = resolve_student_onnx_paths(student_model_path, prefer_66h=prefer_66h)
             basic_art, subtle_art = load_student_onnx_bundles(model_path=mp, meta_path=jp)
             resolved_student_path = mp
             effective_ml_backend = "student_onnx"
@@ -1108,12 +1129,15 @@ def run_batch(
             from ml.student_onnx_infer import (
                 is_onnxruntime_available,
                 load_student_onnx_bundles,
+                resolve_auto_student_onnx_paths,
                 resolve_bundled_svm_paths,
-                resolve_student_onnx_paths,
+                student_onnx_artifact_ready,
             )
 
-            mp, jp = resolve_student_onnx_paths()
-            if is_onnxruntime_available() and mp.is_file() and jp.is_file():
+            mp, jp, _width, _fallback_warning = resolve_auto_student_onnx_paths(
+                student_heads=student_heads,
+            )
+            if is_onnxruntime_available() and student_onnx_artifact_ready(mp, jp):
                 basic_art, subtle_art = load_student_onnx_bundles(model_path=mp, meta_path=jp)
                 resolved_student_path = mp
                 effective_ml_backend = "student_onnx"
@@ -1303,6 +1327,19 @@ def run_batch(
 
     sections: list[dict[str, Any]] = []
     pipeline_batch: list[dict[str, Any]] = []
+    slm_narrator = None
+    if str(narrate or "off").strip().lower() == "local-slm":
+        try:
+            from ml.slm_narrator import get_cached_slm_narrator, is_slm_available
+
+            if is_slm_available():
+                slm_narrator = get_cached_slm_narrator(
+                    model_id=narrator_model,
+                    lora_path=narrator_lora,
+                    trust_remote_code=bool(narrator_trust_remote_code),
+                )
+        except Exception:
+            slm_narrator = None
     summary_rows: list[dict[str, Any]] = []
     matlab_stems: list[str] = []
     presentation_files: list[str] = []
@@ -1837,6 +1874,42 @@ def run_batch(
             robustness_badge = _robustness_badge_html(float(summ.get("overall_robustness_score", 0)))
 
         spec_title_html = build_front_spec_title(ps.name) if is_front and style_key == "product_v1" else ""
+        narrative_html = ""
+        narrate_mode = str(narrate or "off").strip().lower()
+        if narrate_mode in {"deterministic", "local-slm"}:
+            from ml.narrator_66h import build_narration_bundle_66h, render_leading_fallback
+
+            bundle_66h = build_narration_bundle_66h(pipeline, spectrum_id=ps.name)
+            narrative: dict[str, Any]
+            if narrate_mode == "local-slm":
+                from ml.slm_narrator import narrate_with_fallback
+
+                narrative = narrate_with_fallback(
+                    bundle_66h,
+                    narrator=slm_narrator,
+                    model_id=narrator_model,
+                    lora_path=narrator_lora,
+                    trust_remote_code=bool(narrator_trust_remote_code),
+                )
+            else:
+                narrative = render_leading_fallback(bundle_66h)
+            summary = html.escape(str(narrative.get("summary") or ""))
+            narrator_name = html.escape(str(narrative.get("narrator") or narrate_mode))
+            narrative_html = (
+                "<div class='narration-block'><h4>Optional narrative</h4>"
+                f"<p class='muted'>Narrator: <code>{narrator_name}</code></p>"
+                f"<p>{summary}</p></div>"
+            )
+        feedback_html = ""
+        if feedback_config is None:
+            from ml.feedback_config import get_default_feedback_config
+
+            feedback_config = get_default_feedback_config()
+        from ml.feedback_config import render_feedback_section
+
+        feedback_html = render_feedback_section(
+            pipeline, config=feedback_config, spectrum_name=ps.name
+        )
         sections.append(
             {
                 "name": ps.name,
@@ -1847,7 +1920,8 @@ def run_batch(
                 "figure_note_html": fig_note,
                 "table_html": "",
                 "tables_html": tables_stack,
-                "interpret_html": "",
+                "interpret_html": narrative_html,
+                "feedback_html": feedback_html,
                 "robustness_badge": robustness_badge if not is_front else "",
                 "sidebar_badge_html": status_badge_html(row["status"], front_mode=is_front),
                 "band_shading": show_band_shading,
@@ -1915,6 +1989,7 @@ def run_batch(
         visual_theme=theme_key,
         export_static_figures=export_static_figures,
         editable_text=use_editable_text,
+        feedback_config=feedback_config,
     )
     if matlab_stems:
         write_make_figures_m(matlab_dir, matlab_stems)
@@ -2004,6 +2079,18 @@ def cmd_batch(args: argparse.Namespace) -> int:
             _resolve_under_chunks(Path(args.student_model))
             if getattr(args, "student_model", "")
             else None
+        ),
+        student_heads=getattr(args, "student_heads", "66"),
+        narrate=str(getattr(args, "narrate", "off") or "off"),
+        narrator_model=(getattr(args, "narrator_model", "") or None),
+        narrator_lora=(getattr(args, "narrator_lora", "") or None),
+        narrator_trust_remote_code=bool(getattr(args, "narrator_trust_remote_code", False)),
+        feedback_config=__import__("ml.feedback_config", fromlist=["load_feedback_config"]).load_feedback_config(
+            form_url=(getattr(args, "feedback_form_url", "") or None),
+            entry_version=(getattr(args, "feedback_entry_version", "") or None),
+            entry_groups=(getattr(args, "feedback_entry_groups", "") or None),
+            entry_spectrum_id=(getattr(args, "feedback_entry_spectrum_id", "") or None),
+            config_path=(getattr(args, "feedback_config", "") or None),
         ),
         fusion_mode=getattr(args, "fusion_mode", "annotate"),
         include_evidence=bool(getattr(args, "include_evidence", True)),
@@ -2143,12 +2230,52 @@ def main() -> int:
         "--ml-backend",
         choices=("auto", "onnx", "student", "svm"),
         default="auto",
-        help="ML advisory backend: auto=use explicit .joblib if passed, else student ONNX with LinearSVC fallback; onnx/student=require student_hybrid_cnn_4ch_stageb_clean_43h ONNX; svm=577-D LinearSVC.",
+        help="ML advisory backend: auto=use explicit .joblib if passed, else student ONNX with LinearSVC fallback; onnx/student=require student ONNX; svm=577-D LinearSVC.",
     )
     p_b.add_argument(
         "--student-model",
         default="",
-        help="Path to student_hybrid_cnn_4ch_stageb_clean_43h .onnx model (optional; defaults to bundled artifact).",
+        help="Path to a bundled student .onnx model (optional; defaults to the 66-head artifact, with 43-head fallback when that LFS binary is unfetched).",
+    )
+    p_b.add_argument(
+        "--student-heads",
+        choices=("43", "66"),
+        default="66",
+        help="ONNX student width: 66 (default, student_hybrid_cnn_4ch_stageb_clean_66h_wide) or 43. --ml-backend auto falls back to the 43-head student if the 66-head LFS binary is not fetched.",
+    )
+    p_b.add_argument(
+        "--narrate",
+        choices=("off", "deterministic", "local-slm"),
+        default="off",
+        help="Optional narrative: off (default), deterministic 66-head fallback, or local-slm (requires torch/transformers).",
+    )
+    p_b.add_argument(
+        "--narrator-model",
+        default="",
+        help="Optional local SLM model id or path. Defaults to mistralai/Ministral-3-3B-Instruct-2512 when --narrate local-slm.",
+    )
+    p_b.add_argument(
+        "--narrator-lora",
+        default="",
+        help="Optional local or HF LoRA adapter path. Also read from SPECTRAREASON_NARRATOR_LORA_PATH.",
+    )
+    p_b.add_argument(
+        "--narrator-trust-remote-code",
+        action="store_true",
+        help="Opt in to HuggingFace trust_remote_code when loading --narrate local-slm. Default is off.",
+    )
+    p_b.add_argument(
+        "--feedback-form-url",
+        default="",
+        help="Optional Google Form URL for the molecule-feedback button. Also SPECTRAREASON_FEEDBACK_FORM_URL.",
+    )
+    p_b.add_argument("--feedback-entry-version", default="", help="Google Form entry id for the SpectraReason version field.")
+    p_b.add_argument("--feedback-entry-groups", default="", help="Google Form entry id for predicted functional groups.")
+    p_b.add_argument("--feedback-entry-spectrum-id", default="", help="Google Form entry id for the spectrum identifier.")
+    p_b.add_argument(
+        "--feedback-config",
+        default="",
+        help="Optional JSON config for the feedback button (see configs/feedback.example.json).",
     )
     p_b.add_argument(
         "--ml-mode",
