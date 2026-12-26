@@ -212,6 +212,28 @@ def run_evidence_first_pipeline(
 
     consensus = _build_consensus(rule_result, ml_basic, ml_subtle, ml_legacy, fusion_mode=fusion_mode)
 
+    n_heads = None
+    for bundle in (basic_bundle, subtle_model, basic_model):
+        if not isinstance(bundle, dict):
+            continue
+        student = bundle.get("student_model")
+        raw_heads = getattr(student, "n_heads", None) if student is not None else None
+        if raw_heads is None:
+            meta = bundle.get("meta") if isinstance(bundle.get("meta"), dict) else {}
+            raw_heads = bundle.get("n_heads") or meta.get("n_heads")
+        if raw_heads:
+            n_heads = int(raw_heads)
+            break
+    if n_heads is None:
+        fam_n = len((ml_basic or {}).get("ml_probabilities") or {})
+        spec_n = len((ml_subtle or {}).get("ml_probabilities") or {})
+        if fam_n or spec_n:
+            n_heads = fam_n + spec_n
+
+    phase = str(md_ml.get("phase") or "unknown")
+    measurement = dict(measurement)
+    measurement["phase"] = phase
+
     return {
         "evidence": evidence,
         "rule_assignments": rule_result,
@@ -230,6 +252,8 @@ def run_evidence_first_pipeline(
         "ml_guardrails": ml_guardrails,
         "ontology": str((rule_result or {}).get("ontology") or ru_cfg.get("ontology") or "v3").lower(),
         "measurement": measurement,
+        "phase": phase,
+        "n_heads": n_heads,
     }
 
 

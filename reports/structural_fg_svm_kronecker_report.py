@@ -1104,6 +1104,7 @@ def run_batch(
     narrate: str = "off",
     narrator_model: str | None = None,
     narrator_lora: str | Path | None = None,
+    narrator_trust_remote_code: bool = False,
     feedback_config: Any = None,
 ) -> tuple[Path, list[dict[str, Any]]]:
     basic_art = load_model_bundle(basic_model_path) if basic_model_path else None
@@ -1321,6 +1322,19 @@ def run_batch(
 
     sections: list[dict[str, Any]] = []
     pipeline_batch: list[dict[str, Any]] = []
+    slm_narrator = None
+    if str(narrate or "off").strip().lower() == "local-slm":
+        try:
+            from ml.slm_narrator import get_cached_slm_narrator, is_slm_available
+
+            if is_slm_available():
+                slm_narrator = get_cached_slm_narrator(
+                    model_id=narrator_model,
+                    lora_path=narrator_lora,
+                    trust_remote_code=bool(narrator_trust_remote_code),
+                )
+        except Exception:
+            slm_narrator = None
     summary_rows: list[dict[str, Any]] = []
     matlab_stems: list[str] = []
     presentation_files: list[str] = []
@@ -1867,8 +1881,10 @@ def run_batch(
 
                 narrative = narrate_with_fallback(
                     bundle_66h,
+                    narrator=slm_narrator,
                     model_id=narrator_model,
                     lora_path=narrator_lora,
+                    trust_remote_code=bool(narrator_trust_remote_code),
                 )
             else:
                 narrative = render_leading_fallback(bundle_66h)
@@ -2063,6 +2079,7 @@ def cmd_batch(args: argparse.Namespace) -> int:
         narrate=str(getattr(args, "narrate", "off") or "off"),
         narrator_model=(getattr(args, "narrator_model", "") or None),
         narrator_lora=(getattr(args, "narrator_lora", "") or None),
+        narrator_trust_remote_code=bool(getattr(args, "narrator_trust_remote_code", False)),
         feedback_config=__import__("ml.feedback_config", fromlist=["load_feedback_config"]).load_feedback_config(
             form_url=(getattr(args, "feedback_form_url", "") or None),
             entry_version=(getattr(args, "feedback_entry_version", "") or None),
@@ -2236,6 +2253,11 @@ def main() -> int:
         "--narrator-lora",
         default="",
         help="Optional local or HF LoRA adapter path. Also read from SPECTRAREASON_NARRATOR_LORA_PATH.",
+    )
+    p_b.add_argument(
+        "--narrator-trust-remote-code",
+        action="store_true",
+        help="Opt in to HuggingFace trust_remote_code when loading --narrate local-slm. Default is off.",
     )
     p_b.add_argument(
         "--feedback-form-url",

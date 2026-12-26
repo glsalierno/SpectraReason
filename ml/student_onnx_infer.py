@@ -445,6 +445,8 @@ class StudentHybridCNNOnnx:
                 f"Expected 43, 66 (or legacy 34) label names and matching thresholds, got {n_labels}"
             )
         self.n_heads = n_labels
+        if n_labels == 66 and _is_bundled_66h_onnx(mp):
+            verify_student_66h_onnx_sha256(mp)
 
         label_groups = self.meta.get("label_groups") or {}
         head_groups = self.meta.get("head_groups") or {}
@@ -646,6 +648,7 @@ def load_student_onnx_bundles(
                 "format": str(student.meta.get("format") or "onnx_fp32"),
                 "feature_set": "spectral_4ch+evidence_v2",
                 "feature_dim": 577,
+                "n_heads": student.n_heads,
                 "label_names": labels,
                 "per_label_thresholds": thr_map,
                 "ml_score_kind": "calibrated_probability",
@@ -665,8 +668,6 @@ def load_student_66h_onnx_bundles(
     Returns the 66-head student bundles and the DAG edges metadata for the 60 verified parent-child edges.
     """
     mp, jp = resolve_student_onnx_paths(model_path, meta_path, prefer_66h=True)
-    if mp.is_file():
-        verify_student_66h_onnx_sha256(mp)
     student = StudentHybridCNNOnnx(model_path=mp, meta_path=jp)
     names = student.label_names
     thresholds = student.thresholds
@@ -724,9 +725,15 @@ def sha256_file(path: str | Path) -> str:
     return digest.hexdigest()
 
 
+def _is_bundled_66h_onnx(model_path: str | Path) -> bool:
+    """Return True when ``model_path`` is the shipped 66-head ONNX artifact name."""
+    return Path(model_path).name == DEFAULT_STUDENT_66H_ONNX_MODEL.name
+
+
 def verify_student_66h_onnx_sha256(model_path: str | Path | None = None) -> str:
     """Verify the bundled 66-head ONNX SHA-256 and return the digest."""
     mp = Path(model_path) if model_path is not None else resolve_student_onnx_paths(prefer_66h=True)[0]
+    check_not_lfs_pointer(mp)
     digest = sha256_file(mp)
     if digest != STUDENT_66H_ONNX_SHA256:
         raise ValueError(

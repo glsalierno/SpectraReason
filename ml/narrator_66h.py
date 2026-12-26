@@ -14,8 +14,8 @@ import json
 import re
 from typing import Any
 
-from ml.ftir_ontology import BACKGROUND_HEADS_66H, TRAINABLE_66H_V4
-from ml.student_onnx_infer import load_dag_edges_66h
+from ml.ftir_ontology import BACKGROUND_HEADS_66H, TRAINABLE_66H_V4, TRAINABLE_FAMILY_V4
+from ml.student_onnx_infer import infer_phase_from_metadata, load_dag_edges_66h
 
 # System prompt for 66-head LLM narrator
 SYSTEM_PROMPT_66H = (
@@ -130,6 +130,7 @@ _NEGATION_BEFORE_RE = re.compile(r"\b(not|no|cannot|isn't|aren't|doesn't|don't|n
 _CAVEAT_RE = re.compile(r"caveat|caution|however|although|though|phase|gas|condensed|overlap|saturat|baseline|crowding|crowded|moisture|limited|ontology|note that|but ", re.IGNORECASE)
 _CONFIRM_RE = re.compile(r"confirm|next step|re-measure|remeasure|compare|record|inspect|check|NMR|orthogonal|acquire|collect", re.IGNORECASE)
 _WN_RE = re.compile(r"(?<![\d.])((?:[4-9]\d{2}|[1-3]\d{3}|4000)(?:\.\d+)?)(?:\s*(?:cm(?:\^-1|⁻¹|-1)|/cm))?", re.IGNORECASE)
+_PEAK_NUM_RE = re.compile(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)")
 _STATUS_WORD_RE = re.compile(
     r"\b(strong(?:ly)?|supported|tentative|overlap[ -]limited|artifact[ -]limited|local[ -]possible|not[ -]supported)\b",
     re.IGNORECASE,
@@ -153,6 +154,130 @@ _STATUS_WORD_MAP = {
 def _disp(label: str) -> str:
     """Display-friendly label (underscores to spaces)."""
     return str(label).replace("_", " ")
+
+
+def parse_peak_cm1(value: Any) -> float | None:
+    """Parse a numeric wavenumber from a float, dict, or formatted peak string.
+
+    Rule assignments store peaks as strings such as ``\"1451 cm⁻¹\"``. Unparseable
+    entries return ``None`` so callers can skip them instead of raising.
+    """
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        wn = float(value)
+        return wn if wn == wn else None  # NaN check
+    if isinstance(value, dict):
+        for key in ("wn_cm1", "wavenumber", "wn", "center_cm1"):
+            if value.get(key) is not None:
+                return parse_peak_cm1(value.get(key))
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    match = _PEAK_NUM_RE.search(text)
+    if match is None:
+        return None
+    try:
+        return float(match.group(0))
+    except ValueError:
+        return None
+
+
+def parse_peak_list_cm1(values: Any) -> list[float]:
+    """Parse a sequence of peak values, skipping unparseable entries."""
+    out: list[float] = []
+    if values is None:
+        return out
+    if isinstance(values, (str, int, float, dict)):
+        parsed = parse_peak_cm1(values)
+        return [parsed] if parsed is not None else []
+    if isinstance(values, (list, tuple)):
+        for item in values:
+            parsed = parse_peak_cm1(item)
+            if parsed is not None:
+                out.append(parsed)
+    return out
+
+
+def _student_head_count(pipeline: dict[str, Any], fam: dict[str, Any], spec: dict[str, Any]) -> int | None:
+    """Derive the active student head count from pipeline/bundle metadata."""
+    raw = pipeline.get("n_heads")
+    if raw is not None:
+        try:
+            n = int(raw)
+        except (TypeError, ValueError):
+            n = 0
+        if n > 0:
+            return n
+    ml = pipeline.get("ml_refinement") or {}
+    for block in (ml.get("basic"), ml.get("subtle"), pipeline.get("basic_model"), pipeline.get("subtle_model")):
+        if not isinstance(block, dict):
+            continue
+        meta = block.get("meta") if isinstance(block.get("meta"), dict) else {}
+        for candidate in (block.get("n_heads"), meta.get("n_heads"), len(meta.get("label_names") or []) or None):
+            if candidate:
+                try:
+                    n = int(candidate)
+                except (TypeError, ValueError):
+                    continue
+                if n > 0:
+                    return n
+        student = block.get("student_model")
+        n_heads = getattr(student, "n_heads", None)
+        if n_heads:
+            return int(n_heads)
+    counted = len(fam) + len(spec)
+    return counted or None
+
+
+def _phase_from_pipeline(pipeline: dict[str, Any]) -> str:
+    """Map pipeline measurement/phase fields onto gas, condensed, or unknown."""
+    meas = pipeline.get("measurement") if isinstance(pipeline.get("measurement"), dict) else {}
+    evidence = pipeline.get("evidence") if isinstance(pipeline.get("evidence"), dict) else {}
+    ev_meas = evidence.get("measurement") if isinstance(evidence.get("measurement"), dict) else {}
+    md = pipeline.get("md") if isinstance(pipeline.get("md"), dict) else {}
+    candidates = [
+        pipeline.get("phase"),
+        meas.get("phase"),
+        meas.get("state"),
+        meas.get("sample_state"),
+        ev_meas.get("phase"),
+        ev_meas.get("state"),
+        md.get("phase"),
+        md.get("state"),
+        md.get("sample_state"),
+        md.get("sample_type"),
+    ]
+    for val in candidates:
+        if val is None:
+            continue
+        text = str(val).strip()
+        if not text:
+            continue
+        classified = infer_phase_from_metadata({"phase": text, "state": text, "sample_state": text})
+        if classified != "unknown":
+            return classified
+        if text.lower() in {"gas", "condensed", "unknown"}:
+            return text.lower()
+    inferred = infer_phase_from_metadata({**md, **meas, "measurement_mode": meas.get("mode") or md.get("measurement_mode")})
+    if inferred != "unknown":
+        return inferred
+    if str(meas.get("mode") or "").strip().upper() == "ATR":
+        return "condensed"
+    return "unknown"
+
+
+def _head_count_phrase(bundle: dict[str, Any]) -> str:
+    """Return ``43-head`` / ``66-head`` (or ``student``) for narrative wording."""
+    raw = bundle.get("n_heads")
+    try:
+        n = int(raw) if raw is not None else 0
+    except (TypeError, ValueError):
+        n = 0
+    if n > 0:
+        return f"{n}-head"
+    return "student"
 
 
 def _load_family_children() -> dict[str, frozenset[str]]:
@@ -431,14 +556,34 @@ def _allowed_labels(bundle: dict[str, Any]) -> set[str]:
 def _allowed_wavenumbers(bundle: dict[str, Any]) -> list[float]:
     wns: list[float] = []
     for p in bundle.get("matched_peaks") or []:
-        if p.get("wn_cm1") is not None:
-            wns.append(float(p["wn_cm1"]))
+        parsed = parse_peak_cm1(p.get("wn_cm1") if isinstance(p, dict) else p)
+        if parsed is not None:
+            wns.append(parsed)
     for b in bundle.get("matched_bands") or []:
-        for w in b.get("matched_peak_wavenumbers_cm1") or []:
-            wns.append(float(w))
+        wns.extend(parse_peak_list_cm1(b.get("matched_peak_wavenumbers_cm1") or []))
         for key in ("wn_low_cm1", "wn_high_cm1", "low_cm1", "high_cm1"):
-            if b.get(key) is not None:
-                wns.append(float(b[key]))
+            parsed = parse_peak_cm1(b.get(key))
+            if parsed is not None:
+                wns.append(parsed)
+    for g in bundle.get("functional_groups") or []:
+        wns.extend(parse_peak_list_cm1(g.get("supporting_peaks_cm1") or []))
+    caution_texts = []
+    artifacts = bundle.get("artifacts") or {}
+    raw_cautions = artifacts.get("cautions")
+    if isinstance(raw_cautions, str):
+        caution_texts.append(raw_cautions)
+    elif isinstance(raw_cautions, (list, tuple)):
+        caution_texts.extend(str(x) for x in raw_cautions if x)
+    for text in caution_texts:
+        for match in _WN_RE.finditer(text):
+            wns.append(float(match.group(1)))
+        for match in _PEAK_NUM_RE.finditer(text):
+            try:
+                wn = float(match.group(0))
+            except ValueError:
+                continue
+            if 400.0 <= wn <= 4000.0:
+                wns.append(wn)
     return wns
 
 
@@ -695,12 +840,16 @@ def _claim(bundle: dict[str, Any], label: str) -> dict[str, Any]:
     """Build a claim object for a label."""
     g = _group_lookup(bundle).get(label.lower()) or {}
     bands = {str(b.get("band_id")) for b in bundle.get("matched_bands") or []}
-    peaks = [float(p["wn_cm1"]) for p in bundle.get("matched_peaks") or [] if p.get("wn_cm1") is not None]
-    wns = [
-        float(w)
-        for w in (g.get("supporting_peaks_cm1") or [])
-        if any(abs(float(w) - pk) <= 1.0 for pk in peaks)
-    ]
+    peaks = parse_peak_list_cm1(
+        [p.get("wn_cm1") if isinstance(p, dict) else p for p in (bundle.get("matched_peaks") or [])]
+    )
+    wns = []
+    for raw in g.get("supporting_peaks_cm1") or []:
+        parsed = parse_peak_cm1(raw)
+        if parsed is None:
+            continue
+        if any(abs(parsed - pk) <= 1.0 for pk in peaks):
+            wns.append(parsed)
     return {
         "fg_label": g.get("label") or label,
         "status": claim_status_for(bundle, label),
@@ -718,6 +867,7 @@ def render_leading_fallback(bundle: dict[str, Any]) -> dict[str, Any]:
     phase = bundle.get("phase") or {}
     state = str(phase.get("phase") or "unknown")
     state_detail = str(phase.get("state") or state)
+    head_phrase = _head_count_phrase(bundle)
     sents: list[str] = []
     fg_keep, bg_keep = _fallback_primary_lists(primary)
     
@@ -728,12 +878,14 @@ def render_leading_fallback(bundle: dict[str, Any]) -> dict[str, Any]:
         )
         if bg_keep:
             s1 += ", alongside aliphatic backbone " + ", ".join(_fmt_group(g) for g in bg_keep)
-        s1 += ", ranked by calibrated 66-head student probability."
+        s1 += f", ranked by calibrated {head_phrase} student probability."
         sents.append(s1)
     elif qualified:
         sents.append("No functional group is both above its calibrated student threshold and supported by the rules in this " + state + " spectrum.")
     else:
-        sents.append("No functional group reaches its calibrated 66-head student threshold in this " + state + " spectrum.")
+        sents.append(
+            f"No functional group reaches its calibrated {head_phrase} student threshold in this " + state + " spectrum."
+        )
     
     if qualified:
         bits = []
@@ -965,9 +1117,7 @@ def build_narration_bundle_66h(
     specific_probs: dict[str, float] | None = None,
     thresholds: dict[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Build a 66-head narrator evidence bundle from a pipeline result."""
-    from ml.ftir_ontology import TRAINABLE_FAMILY_V4
-
+    """Build a narrator evidence bundle from a pipeline result."""
     ml = pipeline.get("ml_refinement") or {}
     fam = dict(family_probs or ((ml.get("basic") or {}).get("ml_probabilities") or {}))
     spec = dict(specific_probs or ((ml.get("subtle") or {}).get("ml_probabilities") or {}))
@@ -1010,13 +1160,20 @@ def build_narration_bundle_66h(
             "borderline": near,
         })
         assigns = ((pipeline.get("rule_assignments") or {}).get("assignments") or {}).get(lab) or {}
+        band_ids = list(assigns.get("supporting_band_ids") or [])
+        if not band_ids:
+            band_ids = [
+                str(b)
+                for b in (assigns.get("supporting_bands") or [])
+                if isinstance(b, str) and " " not in b and "cm" not in b.lower()
+            ]
         groups.append({
             "label": lab,
             "confidence_class": rule_cc or ("tentative" if above else "not_supported"),
             "agreement_status": ((ml.get("subtle") or {}).get("per_label") or {}).get(lab, {}).get("agreement_status")
             or ((ml.get("basic") or {}).get("per_label") or {}).get(lab, {}).get("agreement_status"),
-            "supporting_band_ids": list(assigns.get("supporting_bands") or []),
-            "supporting_peaks_cm1": list(assigns.get("supporting_peaks") or []),
+            "supporting_band_ids": band_ids,
+            "supporting_peaks_cm1": parse_peak_list_cm1(assigns.get("supporting_peaks") or []),
             "ml_probability_student_66h": round(float(prob), 4),
             "ontology_category": "family" if head_block == "family" else "student_66h",
         })
@@ -1033,27 +1190,57 @@ def build_narration_bundle_66h(
     evidence = pipeline.get("evidence") or {}
     peaks = []
     for p in evidence.get("peaks") or pipeline.get("peaks") or []:
-        if isinstance(p, dict) and p.get("wn_cm1") is not None:
-            peaks.append({"wn_cm1": float(p["wn_cm1"]), "rel_height": p.get("rel_height") or p.get("height")})
-        elif isinstance(p, (int, float)):
-            peaks.append({"wn_cm1": float(p)})
+        parsed = parse_peak_cm1(p)
+        if parsed is None:
+            continue
+        rel_height = None
+        if isinstance(p, dict):
+            rel_height = p.get("rel_height") or p.get("height")
+        peaks.append({"wn_cm1": parsed, "rel_height": rel_height})
     bands = []
-    for b in evidence.get("band_hits") or evidence.get("matched_bands") or []:
-        if isinstance(b, dict):
-            bands.append({
-                "band_id": b.get("band_id") or b.get("id"),
-                "label": b.get("label") or b.get("band_id"),
-                "matched_peak_wavenumbers_cm1": b.get("matched_peak_wavenumbers_cm1") or b.get("peaks") or [],
-                "wn_low_cm1": b.get("wn_low_cm1") or b.get("low"),
-                "wn_high_cm1": b.get("wn_high_cm1") or b.get("high"),
-            })
+    raw_bands = (
+        evidence.get("band_matches")
+        or evidence.get("band_hits")
+        or evidence.get("matched_bands")
+        or pipeline.get("band_matches")
+        or []
+    )
+    for b in raw_bands:
+        if not isinstance(b, dict):
+            continue
+        if "matched" in b and not b.get("matched"):
+            continue
+        peak_src = (
+            b.get("matched_peak_wavenumbers_cm1")
+            or b.get("peaks")
+            or b.get("diagnostic_peaks_near")
+            or b.get("peaks_near")
+            or []
+        )
+        lo = b.get("wn_low_cm1")
+        if lo is None:
+            lo = b.get("region_min_cm1")
+        if lo is None:
+            lo = b.get("low")
+        hi = b.get("wn_high_cm1")
+        if hi is None:
+            hi = b.get("region_max_cm1")
+        if hi is None:
+            hi = b.get("high")
+        bands.append({
+            "band_id": b.get("band_id") or b.get("id"),
+            "label": b.get("label") or b.get("band_id"),
+            "matched_peak_wavenumbers_cm1": parse_peak_list_cm1(peak_src),
+            "wn_low_cm1": parse_peak_cm1(lo) if lo is not None else None,
+            "wn_high_cm1": parse_peak_cm1(hi) if hi is not None else None,
+        })
     artifacts = evidence.get("artifacts") or pipeline.get("artifacts") or {}
-    phase_txt = "unknown"
-    meas = pipeline.get("measurement") or {}
-    if isinstance(meas, dict):
-        phase_txt = str(meas.get("phase") or meas.get("state") or meas.get("sample_state") or "unknown")
+    meas = pipeline.get("measurement") or evidence.get("measurement") or {}
+    phase_txt = _phase_from_pipeline(pipeline)
+    n_heads = _student_head_count(pipeline, fam, spec)
     return {
         "spectrum_id": spectrum_id,
+        "n_heads": n_heads,
         "phase": {"phase": phase_txt, "state": phase_txt},
         "likely_functional_groups": likely,
         "functional_groups": groups,

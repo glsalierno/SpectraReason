@@ -37,6 +37,10 @@ DEFAULT_MODEL_ID = "mistralai/Ministral-3-3B-Instruct-2512"
 # Environment variable for LoRA adapter path
 LORA_ADAPTER_ENV_VAR = "SPECTRAREASON_NARRATOR_LORA_PATH"
 
+# Reuse a loaded narrator across spectra in a batch.
+_NARRATOR_CACHE: dict[tuple[Any, ...], SLMNarrator] = {}
+_NARRATOR_LOAD_FAILED: set[tuple[Any, ...]] = set()
+
 
 def _parse_json_object(text: str) -> dict[str, Any] | None:
     """Extract first JSON object from text."""
@@ -80,6 +84,7 @@ class SLMNarrator:
         lora_path: str | Path | None = None,
         device: str | None = None,
         max_new_tokens: int = 1536,
+        trust_remote_code: bool = False,
     ) -> None:
         """Initialize the SLM narrator.
         
@@ -88,6 +93,7 @@ class SLMNarrator:
             lora_path: Path to local LoRA adapter. Can also be set via SPECTRAREASON_NARRATOR_LORA_PATH env var.
             device: Device to run on ("cpu", "cuda", "mps"). Auto-detected if None.
             max_new_tokens: Maximum new tokens to generate.
+            trust_remote_code: Opt-in only. Defaults to False.
         """
         # Import optional dependencies only when instantiated
         try:
@@ -102,6 +108,7 @@ class SLMNarrator:
         
         self.model_id = model_id or DEFAULT_MODEL_ID
         self.max_new_tokens = max_new_tokens
+        self.trust_remote_code = bool(trust_remote_code)
         
         # Resolve LoRA path from arg or env var
         if lora_path is None:
@@ -121,7 +128,7 @@ class SLMNarrator:
         # Load tokenizer
         self.tokenizer = AutoTokenizer.from_pretrained(
             self.model_id,
-            trust_remote_code=True,
+            trust_remote_code=self.trust_remote_code,
         )
         if self.tokenizer.pad_token is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
@@ -132,7 +139,7 @@ class SLMNarrator:
             self.model_id,
             torch_dtype=dtype,
             device_map=device if device != "cpu" else None,
-            trust_remote_code=True,
+            trust_remote_code=self.trust_remote_code,
         )
         if device == "cpu":
             self.model = self.model.to(device)
@@ -269,10 +276,43 @@ def is_slm_available() -> bool:
         return False
 
 
+def _deterministic_fallback(bundle: dict[str, Any], *, model: str = "deterministic_only") -> dict[str, Any]:
+    """Return a verified deterministic narrative."""
+    fb = render_leading_fallback(bundle)
+    fb["model"] = model
+    fb["fallback_used"] = True
+    fb["has_lora"] = False
+    fb["attempts"] = []
+    fb["latency_s"] = 0.0
+    return fb
+
+
+def _narrator_cache_key(
+    model_id: str | None,
+    lora_path: str | Path | None,
+    device: str | None,
+    trust_remote_code: bool,
+) -> tuple[Any, ...]:
+    resolved_lora = lora_path if lora_path is not None else os.environ.get(LORA_ADAPTER_ENV_VAR)
+    return (
+        str(model_id or DEFAULT_MODEL_ID),
+        str(resolved_lora or ""),
+        str(device or ""),
+        bool(trust_remote_code),
+    )
+
+
+def reset_slm_narrator_cache() -> None:
+    """Clear cached SLM narrator instances (used by tests)."""
+    _NARRATOR_CACHE.clear()
+    _NARRATOR_LOAD_FAILED.clear()
+
+
 def create_slm_narrator(
     model_id: str | None = None,
     lora_path: str | Path | None = None,
     device: str | None = None,
+    trust_remote_code: bool = False,
 ) -> SLMNarrator:
     """Factory function to create an SLM narrator.
     
@@ -285,7 +325,33 @@ def create_slm_narrator(
             "Install with: pip install torch transformers\n"
             "This is an optional feature - core SpectraReason does not require these."
         )
-    return SLMNarrator(model_id=model_id, lora_path=lora_path, device=device)
+    return SLMNarrator(
+        model_id=model_id,
+        lora_path=lora_path,
+        device=device,
+        trust_remote_code=trust_remote_code,
+    )
+
+
+def get_cached_slm_narrator(
+    model_id: str | None = None,
+    lora_path: str | Path | None = None,
+    device: str | None = None,
+    trust_remote_code: bool = False,
+) -> SLMNarrator:
+    """Load the SLM narrator once and reuse it for later spectra."""
+    key = _narrator_cache_key(model_id, lora_path, device, trust_remote_code)
+    cached = _NARRATOR_CACHE.get(key)
+    if cached is not None:
+        return cached
+    narrator = create_slm_narrator(
+        model_id=model_id,
+        lora_path=lora_path,
+        device=device,
+        trust_remote_code=trust_remote_code,
+    )
+    _NARRATOR_CACHE[key] = narrator
+    return narrator
 
 
 def narrate_with_fallback(
@@ -293,23 +359,31 @@ def narrate_with_fallback(
     narrator: SLMNarrator | None = None,
     model_id: str | None = None,
     lora_path: str | Path | None = None,
+    trust_remote_code: bool = False,
 ) -> dict[str, Any]:
-    """Convenience function for one-shot narrative generation.
+    """Generate a narrative, falling back to the verified deterministic narrator.
     
-    If narrator is None and SLM is not available, returns deterministic fallback.
+    Runtime load/inference errors (missing deps, failed download, OOM) fall back
+    cleanly. Loaded SLM instances are cached and reused across spectra.
     """
-    if narrator is not None:
+    try:
+        if narrator is not None:
+            return narrator.narrate(bundle)
+
+        if not is_slm_available():
+            return _deterministic_fallback(bundle)
+
+        key = _narrator_cache_key(model_id, lora_path, None, trust_remote_code)
+        if key in _NARRATOR_LOAD_FAILED:
+            return _deterministic_fallback(bundle, model="deterministic_fallback_after_slm_error")
+
+        narrator = get_cached_slm_narrator(
+            model_id=model_id,
+            lora_path=lora_path,
+            trust_remote_code=trust_remote_code,
+        )
         return narrator.narrate(bundle)
-    
-    if is_slm_available():
-        narrator = create_slm_narrator(model_id=model_id, lora_path=lora_path)
-        return narrator.narrate(bundle)
-    
-    # Pure deterministic fallback
-    fb = render_leading_fallback(bundle)
-    fb["model"] = "deterministic_only"
-    fb["fallback_used"] = True
-    fb["has_lora"] = False
-    fb["attempts"] = []
-    fb["latency_s"] = 0.0
-    return fb
+    except Exception:
+        key = _narrator_cache_key(model_id, lora_path, None, trust_remote_code)
+        _NARRATOR_LOAD_FAILED.add(key)
+        return _deterministic_fallback(bundle, model="deterministic_fallback_after_slm_error")

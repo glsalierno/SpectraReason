@@ -6,8 +6,10 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from lib.ftir_foundation import read_spectrum
+from lib.spectrum import load_processed_spectrum
 from ml.ftir_ontology import TRAINABLE_66H_V4, TRAINABLE_FAMILY_V4, TRAINABLE_SPECIFIC_66H_V4
 from ml.ftir_pipeline import run_evidence_first_pipeline
 from ml.student_onnx_infer import (
@@ -19,9 +21,9 @@ from ml.student_onnx_infer import (
     StudentHybridCNNOnnx,
     load_dag_edges_66h,
     load_student_66h_onnx_bundles,
+    load_student_onnx_bundles,
     verify_student_66h_onnx_sha256,
 )
-from lib.spectrum import load_processed_spectrum
 
 ROOT = Path(__file__).resolve().parents[2]
 CATECHOL = ROOT / "examples" / "spectra" / "Catechol-120-80-9-IR.jdx"
@@ -118,3 +120,31 @@ def test_66h_bundles_and_pipeline_specific_width() -> None:
     assert len(spec_probs) == 58
     assert spec_probs["carboxylic_acid"] > 0.90
     assert spec_probs["aromatic"] > 0.90
+    assert res["n_heads"] == 66
+    assert res["phase"] == "condensed"
+
+
+def test_66h_lfs_pointer_keeps_friendly_error_before_sha_check(tmp_path: Path) -> None:
+    fake = tmp_path / DEFAULT_STUDENT_66H_ONNX_MODEL.name
+    fake.write_text(
+        "version https://git-lfs.github.com/spec/v1\n"
+        "oid sha256:c4e61e8b45934dc4fb6897fb3d4898994d9d966991f79689230dc5a4cf5ab258\n"
+        "size 9693937\n",
+        encoding="utf-8",
+    )
+    meta = tmp_path / DEFAULT_STUDENT_66H_ONNX_META.name
+    meta.write_bytes(DEFAULT_STUDENT_66H_ONNX_META.read_bytes())
+    with pytest.raises(RuntimeError, match="git lfs pull") as excinfo:
+        load_student_onnx_bundles(model_path=fake, meta_path=meta)
+    message = str(excinfo.value)
+    assert "Git LFS pointer" in message
+    assert "SHA-256 mismatch" not in message
+
+    digest = verify_student_66h_onnx_sha256(DEFAULT_STUDENT_66H_ONNX_MODEL)
+    assert digest == STUDENT_66H_ONNX_SHA256
+    fam, spec = load_student_onnx_bundles(
+        model_path=DEFAULT_STUDENT_66H_ONNX_MODEL,
+        meta_path=DEFAULT_STUDENT_66H_ONNX_META,
+    )
+    assert fam["meta"]["n_heads"] == 66
+    assert len(spec["labels"]) == 58

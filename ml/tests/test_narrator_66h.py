@@ -2,16 +2,36 @@
 
 from __future__ import annotations
 
+import inspect
+from pathlib import Path
+
+import pytest
+
+from lib.spectrum import load_processed_spectrum
+from ml.cli import main as cli_main
+from ml.ftir_pipeline import run_evidence_first_pipeline
 from ml.narrator_66h import (
     build_messages_66h,
+    build_narration_bundle_66h,
     narrate_66h,
+    parse_peak_cm1,
     render_leading_fallback,
     required_leading_groups,
     retry_instruction_66h,
     split_primary,
     verify_narrative_66h,
 )
-from ml.slm_narrator import is_slm_available, narrate_with_fallback
+from ml.slm_narrator import (
+    SLMNarrator,
+    is_slm_available,
+    narrate_with_fallback,
+    reset_slm_narrator_cache,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+EXAMPLES = ROOT / "examples" / "spectra"
+BENZOIC_ACID = EXAMPLES / "Benzoic acid - 65-85-0-IR.jdx"
+NIST_EXAMPLES = sorted(EXAMPLES.glob("*.jdx"))
 
 
 def _bundle() -> dict:
@@ -214,3 +234,144 @@ def test_narrate_66h_falls_back_without_model_weights() -> None:
     assert verify_narrative_66h(bundle, det)["passed"]
     # Core path must not require SLM weights.
     assert is_slm_available() in (True, False)
+
+
+def test_parse_peak_cm1_reads_formatted_rule_strings() -> None:
+    assert parse_peak_cm1("1451 cm⁻¹") == 1451.0
+    assert parse_peak_cm1("1735.4 cm-1") == 1735.4
+    assert parse_peak_cm1(1684) == 1684.0
+    assert parse_peak_cm1({"wn_cm1": 750.0}) == 750.0
+    assert parse_peak_cm1("not-a-peak") is None
+    assert parse_peak_cm1("") is None
+
+
+def _run_real_pipeline(path: Path, *, student_heads: int | str = 43) -> dict:
+    ps = load_processed_spectrum(path)
+    return run_evidence_first_pipeline(
+        ps.wn,
+        ps.y,
+        md={"title": path.stem},
+        ml_mode="both",
+        ml_backend="onnx",
+        student_heads=student_heads,
+        fusion_mode="annotate",
+        guardrails_mode="v3",
+        rules_config={"ontology": "v4"},
+        spectrum_path=path,
+        spectrum_is_processed=True,
+    )
+
+
+def test_benzoic_acid_real_spectrum_narration_bundle_verifies() -> None:
+    pipeline = _run_real_pipeline(BENZOIC_ACID, student_heads=43)
+    bundle = build_narration_bundle_66h(pipeline, spectrum_id=BENZOIC_ACID.name)
+    assert bundle["matched_peaks"], "real spectrum should contribute parsed peaks"
+    assert bundle["matched_bands"], "band_matches should populate matched_bands"
+    assert all(isinstance(b.get("band_id"), str) and b["band_id"] for b in bundle["matched_bands"])
+    parsed_support = [
+        wn
+        for g in bundle["functional_groups"]
+        for wn in (g.get("supporting_peaks_cm1") or [])
+    ]
+    assert parsed_support, "supporting peaks should parse to numbers"
+    assert all(isinstance(wn, float) for wn in parsed_support)
+    assert bundle["phase"]["phase"] == "condensed"
+    assert "unknown spectrum" not in str(bundle["phase"])
+    assert bundle["n_heads"] == 43
+
+    fallback = render_leading_fallback(bundle)
+    assert "43-head" in fallback["summary"]
+    assert "66-head" not in fallback["summary"]
+    assert "unknown spectrum" not in fallback["summary"]
+    ver = verify_narrative_66h(bundle, fallback)
+    assert ver["passed"], ver["violations"]
+
+    wrapped = narrate_with_fallback(bundle)
+    assert wrapped["summary"]
+    assert verify_narrative_66h(bundle, wrapped)["passed"], wrapped
+
+
+@pytest.mark.parametrize("path", NIST_EXAMPLES, ids=lambda p: p.name)
+def test_bundled_nist_examples_deterministic_narration(path: Path) -> None:
+    pipeline = _run_real_pipeline(path, student_heads=43)
+    bundle = build_narration_bundle_66h(pipeline, spectrum_id=path.name)
+    assert bundle["matched_peaks"]
+    assert bundle["matched_bands"]
+    narrative = render_leading_fallback(bundle)
+    ver = verify_narrative_66h(bundle, narrative)
+    assert ver["passed"], ver["violations"]
+    assert narrative["summary"]
+    assert "unknown spectrum" not in narrative["summary"]
+
+
+def test_cli_report_batch_narrate_deterministic_on_benzoic_acid(tmp_path: Path) -> None:
+    out = tmp_path / "REPORT.html"
+    code = cli_main(
+        [
+            "report",
+            "batch",
+            "--inputs",
+            str(BENZOIC_ACID),
+            "--out",
+            str(out),
+            "--narrate",
+            "deterministic",
+        ]
+    )
+    assert code == 0
+    html = out.read_text(encoding="utf-8")
+    assert "Optional narrative" in html
+    assert "The most likely functional groups" in html
+    assert "deterministic_leading_fallback" in html
+    assert "43-head" in html
+    assert "unknown spectrum" not in html
+
+
+def test_narrate_with_fallback_survives_runtime_slm_errors(monkeypatch: pytest.MonkeyPatch) -> None:
+    reset_slm_narrator_cache()
+    bundle = _bundle()
+
+    monkeypatch.setattr("ml.slm_narrator.is_slm_available", lambda: True)
+
+    def _boom(**_kwargs):
+        raise RuntimeError("simulated model download / OOM failure")
+
+    monkeypatch.setattr("ml.slm_narrator.get_cached_slm_narrator", _boom)
+    out = narrate_with_fallback(bundle, model_id="offline-missing-model")
+    assert out["fallback_used"] is True
+    assert verify_narrative_66h(bundle, out)["passed"]
+    reset_slm_narrator_cache()
+
+
+def test_slm_narrator_cache_reuses_loaded_instance(monkeypatch: pytest.MonkeyPatch) -> None:
+    reset_slm_narrator_cache()
+    bundle = _bundle()
+    loads = {"n": 0}
+
+    class _StubNarrator:
+        def narrate(self, _bundle):
+            narrative = render_leading_fallback(_bundle)
+            narrative["fallback_used"] = False
+            narrative["model"] = "stub"
+            return narrative
+
+    def _create(**_kwargs):
+        loads["n"] += 1
+        return _StubNarrator()
+
+    monkeypatch.setattr("ml.slm_narrator.is_slm_available", lambda: True)
+    monkeypatch.setattr("ml.slm_narrator.create_slm_narrator", _create)
+    first = narrate_with_fallback(bundle, model_id="stub-model")
+    second = narrate_with_fallback(bundle, model_id="stub-model")
+    assert loads["n"] == 1
+    assert first["summary"] and second["summary"]
+    reset_slm_narrator_cache()
+
+
+def test_trust_remote_code_defaults_off() -> None:
+    params = inspect.signature(SLMNarrator.__init__).parameters
+    assert params["trust_remote_code"].default is False
+    source = Path(__file__).resolve().parents[1] / "slm_narrator.py"
+    text = source.read_text(encoding="utf-8")
+    assert "trust_remote_code=True" not in text
+    assert "trust_remote_code: bool = False" in text
