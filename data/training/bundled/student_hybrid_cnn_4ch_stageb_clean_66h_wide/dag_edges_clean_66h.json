@@ -1,0 +1,711 @@
+{
+  "n_labels": 66,
+  "n_family": 8,
+  "n_specific_core": 26,
+  "n_specific_43h_new9": 9,
+  "n_specific_56h_new13": 13,
+  "n_specific_66h_new10": 10,
+  "n_specific_total": 58,
+  "new10_specific_names": [
+    "alkane",
+    "methyl",
+    "imide",
+    "hydrazine",
+    "sulfonamide",
+    "thioamide",
+    "hydrazone",
+    "azo",
+    "sulfonic_acid",
+    "enamine"
+  ],
+  "label_names": [
+    "hydroxy_containing",
+    "carbonyl_containing",
+    "nitrogen_containing",
+    "aromatic_system",
+    "C_O_containing",
+    "unsaturation_possible",
+    "nitro_family",
+    "silicon_oxygen_family",
+    "alcohol",
+    "phenol",
+    "primary_amine",
+    "secondary_amine",
+    "tertiary_amine",
+    "aniline_like_amine",
+    "aliphatic_amine",
+    "amide",
+    "pyrrole_like_NH",
+    "cyclic_amine",
+    "ketone",
+    "aldehyde",
+    "ester",
+    "carboxylic_acid",
+    "carbonate",
+    "urethane",
+    "ether",
+    "aryl_ether",
+    "nitrile",
+    "nitro",
+    "alkene",
+    "alkyne",
+    "aromatic",
+    "heteroaromatic",
+    "siloxane",
+    "silicone_or_silane",
+    "alpha_beta_unsaturated_carbonyl",
+    "aryl_conjugated_carbonyl",
+    "conjugated_diene",
+    "organofluorine",
+    "organochlorine",
+    "organobromine",
+    "organoiodine",
+    "sulfonyl",
+    "phosphoryl",
+    "thioether",
+    "lactam",
+    "urea",
+    "isothiocyanate",
+    "lactone",
+    "thiol",
+    "imine",
+    "acyl_halide",
+    "epoxide",
+    "isocyanate",
+    "oxime",
+    "anhydride",
+    "pyridine_like_N",
+    "alkane",
+    "methyl",
+    "imide",
+    "hydrazine",
+    "sulfonamide",
+    "thioamide",
+    "hydrazone",
+    "azo",
+    "sulfonic_acid",
+    "enamine"
+  ],
+  "dropped_edges_from_43h": [
+    {
+      "child_idx": 27,
+      "child": "nitro",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing",
+      "reason": "nitro lives exclusively under nitro_family in clean recursive SMARTS"
+    },
+    {
+      "child_idx": 20,
+      "child": "ester",
+      "parent_idx": 4,
+      "parent": "C_O_containing",
+      "reason": "aromatic-form lactones (e.g. 2-pyrone) have aromatic [o] not matched by aliphatic [OD2]/[OX2] in C_O_containing (42 NIST / 50 Chemotion violations)"
+    }
+  ],
+  "rejected_candidate_edges_56h": [
+    {
+      "child_idx": 46,
+      "child": "isothiocyanate",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing",
+      "nist_violations": 218,
+      "chemotion_violations": 0,
+      "example_nist_smiles": [
+        "S=C=Nc1ccccc1",
+        "S=C=Nc1ccccc1"
+      ],
+      "example_chemotion_smiles": []
+    },
+    {
+      "child_idx": 46,
+      "child": "isothiocyanate",
+      "parent_idx": 5,
+      "parent": "unsaturation_possible",
+      "nist_violations": 222,
+      "chemotion_violations": 0,
+      "example_nist_smiles": [
+        "S=C=Nc1ccccc1",
+        "S=C=Nc1ccccc1"
+      ],
+      "example_chemotion_smiles": []
+    },
+    {
+      "child_idx": 47,
+      "child": "lactone",
+      "parent_idx": 4,
+      "parent": "C_O_containing",
+      "nist_violations": 38,
+      "chemotion_violations": 50,
+      "example_nist_smiles": [
+        "[2H]c1c([2H])c([2H])c2c([2H])c([2H])c(=O)oc2c1[2H]",
+        "O=c1[nH]c2c(Cl)cccc2c(=O)o1"
+      ],
+      "example_chemotion_smiles": [
+        "CCCCCc1cc2c(C)ccc(c2oc1=O)C",
+        "CCCCCCc1cc2c(C)ccc(c2oc1=O)C"
+      ]
+    },
+    {
+      "child_idx": 49,
+      "child": "imine",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing",
+      "nist_violations": 81,
+      "chemotion_violations": 47,
+      "example_nist_smiles": [
+        "ClC1=C(Cl)C(Cl)(Cl)C(Cl)=C(Cl)C1=Nc1ccc(Cl)cc1",
+        "C(=Nc1ccc2ccc3cccc4ccc1c2c34)c1ccncc1"
+      ],
+      "example_chemotion_smiles": [
+        "CCOC(=O)c1ccc(cc1)/C/1=C/2\\C=CC(=N2)/C(=c/2\\n3[Zn]n4c1ccc4/C(=C\\1/C=CC(=N1)/C(=c\\3/cc2)/c1ccc(cc1)C(=O)OCC)/c1cc(OC)c(c(c1)OC)OC)/c1cc(OC)c(c(c1)OC)OC",
+        "CC1=Nc2c(C1(C)C)cc(cc2)/C=C/C(C(C(C(C(C(C(F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F)(F)F"
+      ]
+    },
+    {
+      "child_idx": 49,
+      "child": "imine",
+      "parent_idx": 5,
+      "parent": "unsaturation_possible",
+      "nist_violations": 98,
+      "chemotion_violations": 16,
+      "example_nist_smiles": [
+        "C(=Nc1ccc2ccc3cccc4ccc1c2c34)c1ccncc1",
+        "O=C1CC(c2ccccc2)=Nc2ncnn21"
+      ],
+      "example_chemotion_smiles": [
+        "O=C1OC(N=C1Cc1c[nH]c2c1cccc2)C(F)(F)F",
+        "CC1=Nc2c(C1(C)C)cccc2"
+      ]
+    },
+    {
+      "child_idx": 52,
+      "child": "isocyanate",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing",
+      "nist_violations": 67,
+      "chemotion_violations": 0,
+      "example_nist_smiles": [
+        "O=C=Nc1ccc([N+](=O)[O-])cc1",
+        "COc1cc(N=C=O)cc(OC)c1OC"
+      ],
+      "example_chemotion_smiles": []
+    },
+    {
+      "child_idx": 52,
+      "child": "isocyanate",
+      "parent_idx": 5,
+      "parent": "unsaturation_possible",
+      "nist_violations": 67,
+      "chemotion_violations": 0,
+      "example_nist_smiles": [
+        "O=C=Nc1ccc([N+](=O)[O-])cc1",
+        "COc1cc(N=C=O)cc(OC)c1OC"
+      ],
+      "example_chemotion_smiles": []
+    },
+    {
+      "child_idx": 53,
+      "child": "oxime",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing",
+      "nist_violations": 58,
+      "chemotion_violations": 2,
+      "example_nist_smiles": [
+        "CC12CCC(/C(=N\\O)C1)C2(C)C",
+        "O/N=C(\\c1ccccc1)c1ccc[cH-]1.[Fe+2].c1cc[cH-]c1"
+      ],
+      "example_chemotion_smiles": [
+        "CO[C@@H]1O[C@@H](C)/C(=N/O)/[C@@]2([C@H]1OC(O2)(C)C)C",
+        "O/N=C/c1c(Cl)c(/C=N/O)c(c(c1Cl)/C=N/O)Cl"
+      ]
+    },
+    {
+      "child_idx": 53,
+      "child": "oxime",
+      "parent_idx": 5,
+      "parent": "unsaturation_possible",
+      "nist_violations": 58,
+      "chemotion_violations": 2,
+      "example_nist_smiles": [
+        "CC12CCC(/C(=N\\O)C1)C2(C)C",
+        "O/N=C(\\c1ccccc1)c1ccc[cH-]1.[Fe+2].c1cc[cH-]c1"
+      ],
+      "example_chemotion_smiles": [
+        "CO[C@@H]1O[C@@H](C)/C(=N/O)/[C@@]2([C@H]1OC(O2)(C)C)C",
+        "O/N=C/c1c(Cl)c(/C=N/O)c(c(c1Cl)/C=N/O)Cl"
+      ]
+    },
+    {
+      "child_idx": 55,
+      "child": "pyridine_like_N",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing",
+      "nist_violations": 737,
+      "chemotion_violations": 340,
+      "example_nist_smiles": [
+        "c1ccc(-c2ccc3ncccc3c2)cc1",
+        "COc1cccc2c(Cl)c3ccc(Cl)cc3nc12"
+      ],
+      "example_chemotion_smiles": [
+        "O=S(=O)(C12CC(C1)C2)c1ccc2c(n1)cccc2",
+        "O=S(=O)(C12CC(C1)C2)c1nccc2c1cccc2"
+      ]
+    }
+  ],
+  "rejected_candidate_edges_66h": [
+    {
+      "child_idx": 58,
+      "child": "imide",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing",
+      "nist_violations": 18,
+      "chemotion_violations": 2,
+      "example_nist_smiles": [
+        "O=c1nc([O-])n(Cl)c(=O)n1Cl.[Na+]",
+        "O=c1nc([O-])n(Cl)c(=O)n1Cl.[Na+]"
+      ],
+      "example_chemotion_smiles": [
+        "O=c1ccn(c(=O)n1COCc1ccccc1)COCc1ccccc1",
+        "O=c1n(Cc2ccccc2)cc(c(=O)n1Cc1ccccc1)I"
+      ]
+    },
+    {
+      "child_idx": 60,
+      "child": "sulfonamide",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing",
+      "nist_violations": 6,
+      "chemotion_violations": 3,
+      "example_nist_smiles": [
+        "O=S(=O)(c1ccccc1)n1cccc1",
+        "CS(=O)(=O)n1ccnc1"
+      ],
+      "example_chemotion_smiles": [
+        "Cc1ccc(cc1)S(=O)(=O)n1ccc(c1)C(=O)C",
+        "Cc1ccc(cc1)S(=O)(=O)n1cccc1"
+      ]
+    },
+    {
+      "child_idx": 61,
+      "child": "thioamide",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing",
+      "nist_violations": 0,
+      "chemotion_violations": 1,
+      "example_nist_smiles": [],
+      "example_chemotion_smiles": [
+        "S=C(n1cncc1)n1cncc1"
+      ]
+    },
+    {
+      "child_idx": 62,
+      "child": "hydrazone",
+      "parent_idx": 5,
+      "parent": "unsaturation_possible",
+      "nist_violations": 96,
+      "chemotion_violations": 10,
+      "example_nist_smiles": [
+        "CC1CC/C(=N/Nc2ccc([N+](=O)[O-])cc2[N+](=O)[O-])C1",
+        "OC[C@@H](O)[C@@H](O)[C@H](O)C(/C=N/Nc1ccccc1)=NNc1ccccc1"
+      ],
+      "example_chemotion_smiles": [
+        "COC(=O)/C(=N\\Nc1cccc(c1C)Cl)/C1SCCCS1",
+        "COC(=O)/C(=N\\Nc1ccc(cc1)F)/C1SCCCS1"
+      ]
+    },
+    {
+      "child_idx": 63,
+      "child": "azo",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing",
+      "nist_violations": 41,
+      "chemotion_violations": 21,
+      "example_nist_smiles": [
+        "O=S(=O)([O-])c1cc(O)c(N=Nc2c(O)ccc3ccccc23)c2ccccc12.O=S(=O)([O-])c1cc(O)c(N=Nc2c(O)ccc3ccccc23)c2ccccc12.[Zn+2]",
+        "O=S(=O)([O-])c1ccc2c(N=Nc3ccccc3[As](=O)(O)O)c(O)c(S(=O)(=O)[O-])cc2c1.[Na+].[Na+]"
+      ],
+      "example_chemotion_smiles": [
+        "COC(=O)c1ccc(c(c1)/N=N/c1ccc(cc1)[N+](=O)[O-])c1ccc(cc1)C(=O)OC",
+        "BrC(=C1SCCCS1)/N=N/c1ccc(cc1)Oc1ccccc1"
+      ]
+    },
+    {
+      "child_idx": 63,
+      "child": "azo",
+      "parent_idx": 5,
+      "parent": "unsaturation_possible",
+      "nist_violations": 103,
+      "chemotion_violations": 10,
+      "example_nist_smiles": [
+        "Cc1cc2nc3c(C)c(N=Nc4ccc(N(C)C)cc4)ccc3[n+](-c3ccccc3)c2cc1N.[Cl-]",
+        "O=S(=O)([O-])c1cc(O)c(N=Nc2c(O)ccc3ccccc23)c2ccccc12.O=S(=O)([O-])c1cc(O)c(N=Nc2c(O)ccc3ccccc23)c2ccccc12.[Zn+2]"
+      ],
+      "example_chemotion_smiles": [
+        "COC(=O)c1ccc(c(c1)/N=N/c1ccc(cc1)[N+](=O)[O-])c1ccc(cc1)C(=O)OC",
+        "OC(=O)c1ccc(c(c1)/N=N/c1ccc(cc1)[N+](=O)[O-])c1ccc(cc1)C(=O)O"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "child_idx": 8,
+      "child": "alcohol",
+      "parent_idx": 0,
+      "parent": "hydroxy_containing"
+    },
+    {
+      "child_idx": 9,
+      "child": "phenol",
+      "parent_idx": 0,
+      "parent": "hydroxy_containing"
+    },
+    {
+      "child_idx": 10,
+      "child": "primary_amine",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 11,
+      "child": "secondary_amine",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 12,
+      "child": "tertiary_amine",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 13,
+      "child": "aniline_like_amine",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 14,
+      "child": "aliphatic_amine",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 15,
+      "child": "amide",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 15,
+      "child": "amide",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 17,
+      "child": "cyclic_amine",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 18,
+      "child": "ketone",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 19,
+      "child": "aldehyde",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 20,
+      "child": "ester",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 21,
+      "child": "carboxylic_acid",
+      "parent_idx": 0,
+      "parent": "hydroxy_containing"
+    },
+    {
+      "child_idx": 21,
+      "child": "carboxylic_acid",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 22,
+      "child": "carbonate",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 23,
+      "child": "urethane",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 23,
+      "child": "urethane",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 24,
+      "child": "ether",
+      "parent_idx": 4,
+      "parent": "C_O_containing"
+    },
+    {
+      "child_idx": 25,
+      "child": "aryl_ether",
+      "parent_idx": 4,
+      "parent": "C_O_containing"
+    },
+    {
+      "child_idx": 27,
+      "child": "nitro",
+      "parent_idx": 6,
+      "parent": "nitro_family"
+    },
+    {
+      "child_idx": 28,
+      "child": "alkene",
+      "parent_idx": 5,
+      "parent": "unsaturation_possible"
+    },
+    {
+      "child_idx": 29,
+      "child": "alkyne",
+      "parent_idx": 5,
+      "parent": "unsaturation_possible"
+    },
+    {
+      "child_idx": 30,
+      "child": "aromatic",
+      "parent_idx": 3,
+      "parent": "aromatic_system"
+    },
+    {
+      "child_idx": 32,
+      "child": "siloxane",
+      "parent_idx": 7,
+      "parent": "silicon_oxygen_family"
+    },
+    {
+      "child_idx": 16,
+      "child": "pyrrole_like_NH",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 26,
+      "child": "nitrile",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 31,
+      "child": "heteroaromatic",
+      "parent_idx": 3,
+      "parent": "aromatic_system"
+    },
+    {
+      "child_idx": 34,
+      "child": "alpha_beta_unsaturated_carbonyl",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 34,
+      "child": "alpha_beta_unsaturated_carbonyl",
+      "parent_idx": 5,
+      "parent": "unsaturation_possible"
+    },
+    {
+      "child_idx": 35,
+      "child": "aryl_conjugated_carbonyl",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 35,
+      "child": "aryl_conjugated_carbonyl",
+      "parent_idx": 3,
+      "parent": "aromatic_system"
+    },
+    {
+      "child_idx": 36,
+      "child": "conjugated_diene",
+      "parent_idx": 5,
+      "parent": "unsaturation_possible"
+    },
+    {
+      "child_idx": 44,
+      "child": "lactam",
+      "parent_idx": 15,
+      "parent": "amide"
+    },
+    {
+      "child_idx": 44,
+      "child": "lactam",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 44,
+      "child": "lactam",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 45,
+      "child": "urea",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 45,
+      "child": "urea",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 47,
+      "child": "lactone",
+      "parent_idx": 20,
+      "parent": "ester"
+    },
+    {
+      "child_idx": 47,
+      "child": "lactone",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 50,
+      "child": "acyl_halide",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 51,
+      "child": "epoxide",
+      "parent_idx": 4,
+      "parent": "C_O_containing"
+    },
+    {
+      "child_idx": 51,
+      "child": "epoxide",
+      "parent_idx": 24,
+      "parent": "ether"
+    },
+    {
+      "child_idx": 52,
+      "child": "isocyanate",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 53,
+      "child": "oxime",
+      "parent_idx": 0,
+      "parent": "hydroxy_containing"
+    },
+    {
+      "child_idx": 54,
+      "child": "anhydride",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 54,
+      "child": "anhydride",
+      "parent_idx": 4,
+      "parent": "C_O_containing"
+    },
+    {
+      "child_idx": 55,
+      "child": "pyridine_like_N",
+      "parent_idx": 31,
+      "parent": "heteroaromatic"
+    },
+    {
+      "child_idx": 55,
+      "child": "pyridine_like_N",
+      "parent_idx": 3,
+      "parent": "aromatic_system"
+    },
+    {
+      "child_idx": 55,
+      "child": "pyridine_like_N",
+      "parent_idx": 30,
+      "parent": "aromatic"
+    },
+    {
+      "child_idx": 57,
+      "child": "methyl",
+      "parent_idx": 56,
+      "parent": "alkane"
+    },
+    {
+      "child_idx": 58,
+      "child": "imide",
+      "parent_idx": 1,
+      "parent": "carbonyl_containing"
+    },
+    {
+      "child_idx": 59,
+      "child": "hydrazine",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 60,
+      "child": "sulfonamide",
+      "parent_idx": 41,
+      "parent": "sulfonyl"
+    },
+    {
+      "child_idx": 62,
+      "child": "hydrazone",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 64,
+      "child": "sulfonic_acid",
+      "parent_idx": 41,
+      "parent": "sulfonyl"
+    },
+    {
+      "child_idx": 64,
+      "child": "sulfonic_acid",
+      "parent_idx": 0,
+      "parent": "hydroxy_containing"
+    },
+    {
+      "child_idx": 65,
+      "child": "enamine",
+      "parent_idx": 2,
+      "parent": "nitrogen_containing"
+    },
+    {
+      "child_idx": 65,
+      "child": "enamine",
+      "parent_idx": 5,
+      "parent": "unsaturation_possible"
+    },
+    {
+      "child_idx": 65,
+      "child": "enamine",
+      "parent_idx": 28,
+      "parent": "alkene"
+    }
+  ]
+}

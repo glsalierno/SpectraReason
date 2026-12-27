@@ -30,7 +30,8 @@ This repository includes **ready-to-use ML artifacts**, so inference and
 retraining on the bundled data work directly from a fresh clone:
 | Bundle | Location | Use |
 |--------|----------|-----|
-| **Distilled 4-ch ONNX student** | `data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_43h/student_hybrid_cnn_4ch_stageb_clean_43h.onnx` | 3.69 MiB FP32 ONNX (Stage B 43-head clean recursive-SMARTS Fresnel+KK pseudo-ATR, zero PyTorch at runtime; `--ml-backend onnx` / `auto`) |
+| **66-head ONNX student (default)** | `data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_66h_wide/student_hybrid_cnn_4ch_stageb_clean_66h_wide.onnx` | 9.25 MiB FP32 ONNX (8 family + 58 specific heads; `--ml-backend auto` / `--student-heads 66`) |
+| **43-head ONNX student (fallback)** | `data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_43h/student_hybrid_cnn_4ch_stageb_clean_43h.onnx` | 3.69 MiB FP32 ONNX (Stage B 43-head clean recursive-SMARTS; used when the 66-head LFS binary is unfetched, or with `--student-heads 43`) |
 | **Production SVMs (fallback)** | `data/training/bundled/v4_production/*.joblib` | 577-D LinearSVC fallback (`--ml-backend svm` or when `onnxruntime` is absent) |
 | **v4 training matrices** | `data/training/bundled/v4_production/*.npz` | ~15.6k NIST spectra, **577-D** `spectral+evidence_v2` |
 | **PubChem cache** | `data/training/bundled/v4_production/pubchem_train_writable.json` | Structures used for SMARTS weak labels at build time |
@@ -42,7 +43,7 @@ Details: [`data/training/bundled/README.md`](data/training/bundled/README.md) ·
 ---
 ## Quickstart (with ML)
 
-**Before cloning:** Install Git, [Git LFS](https://git-lfs.com/), and Python 3.10–3.12 (3.11 recommended; Python 3.13+ is not yet supported due to `mordred` dependency constraints). Use `git lfs pull` after cloning to fetch the actual bundled files, not just their pointers. The example uses the bundled distilled ONNX student by default (`--ml-backend auto`; install it with `pip install -e ".[onnx]"` or `pip install onnxruntime`), and falls back to the bundled 577-D LinearSVC models when `onnxruntime` is absent. The NIST index is needed only for a full dataset rebuild.
+**Before cloning:** Install Git, [Git LFS](https://git-lfs.com/), and Python 3.10–3.12 (3.11 recommended; Python 3.13+ is not yet supported due to `mordred` dependency constraints). Use `git lfs pull` after cloning to fetch the actual bundled files, not just their pointers. The example uses the bundled 66-head ONNX student by default (`--ml-backend auto`; install it with `pip install -e ".[onnx]"` or `pip install onnxruntime`). If the 66-head Git LFS binary is not fetched, `auto` falls back to the 43-head student, then to the bundled 577-D LinearSVC models when `onnxruntime` is absent. The NIST index is needed only for a full dataset rebuild.
 
 ### Windows (PowerShell)
 
@@ -158,6 +159,14 @@ Adding evidence features improves both models strongly over spectral features al
 For higher accuracy, improved calibration, and strong zero-shot ATR generalization without PyTorch at runtime, install the optional ONNX extra (`pip install -e ".[onnx]"` or `pip install onnxruntime`) and use the default `--ml-backend auto` (or `--ml-backend onnx`); when `onnxruntime` is absent, `auto` falls back seamlessly to the bundled 26-head 577-D LinearSVC models.
 
 The self-contained **3.69 MiB** FP32 ONNX graph (960,441 parameters; trained strictly 100% NIST-only on `N_train = 14,770` with clean recursive-SMARTS **43-head** labels — 8 Family + 26 Core Specific + 9 New Specific — Fresnel + Kramers–Kronig physics-informed pseudo-ATR augmentation, and 33 ontology DAG consistency edges) takes 4 spectral channels `[global [0,1] abs, SG 1st deriv, region-norm FP/DT/X-H (floor=0.05), SG 2nd deriv]` plus 577-D evidence features (with automatic pure-spectral passthrough when `x_ev_raw = 0`) and phase one-hot. ONNX-vs-PyTorch parity is `max |p_torch - p_onnx| = 1.49e-6` on NIST test (3,183 spectra); CPU latency is **1.37 ms/spectrum** (batch 1, 4 threads; **0.77 ms/spec** at batch 64; 2.81 ms/spec at batch 1, 1 thread). Source: [`stageb_clean_43h_student_comparison.csv`](data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_43h/benchmarks/stageb_clean_43h_student_comparison.csv) and [`stageb_clean_43h_student_comparison.json`](data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_43h/benchmarks/stageb_clean_43h_student_comparison.json).
+
+### Optional 66-head ONNX student, local narrator, and molecule feedback
+
+Default `--ml-backend auto` loads the bundled **9.25 MiB** `student_hybrid_cnn_4ch_stageb_clean_66h_wide` ONNX student (2,417,926 parameters, 8 family + 58 specific heads, SHA-256 `c4e61e8b45934dc4fb6897fb3d4898994d9d966991f79689230dc5a4cf5ab258`). Pass `--student-heads 43` to keep the previous 43-head student. If the 66-head Git LFS binary is not fetched, `auto` falls back cleanly to the 43-head student, then to rules / 577-D LinearSVC if needed.
+
+`--narrate deterministic` writes a verified 66-head leading-call narrative from the evidence bundle. `--narrate local-slm` optionally loads `mistralai/Ministral-3-3B-Instruct-2512` (Apache-2.0) and is **off by default**; core CLI/library use never requires `torch`, `transformers`, or a GPU. Pass a LoRA adapter with `--narrator-lora` or `SPECTRAREASON_NARRATOR_LORA_PATH`. If the local SLM is unavailable or fails verification, SpectraReason falls back to the deterministic narrative.
+
+The HTML report can show an opt-in molecule-feedback button: *Was this right? Tell us what molecule you ran.* Set `SPECTRAREASON_FEEDBACK_FORM_URL` (and optional `SPECTRAREASON_FEEDBACK_ENTRY_*` field ids), or pass `--feedback-config configs/feedback.example.json` after replacing the placeholder URL. When unconfigured, the button is omitted.
 
 | Benchmark | Group | Heads | Fixed-0.5 Macro-F1 | Val-tuned Macro-F1 | Val-tuned Micro-F1 | Macro PR-AUC | Macro ROC-AUC | Macro Brier | Micro ECE (15-bin) |
 |-----------|-------|------:|-------------------:|-------------------:|-------------------:|-------------:|--------------:|------------:|-------------------:|

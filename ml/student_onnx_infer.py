@@ -48,13 +48,33 @@ _SG1_KERNEL = savgol_coeffs(11, 3, deriv=1, delta=4.0, use="conv")[::-1].astype(
 _SG2_KERNEL = savgol_coeffs(11, 3, deriv=2, delta=4.0, use="conv")[::-1].astype(np.float32)
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-_BUNDLED_DIR = _REPO_ROOT / "data" / "training" / "bundled" / "student_hybrid_cnn_4ch_stageb_clean_43h"
+_BUNDLED_DIR_43H = _REPO_ROOT / "data" / "training" / "bundled" / "student_hybrid_cnn_4ch_stageb_clean_43h"
+_BUNDLED_DIR_66H = _REPO_ROOT / "data" / "training" / "bundled" / "student_hybrid_cnn_4ch_stageb_clean_66h_wide"
 _RUNS_DIR = _REPO_ROOT / "ml" / "runs"
 
-DEFAULT_STUDENT_ONNX_MODEL = _BUNDLED_DIR / "student_hybrid_cnn_4ch_stageb_clean_43h.onnx"
-DEFAULT_STUDENT_ONNX_META = _BUNDLED_DIR / "student_hybrid_cnn_4ch_stageb_clean_43h_meta.json"
+# Legacy default: 43-head model for backward compatibility
+DEFAULT_STUDENT_ONNX_MODEL = _BUNDLED_DIR_43H / "student_hybrid_cnn_4ch_stageb_clean_43h.onnx"
+DEFAULT_STUDENT_ONNX_META = _BUNDLED_DIR_43H / "student_hybrid_cnn_4ch_stageb_clean_43h_meta.json"
+
+# 66-head wide model paths (v1.2.0)
+DEFAULT_STUDENT_66H_ONNX_MODEL = _BUNDLED_DIR_66H / "student_hybrid_cnn_4ch_stageb_clean_66h_wide.onnx"
+DEFAULT_STUDENT_66H_ONNX_META = _BUNDLED_DIR_66H / "student_hybrid_cnn_4ch_stageb_clean_66h_wide_meta.json"
+DEFAULT_STUDENT_66H_DAG = _BUNDLED_DIR_66H / "dag_edges_clean_66h.json"
+STUDENT_66H_ONNX_SHA256 = "c4e61e8b45934dc4fb6897fb3d4898994d9d966991f79689230dc5a4cf5ab258"
+STUDENT_66H_ONNX_BYTES = 9693937
 
 LFS_POINTER_SIGNATURE = b"version https://git-lfs.github.com/spec/v1"
+
+
+def is_lfs_pointer(path: str | Path) -> bool:
+    """Return True when ``path`` is an unfetched Git LFS pointer file."""
+    p = Path(path)
+    try:
+        with p.open("rb") as fh:
+            head = fh.read(len(LFS_POINTER_SIGNATURE))
+    except OSError:
+        return False
+    return head == LFS_POINTER_SIGNATURE
 
 
 def check_not_lfs_pointer(path: str | Path) -> None:
@@ -65,17 +85,60 @@ def check_not_lfs_pointer(path: str | Path) -> None:
     "Protobuf parsing failed" error.
     """
     p = Path(path)
-    try:
-        with p.open("rb") as fh:
-            head = fh.read(len(LFS_POINTER_SIGNATURE))
-    except OSError:
-        return
-    if head == LFS_POINTER_SIGNATURE:
+    if is_lfs_pointer(p):
         raise RuntimeError(
             f"{p.name} is a Git LFS pointer, not the ONNX model itself. "
             "Fetch the bundled model files with `git lfs install` and `git lfs pull`, "
             "then rerun. To use the 577-D LinearSVC models instead, pass --ml-backend svm."
         )
+
+
+def student_onnx_artifact_ready(model_path: str | Path, meta_path: str | Path) -> bool:
+    """Return True when both ONNX and metadata files exist and the model is fetched."""
+    mp = Path(model_path)
+    jp = Path(meta_path)
+    return mp.is_file() and jp.is_file() and not is_lfs_pointer(mp)
+
+
+def prefer_66h_student(student_heads: int | str | None = None) -> bool:
+    """Return True when the caller wants the 66-head student (the default)."""
+    key = str(student_heads if student_heads is not None else "66").strip().lower()
+    return key in {"", "66", "66h"}
+
+
+def resolve_auto_student_onnx_paths(
+    model_path: str | Path | None = None,
+    meta_path: str | Path | None = None,
+    *,
+    student_heads: int | str | None = None,
+) -> tuple[Path, Path, str, str | None]:
+    """Resolve student ONNX paths for ``--ml-backend auto``.
+
+    Default / ``student_heads=66`` prefers the fetched 66-head artifact. If that
+    Git LFS binary is missing or still a pointer, fall back to the 43-head
+    student when it is fetched. Returns ``(model_path, meta_path, width, warning)``.
+    """
+    if model_path is not None:
+        mp, jp = resolve_student_onnx_paths(model_path, meta_path)
+        width = "66" if "66h" in mp.name else "43"
+        return mp, jp, width, None
+
+    if prefer_66h_student(student_heads):
+        mp66, jp66 = resolve_student_onnx_paths(meta_path=meta_path, prefer_66h=True)
+        if student_onnx_artifact_ready(mp66, jp66):
+            return mp66, jp66, "66", None
+        mp43, jp43 = resolve_student_onnx_paths(prefer_66h=False)
+        if student_onnx_artifact_ready(mp43, jp43):
+            return (
+                mp43,
+                jp43,
+                "43",
+                "66-head ONNX artifact unavailable or unfetched; using 43-head student fallback.",
+            )
+        return mp66, jp66, "66", None
+
+    mp43, jp43 = resolve_student_onnx_paths(meta_path=meta_path, prefer_66h=False)
+    return mp43, jp43, "43", None
 
 
 def is_onnxruntime_available() -> bool:
@@ -90,15 +153,26 @@ def is_onnxruntime_available() -> bool:
 def resolve_student_onnx_paths(
     model_path: str | Path | None = None,
     meta_path: str | Path | None = None,
+    *,
+    prefer_66h: bool = False,
 ) -> tuple[Path, Path]:
     """Resolve the student ONNX model and metadata JSON paths.
 
-    Search order when paths are omitted:
+    Search order when paths are omitted and prefer_66h=False:
     1. ``ml/runs/student_hybrid_cnn_4ch_stageb_clean_43h.{onnx,_meta.json}``
     2. ``data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_43h/student_hybrid_cnn_4ch_stageb_clean_43h.{onnx,_meta.json}``
+
+    When prefer_66h=True (the ``--ml-backend auto`` default):
+    1. ``ml/runs/student_hybrid_cnn_4ch_stageb_clean_66h_wide.{onnx,_meta.json}``
+    2. ``data/training/bundled/student_hybrid_cnn_4ch_stageb_clean_66h_wide/student_hybrid_cnn_4ch_stageb_clean_66h_wide.{onnx,_meta.json}``
     """
     if model_path is not None:
         mp = Path(model_path)
+    elif prefer_66h:
+        if (_RUNS_DIR / "student_hybrid_cnn_4ch_stageb_clean_66h_wide.onnx").is_file():
+            mp = _RUNS_DIR / "student_hybrid_cnn_4ch_stageb_clean_66h_wide.onnx"
+        else:
+            mp = DEFAULT_STUDENT_66H_ONNX_MODEL
     elif (_RUNS_DIR / "student_hybrid_cnn_4ch_stageb_clean_43h.onnx").is_file():
         mp = _RUNS_DIR / "student_hybrid_cnn_4ch_stageb_clean_43h.onnx"
     else:
@@ -108,12 +182,26 @@ def resolve_student_onnx_paths(
         jp = Path(meta_path)
     elif model_path is not None and (mp.parent / f"{mp.stem}_meta.json").is_file():
         jp = mp.parent / f"{mp.stem}_meta.json"
+    elif prefer_66h:
+        if (_RUNS_DIR / "student_hybrid_cnn_4ch_stageb_clean_66h_wide_meta.json").is_file():
+            jp = _RUNS_DIR / "student_hybrid_cnn_4ch_stageb_clean_66h_wide_meta.json"
+        else:
+            jp = DEFAULT_STUDENT_66H_ONNX_META
     elif (_RUNS_DIR / "student_hybrid_cnn_4ch_stageb_clean_43h_meta.json").is_file():
         jp = _RUNS_DIR / "student_hybrid_cnn_4ch_stageb_clean_43h_meta.json"
     else:
         jp = DEFAULT_STUDENT_ONNX_META
 
     return mp, jp
+
+
+def resolve_student_66h_dag_path(dag_path: str | Path | None = None) -> Path:
+    """Resolve the 66-head DAG edges JSON path."""
+    if dag_path is not None:
+        return Path(dag_path)
+    if (_RUNS_DIR / "dag_edges_clean_66h.json").is_file():
+        return _RUNS_DIR / "dag_edges_clean_66h.json"
+    return DEFAULT_STUDENT_66H_DAG
 
 
 def resolve_bundled_svm_paths() -> tuple[Path | None, Path | None]:
@@ -401,11 +489,18 @@ class StudentHybridCNNOnnx:
         self.meta: dict[str, Any] = json.loads(jp.read_text(encoding="utf-8"))
         self.label_names: list[str] = list(self.meta["label_names"])
         self.thresholds = np.asarray(self.meta["thresholds_val_f1"], dtype=np.float32)
+        self.temperatures = np.asarray(
+            self.meta.get("temperatures_applied_in_graph") or [1.0] * len(self.label_names),
+            dtype=np.float32,
+        )
         n_labels = len(self.label_names)
-        if n_labels not in (34, 43) or self.thresholds.shape != (n_labels,):
+        if n_labels not in (34, 43, 66) or self.thresholds.shape != (n_labels,):
             raise ValueError(
-                f"Expected 43 (or legacy 34) label names and matching thresholds, got {n_labels}"
+                f"Expected 43, 66 (or legacy 34) label names and matching thresholds, got {n_labels}"
             )
+        self.n_heads = n_labels
+        if n_labels == 66 and _is_bundled_66h_onnx(mp):
+            verify_student_66h_onnx_sha256(mp)
 
         label_groups = self.meta.get("label_groups") or {}
         head_groups = self.meta.get("head_groups") or {}
@@ -414,15 +509,40 @@ class StudentHybridCNNOnnx:
             self.family_slice = slice(fam_lo, fam_hi + 1)
             core_grp = label_groups.get("specific_core")
             new_grp = label_groups.get("specific_new")
+            new43h_grp = label_groups.get("specific_43h_new9")
+            new56h_grp = label_groups.get("specific_56h_new13")
+            new66h_grp = label_groups.get("specific_66h_new10")
             spec_start = int(core_grp[0]) if core_grp else fam_hi + 1
-            spec_stop = (int(new_grp[1]) + 1) if new_grp else n_labels
+            # For 66-head: last index is from new66h_grp; for 43-head: from new_grp or new43h_grp
+            if new66h_grp:
+                spec_stop = int(new66h_grp[1]) + 1
+            elif new_grp:
+                spec_stop = int(new_grp[1]) + 1
+            elif new43h_grp:
+                spec_stop = int(new43h_grp[1]) + 1
+            else:
+                spec_stop = n_labels
             self.specific_slice = slice(spec_start, spec_stop)
             self.specific_core_slice = (
                 slice(int(core_grp[0]), int(core_grp[1]) + 1) if core_grp else slice(spec_start, min(spec_start + 26, spec_stop))
             )
-            self.specific_new_slice = (
-                slice(int(new_grp[0]), int(new_grp[1]) + 1) if new_grp else slice(spec_stop, spec_stop)
-            )
+            # Compute new slices for 43h, 56h, 66h blocks
+            if new43h_grp:
+                self.specific_43h_new_slice = slice(int(new43h_grp[0]), int(new43h_grp[1]) + 1)
+            elif new_grp:
+                self.specific_43h_new_slice = slice(int(new_grp[0]), int(new_grp[1]) + 1)
+            else:
+                self.specific_43h_new_slice = slice(self.specific_core_slice.stop, self.specific_core_slice.stop)
+            if new56h_grp:
+                self.specific_56h_new_slice = slice(int(new56h_grp[0]), int(new56h_grp[1]) + 1)
+            else:
+                self.specific_56h_new_slice = slice(spec_stop, spec_stop)
+            if new66h_grp:
+                self.specific_66h_new_slice = slice(int(new66h_grp[0]), int(new66h_grp[1]) + 1)
+            else:
+                self.specific_66h_new_slice = slice(spec_stop, spec_stop)
+            # Legacy alias
+            self.specific_new_slice = self.specific_43h_new_slice
         else:
             fam_grp = head_groups.get("family") or {"start": 0, "stop": 8}
             spec_grp = head_groups.get("specific") or {"start": 8, "stop": n_labels}
@@ -430,6 +550,9 @@ class StudentHybridCNNOnnx:
             self.specific_slice = slice(int(spec_grp["start"]), int(spec_grp["stop"]))
             self.specific_core_slice = slice(self.specific_slice.start, min(self.specific_slice.start + 26, self.specific_slice.stop))
             self.specific_new_slice = slice(self.specific_core_slice.stop, self.specific_slice.stop)
+            self.specific_43h_new_slice = self.specific_new_slice
+            self.specific_56h_new_slice = slice(self.specific_slice.stop, self.specific_slice.stop)
+            self.specific_66h_new_slice = slice(self.specific_slice.stop, self.specific_slice.stop)
 
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = 1
@@ -505,9 +628,9 @@ class StudentHybridCNNOnnx:
         phase: Any = "unknown",
         intensity_mode: str = "absorbance",
     ) -> dict[str, Any]:
-        """Run ``(wn, y, x_ev_577, phase) ->`` calibrated 34-head probabilities.
+        """Run ``(wn, y, x_ev_577, phase) ->`` calibrated n-head probabilities.
 
-        Pass ``x_ev_577=None`` (or zeros) for pure-spectral passthrough.
+        Supports 34, 43, or 66 head models. Pass ``x_ev_577=None`` (or zeros) for pure-spectral passthrough.
         """
         channels = prepare_spectrum_channels(wn, y, intensity_mode=intensity_mode)
         return self.predict_channels(channels, x_ev_577, phase)
@@ -579,6 +702,7 @@ def load_student_onnx_bundles(
                 "format": str(student.meta.get("format") or "onnx_fp32"),
                 "feature_set": "spectral_4ch+evidence_v2",
                 "feature_dim": 577,
+                "n_heads": student.n_heads,
                 "label_names": labels,
                 "per_label_thresholds": thr_map,
                 "ml_score_kind": "calibrated_probability",
@@ -586,6 +710,108 @@ def load_student_onnx_bundles(
         }
 
     return _make_bundle("family", fam_idx), _make_bundle("specific", spec_idx)
+
+
+def load_student_66h_onnx_bundles(
+    model_path: str | Path | None = None,
+    meta_path: str | Path | None = None,
+    dag_path: str | Path | None = None,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """Load ``student_hybrid_cnn_4ch_stageb_clean_66h_wide`` as ``(family_bundle, specific_bundle, dag_meta)`` dicts.
+
+    Returns the 66-head student bundles and the DAG edges metadata for the 60 verified parent-child edges.
+    """
+    mp, jp = resolve_student_onnx_paths(model_path, meta_path, prefer_66h=True)
+    student = StudentHybridCNNOnnx(model_path=mp, meta_path=jp)
+    names = student.label_names
+    thresholds = student.thresholds
+    temperatures = student.temperatures
+
+    fam_idx = list(range(*student.family_slice.indices(len(names))))
+    spec_idx = list(range(*student.specific_slice.indices(len(names))))
+
+    def _make_bundle(kind: str, indices: list[int]) -> dict[str, Any]:
+        labels = [names[i] for i in indices]
+        thr_map = {names[i]: float(thresholds[i]) for i in indices}
+        temp_map = {names[i]: float(temperatures[i]) for i in indices}
+        return {
+            "backend": "student_onnx_66h",
+            "model_kind": kind,
+            "ml_score_kind": "calibrated_probability",
+            "calibration": {
+                "fitted": True,
+                "method": "per_head_oof_temperature",
+            },
+            "labels": labels,
+            "student_model": student,
+            "meta": {
+                "ontology": "v4",
+                "model_kind": kind,
+                "model_name": str(student.meta.get("model_name") or "student_hybrid_cnn_4ch_stageb_clean_66h_wide"),
+                "format": str(student.meta.get("format") or "onnx_fp32"),
+                "feature_set": "spectral_4ch+evidence_v2",
+                "feature_dim": 577,
+                "n_heads": student.n_heads,
+                "label_names": labels,
+                "per_label_thresholds": thr_map,
+                "per_label_temperatures": temp_map,
+                "ml_score_kind": "calibrated_probability",
+            },
+        }
+
+    # Load DAG edges
+    dp = resolve_student_66h_dag_path(dag_path)
+    dag_meta: dict[str, Any] = {}
+    if dp.is_file():
+        dag_meta = json.loads(dp.read_text(encoding="utf-8"))
+
+    return _make_bundle("family", fam_idx), _make_bundle("specific", spec_idx), dag_meta
+
+
+def sha256_file(path: str | Path) -> str:
+    """Return the SHA-256 hex digest of a file."""
+    import hashlib
+
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _is_bundled_66h_onnx(model_path: str | Path) -> bool:
+    """Return True when ``model_path`` is the shipped 66-head ONNX artifact name."""
+    return Path(model_path).name == DEFAULT_STUDENT_66H_ONNX_MODEL.name
+
+
+def verify_student_66h_onnx_sha256(model_path: str | Path | None = None) -> str:
+    """Verify the bundled 66-head ONNX SHA-256 and return the digest."""
+    mp = Path(model_path) if model_path is not None else resolve_student_onnx_paths(prefer_66h=True)[0]
+    check_not_lfs_pointer(mp)
+    digest = sha256_file(mp)
+    if digest != STUDENT_66H_ONNX_SHA256:
+        raise ValueError(
+            f"66-head ONNX SHA-256 mismatch for {mp.name}: got {digest}, expected {STUDENT_66H_ONNX_SHA256}"
+        )
+    return digest
+
+
+def load_dag_edges_66h(dag_path: str | Path | None = None) -> list[tuple[str, str]]:
+    """Load the 60 verified DAG edges as (child_label, parent_label) tuples."""
+    dp = resolve_student_66h_dag_path(dag_path)
+    if not dp.is_file():
+        return []
+    dag = json.loads(dp.read_text(encoding="utf-8"))
+    label_names = dag.get("label_names") or []
+    edges: list[tuple[str, str]] = []
+    for edge in dag.get("edges") or []:
+        child_idx = edge.get("child_idx")
+        parent_idx = edge.get("parent_idx")
+        child = edge.get("child") or (label_names[child_idx] if child_idx is not None and child_idx < len(label_names) else None)
+        parent = edge.get("parent") or (label_names[parent_idx] if parent_idx is not None and parent_idx < len(label_names) else None)
+        if child and parent:
+            edges.append((str(child), str(parent)))
+    return edges
 
 
 def predict_student_onnx_bundle(
