@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/logo/logo_horizontal.svg" alt="SpectraReason logo" width="420"></p>
+
 # SpectraReason
 
 [![CI](https://github.com/glsalierno/SpectraReason/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/glsalierno/SpectraReason/actions/workflows/ci.yml)

@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - reports/reference_snapshots/front/REPORT.html
+      - docs/assets/logo/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -37,7 +38,21 @@ jobs:
       - name: Stage the example report as the site index
         run: |
           mkdir -p _site
-          cp reports/reference_snapshots/front/REPORT.html _site/index.html
+          cp docs/assets/logo/favicon.ico docs/assets/logo/icon_dark_32.png docs/assets/logo/icon_dark_180.png _site/
+          # Add icons only to the published copy, preserving the reference snapshot.
+          python3 - <<'PY'
+          from pathlib import Path
+
+          source = Path("reports/reference_snapshots/front/REPORT.html").read_bytes()
+          icons = (
+              b'<link rel="icon" href="favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48 64x64">'
+              b'<link rel="icon" href="icon_dark_32.png" type="image/png" sizes="32x32">'
+              b'<link rel="apple-touch-icon" href="icon_dark_180.png" sizes="180x180">'
+          )
+          if source.count(b"</head>") != 1:
+              raise SystemExit("Expected exactly one </head> in the front report")
+          Path("_site/index.html").write_bytes(source.replace(b"</head>", icons + b"</head>", 1))
+          PY
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
