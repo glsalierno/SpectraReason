@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.4.1] — draft
+## [1.4.1] — 2026-12-30
 
 ### Added
 
@@ -19,7 +19,26 @@
 - `spectrareason kd-gate` returns rule calls before gating, KD probabilities, and
   gated calls. The variant is selected with `--variant` or `--kd-gate`, or with
   `SPECTRAREASON_KD_GATE`.
-- Result numbers for the default variant B gate: TBD.
+- Evaluation of the default variant B gate on the NIST corpus of 17,953 spectra,
+  using a seed-13 molecule-grouped split. The held-out test split has 3,183
+  spectra. The KD model was trained on the training split, so the test-split
+  numbers are the out-of-sample ones. With the gate off, calls are identical to
+  v1.4.0. Supported/strong recall on the test split, v1.4.0 to v1.4.1: gas nitro
+  0.532 to 0.924, condensed aromatic 0.751 to 0.933, gas phenol 0.290 to 0.630,
+  gas ester 0.358 to 0.840. Macro supported/strong recall over 23 specific labels:
+  gas 0.219 to 0.364, condensed 0.207 to 0.402, with the macro false-call rate
+  unchanged (gas 0.040, condensed about 0.067). With tentative calls included, the
+  macro false-call rate falls from 0.168 to 0.046 (gas) and from 0.294 to 0.092
+  (condensed). No label regresses with non-overlapping 95% Wilson intervals
+  against v1.4.0. Rules-model agreement precision is unchanged (family 0.9445,
+  specific 0.9092).
+
+### Changed
+
+- Example spectra with Sadtler/EPA vapor-phase origin were replaced by NIST Mass
+  Spectrometry Data Center records (benzimidazole, benzotriazole, 2-aminobenzoic
+  acid; test fixture ethyl formate). The large REPORT.html snapshots are in Git
+  LFS, and path-hygiene checks were extended.
 
 ## [1.4.0] — 2026-12-30
 
