@@ -265,6 +265,263 @@ def _match_map(evidence: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {m["band_id"]: m for m in evidence.get("band_matches") or []}
 
 
+def _best_peak_rel(peaks: list[dict[str, Any]] | None, lo: float, hi: float) -> tuple[float, float]:
+    best_wn = 0.0
+    best_rel = 0.0
+    for peak in peaks or []:
+        wn = float(peak.get("wn_cm1", 0) or 0)
+        rel = float(peak.get("rel_height", 0) or 0)
+        if lo <= wn <= hi and rel > best_rel:
+            best_wn, best_rel = wn, rel
+    return best_wn, best_rel
+
+
+def _evidence_is_gas(evidence: dict[str, Any]) -> bool:
+    if bool(evidence.get("gas_phase")):
+        return True
+    phase = str(evidence.get("phase") or "").strip().lower()
+    return phase in {"gas", "vapor", "vapour", "gas_phase"}
+
+
+def gas_amide_i_support(evidence: dict[str, Any]) -> float:
+    """Gas-phase amide I is blue-shifted to ~1690–1775 cm⁻¹ (Forsting et al. 2017)."""
+    if not _evidence_is_gas(evidence):
+        return 0.0
+    _wn, rel = _best_peak_rel(evidence.get("peaks") or [], 1690.0, 1775.0)
+    return float(rel)
+
+
+def amide_nh_stretch_support(evidence: dict[str, Any]) -> float:
+    """Amide/amine N–H stretch, excluding aromatic C–H near 3000–3100 cm⁻¹.
+
+    Uses the spectrum-region maximum when present so weak gas-phase secondary
+    amide N–H bands below the peak-picker floor still count. Primary amides
+    often show the asymmetric NH₂ stretch near 3540–3550 cm⁻¹.
+    """
+    region = float(evidence.get("nh_stretch_rel", 0) or 0)
+    if _evidence_is_gas(evidence):
+        lo, hi = 3360.0, 3555.0
+    else:
+        lo, hi = 3180.0, 3500.0
+    _wn, rel = _best_peak_rel(evidence.get("peaks") or [], lo, hi)
+    return float(max(region, rel))
+
+
+def diagnostic_amide_carbonyl_support(evidence: dict[str, Any]) -> float:
+    """Phase-aware amide I carbonyl, excluding the aniline NH₂ bend near 1610–1630 cm⁻¹."""
+    peaks = evidence.get("peaks") or []
+    if _evidence_is_gas(evidence):
+        _wn, rel = _best_peak_rel(peaks, 1690.0, 1775.0)
+        return float(rel)
+    _wn, rel = _best_peak_rel(peaks, 1640.0, 1695.0)
+    return float(rel)
+
+
+def _band_support(evidence: dict[str, Any], band_id: str) -> float:
+    match = _match_map(evidence).get(band_id) or {}
+    return float(match.get("support_score", 0) or 0)
+
+
+def _amide_blocked_by_ester_or_amino_acid(evidence: dict[str, Any]) -> bool:
+    """Esters and amino acids can mimic amide I / N–H without an amide motif."""
+    amide_ii = _band_support(evidence, "amide_ii")
+    ester_co_o = _band_support(evidence, "ester_co_o")
+    phenolic = _band_support(evidence, "phenolic_co")
+    acid = _band_support(evidence, "carboxylic_co")
+    acid_oh = max(_band_support(evidence, "acid_oh_broad"), _band_support(evidence, "broad_oh"))
+    if ester_co_o >= 0.75 and amide_ii < 0.25:
+        return True
+    # Amino acids: strong aryl C–O / C–N fingerprint plus a carboxylic carbonyl.
+    if phenolic >= 0.70 and acid >= 0.45 and acid_oh >= 0.20:
+        return True
+    # Condensed amino acids can show acid C=O inside the amide I window plus NH₂,
+    # with aryl C–O / ester-like fingerprint support stronger than typical amides.
+    if phenolic >= 0.90 and ester_co_o >= 0.90 and acid >= 0.30:
+        return True
+    return False
+
+
+def _free_acid_oh_support(evidence: dict[str, Any]) -> float:
+    """Sharp free O–H near 3570–3600 cm⁻¹, typical of gas-phase carboxylic acids."""
+    region = float(evidence.get("free_oh_rel", 0) or 0)
+    _wn, rel = _best_peak_rel(evidence.get("peaks") or [], 3565.0, 3610.0)
+    return float(max(region, rel))
+
+
+def diagnostic_nitro_pair(evidence: dict[str, Any]) -> bool:
+    """True when picked peaks match a nitro pair rather than anilide / ring-mode mimics.
+
+    Nitroarenes absorb near 1520–1568 / 1330–1370 cm⁻¹. Nitroalkanes sit higher
+    (asymmetric ~1550–1582). Anilides put amide II near 1510 and C–N / CH₃ near
+    1306–1370; those fail the asymmetric window or the carbonyl-aware upper bound.
+    """
+    peaks = evidence.get("peaks") or []
+    amide_like = (
+        diagnostic_amide_carbonyl_support(evidence) >= 0.28
+        and amide_nh_stretch_support(evidence) >= (0.033 if _evidence_is_gas(evidence) else 0.065)
+        and (not _evidence_is_gas(evidence) or _free_acid_oh_support(evidence) < 0.10)
+        and not _amide_blocked_by_ester_or_amino_acid(evidence)
+    )
+    # Anilides put amide II near 1510–1560 and a methyl/C–N band near 1365–1375.
+    # When an amide carbonyl is present, require the nitroarene pair instead.
+    asym_hi = 1568.0 if amide_like else 1582.0
+    sym_hi = 1366.0 if amide_like else 1392.0
+    _awn, asym = _best_peak_rel(peaks, 1520.0, asym_hi)
+    _swn, sym = _best_peak_rel(peaks, 1328.0, sym_hi)
+    min_asym = 0.38 if amide_like else 0.35
+    min_sym = 0.40 if amide_like else 0.24
+    if asym < min_asym or sym < min_sym:
+        return False
+    return True
+
+
+def tertiary_amide_motif(evidence: dict[str, Any]) -> dict[str, Any]:
+    """Resonance motif for tertiary amides, which lack N–H and amide II.
+
+    Carbonyl windows are calibrated on the NIST gas and condensed sets:
+    gas tertiary amide I spans about 1666–1734 cm⁻¹; condensed amide I is lower.
+    The C–N stretch near 1390–1432 cm⁻¹ is the second clue and must stand above
+    the neighboring CH₃/CH₂ bends.
+    """
+    peaks = evidence.get("peaks") or []
+    gas = _evidence_is_gas(evidence)
+    nh = amide_nh_stretch_support(evidence)
+    nh_max = 0.033 if gas else 0.065
+    if gas:
+        co_lo, co_hi = 1660.0, 1736.0
+    else:
+        co_lo, co_hi = 1628.0, 1688.0
+    co_wn, co_rel = _best_peak_rel(peaks, co_lo, co_hi)
+    cn_wn, cn_rel = _best_peak_rel(peaks, 1390.0, 1432.0)
+    _w1375, bend_1375 = _best_peak_rel(peaks, 1364.0, 1386.0)
+    _w1450, bend_1450 = _best_peak_rel(peaks, 1440.0, 1466.0)
+    _w_est, ester_co = _best_peak_rel(peaks, 1150.0, 1285.0)
+    ketone_like = False
+    # Conjugated ketones sit in the same carbonyl window and lack the amide C–N band.
+    if co_rel >= 0.28 and cn_rel < 0.16:
+        ketone_like = True
+    cn_ok = cn_rel >= 0.16 and cn_rel + 0.02 >= max(bend_1375, 0.0) * 0.55
+    # A strong ester C–O pair vetoes the tertiary path. Aromatic C–O alone is not enough
+    # unless it is stronger than the amide C–N band and the carbonyl is ester-like.
+    ester_like = ester_co >= 0.55 and cn_rel < ester_co and co_wn >= 1728.0
+    matched = bool(
+        nh < nh_max
+        and co_rel >= 0.40
+        and cn_ok
+        and not ester_like
+        and _free_acid_oh_support(evidence) < 0.12
+    )
+    return {
+        "matched": matched,
+        "carbonyl_cm1": co_wn,
+        "carbonyl_rel": co_rel,
+        "cn_cm1": cn_wn,
+        "cn_rel": cn_rel,
+        "nh_rel": nh,
+        "ketone_like": ketone_like,
+        "bend_1450": bend_1450,
+    }
+
+
+def apply_tertiary_amide_path(
+    assignments: dict[str, Any],
+    evidence: dict[str, Any],
+) -> None:
+    """Raise a tertiary-amide candidate to tentative. Supported requires later ML agreement."""
+    ent = assignments.get("amide")
+    if not isinstance(ent, dict):
+        return
+    if str(ent.get("confidence_class") or "") in {"supported", "strong"}:
+        return
+    motif = tertiary_amide_motif(evidence)
+    if not motif["matched"]:
+        return
+    score = max(float(ent.get("score", 0) or 0), 0.52)
+    ent["score"] = round(min(score, 0.56), 4)
+    ent["confidence_class"] = "tentative"
+    ent["evidence_completeness"] = "partial"
+    ent["tertiary_amide_path"] = True
+    ent["human_readable_summary"] = (
+        "Tertiary amide candidate: phase-appropriate C=O plus C–N stretch near "
+        f"{motif['cn_cm1']:.0f} cm⁻¹, with no N–H stretch. Supported only if the amide ML head agrees."
+    )
+    note = (
+        "Tertiary amide path uses resonance C=O and C–N evidence; N–H and amide II are absent. "
+        "The call stays tentative unless the calibrated amide head agrees."
+    )
+    if note not in (ent.get("caution_flags") or []):
+        ent.setdefault("caution_flags", []).append(note)
+
+
+def promote_tertiary_amide_with_ml(
+    assignments: dict[str, Any],
+    *,
+    amide_probability: float | None,
+    amide_threshold: float,
+) -> None:
+    """Promote a tertiary-amide candidate to supported only when the amide head agrees."""
+    ent = assignments.get("amide")
+    if not isinstance(ent, dict) or not ent.get("tertiary_amide_path"):
+        return
+    if amide_probability is None or float(amide_probability) < float(amide_threshold):
+        ent["confidence_class"] = "tentative"
+        return
+    ent["score"] = round(max(float(ent.get("score", 0) or 0), 0.64), 4)
+    ent["confidence_class"] = "supported"
+    ent["evidence_completeness"] = "complete"
+    ent["human_readable_summary"] = (
+        "Spectral evidence supports a tertiary amide (C=O plus C–N stretch, no N–H), "
+        "and the calibrated amide head agrees."
+    )
+
+
+def match_map_with_gas_amide_i(
+    match_map: dict[str, dict[str, Any]],
+    evidence: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
+    """Copy match_map and promote amide_co when a gas-phase amide I peak is present."""
+    support = gas_amide_i_support(evidence)
+    # Promote gas amide I only with an N–H stretch, so ketones at 1700–1730 cm⁻¹
+    # are not rewritten as amide carbonyls.
+    nh_support = amide_nh_stretch_support(evidence)
+    nh_min = 0.033 if _evidence_is_gas(evidence) else 0.065
+    if support < 0.20 or nh_support < nh_min:
+        return match_map
+    if _evidence_is_gas(evidence) and _free_acid_oh_support(evidence) >= 0.10:
+        return match_map
+    if _amide_blocked_by_ester_or_amino_acid(evidence):
+        return match_map
+    out = dict(match_map)
+    prev = dict(out.get("amide_co") or {})
+    prev_score = float(prev.get("support_score", 0) or 0)
+    if support <= prev_score and prev.get("matched"):
+        return match_map
+    wn, _rel = _best_peak_rel(evidence.get("peaks") or [], 1690.0, 1775.0)
+    updated = {
+        **prev,
+        "band_id": "amide_co",
+        "matched": True,
+        "support_score": max(prev_score, support),
+        "peak_support": max(float(prev.get("peak_support", 0) or 0), support),
+        "region_min_cm1": 1690.0,
+        "region_max_cm1": 1775.0,
+        "peaks_near": list(prev.get("peaks_near") or [])
+        or [{"wn_cm1": wn, "rel_height": support}],
+    }
+    out["amide_co"] = updated
+    prev_nh = dict(out.get("amide_nh") or {})
+    prev_nh_score = float(prev_nh.get("support_score", 0) or 0)
+    if nh_support > prev_nh_score or not prev_nh.get("matched"):
+        out["amide_nh"] = {
+            **prev_nh,
+            "band_id": "amide_nh",
+            "matched": True,
+            "support_score": max(prev_nh_score, nh_support, 0.08),
+            "peak_support": max(float(prev_nh.get("peak_support", 0) or 0), nh_support),
+        }
+    return out
+
+
 def _group_satisfied(
     match_map: dict[str, dict[str, Any]],
     group_key: str,
@@ -434,7 +691,19 @@ def apply_nitro_noxide_confounder_guardrails(
     asym_ok, _ = _group_satisfied(match_map, "nitro_asym_g", min_support=min_band_support)
     sym_ok, _ = _group_satisfied(match_map, "nitro_sym_g", min_support=min_band_support)
     paired = bool(asym_ok and sym_ok)
-    confounder = _mid_ir_confounder_score(assignments)
+    diagnostic_pair = diagnostic_nitro_pair(evidence)
+    if diagnostic_pair:
+        # Self-overlapping motifs built from the NO₂ bands themselves are not
+        # independent confounders once a diagnostic nitro pair is present.
+        # heterocyclic_N_oxide / pyrrole_N_oxide_like are themselves scored from
+        # the 1250–1650 cm⁻¹ window that contains the NO₂ bands.
+        # NH-containing nitro compounds (nitroanilines, nitrobenzamides) score
+        # pyrrole_like_NH from the same N–H stretch, so that motif is not used
+        # as an independent nitro veto once the diagnostic pair is present.
+        confounder = 0.0
+        paired = True
+    else:
+        confounder = _mid_ir_confounder_score(assignments)
     ent_n = assignments.get("nitro")
     nitro_supported = False
     if isinstance(ent_n, dict):
@@ -506,7 +775,7 @@ def apply_amide_overlap_guardrails(
     min_band_support: float = 0.08,
 ) -> None:
     """Amide II–like bands without carbonyl/N–H context → overlap, not supported amide."""
-    match_map = _match_map(evidence)
+    match_map = match_map_with_gas_amide_i(_match_map(evidence), evidence)
     co_ok, _ = _group_satisfied(match_map, "amide_co_g", min_support=min_band_support)
     nh_ok, _ = _group_satisfied(match_map, "amide_nh_or_ii_g", min_support=min_band_support)
     ent = assignments.get("amide")
@@ -523,9 +792,27 @@ def apply_amide_overlap_guardrails(
             )
         return
 
+    diagnostic_amide = (
+        diagnostic_amide_carbonyl_support(evidence) >= 0.28
+        and amide_nh_stretch_support(evidence) >= (0.033 if _evidence_is_gas(evidence) else 0.065)
+        and (not _evidence_is_gas(evidence) or _free_acid_oh_support(evidence) < 0.10)
+        and not _amide_blocked_by_ester_or_amino_acid(evidence)
+    )
     weak_context = not co_ok or (not nh_ok and amide_ii >= 0.15)
     hetero_overlap = max(enamine, pyrrole, _assignment_score(assignments, "heteroaromatic")) >= 0.2
-    if weak_context or (amide_ii >= 0.18 and hetero_overlap):
+    # Keep the overlap cap for aniline NH₂ bends and amide-II-only spectra.
+    # Lift it only when a phase-correct amide I carbonyl and an N–H stretch co-occur.
+    aniline_or_amino_acid = (
+        _evidence_is_gas(evidence) and _free_acid_oh_support(evidence) >= 0.15
+    ) or (
+        diagnostic_amide_carbonyl_support(evidence) < 0.28
+        and amide_nh_stretch_support(evidence) >= (0.033 if _evidence_is_gas(evidence) else 0.065)
+    )
+    if (
+        weak_context
+        or (amide_ii >= 0.18 and hetero_overlap and not diagnostic_amide)
+        or (aniline_or_amino_acid and float(ent.get("score", 0) or 0) >= 0.35)
+    ):
         cap = 0.26 if not co_ok else 0.32
         if float(ent.get("score", 0) or 0) > cap:
             ent["score"] = round(min(float(ent["score"]), cap), 4)
@@ -801,7 +1088,7 @@ def apply_v3_guardrails(
 
     Expected ``evidence`` to optionally include ``artifacts`` from ``ml.ftir_artifacts``.
     """
-    match_map = _match_map(evidence)
+    match_map = match_map_with_gas_amide_i(_match_map(evidence), evidence)
     peaks = evidence.get("peaks") or []
     ratios = evidence.get("ratios") or {}
     artifacts = evidence.get("artifacts") or {}
@@ -922,7 +1209,15 @@ def apply_v3_guardrails(
                     notes.append(f"Leading competitor: {best_name} (score {best_comp:.2f}).")
             score = new_score
 
-        if artifact_limited and score > 0.45:
+        nitro_pair_ok = label == "nitro" and diagnostic_nitro_pair(evidence)
+        amide_pair_ok = label == "amide" and (
+            diagnostic_amide_carbonyl_support(evidence) >= 0.28
+            and amide_nh_stretch_support(evidence) >= (0.033 if _evidence_is_gas(evidence) else 0.065)
+            and (not _evidence_is_gas(evidence) or _free_acid_oh_support(evidence) < 0.10)
+            and not _amide_blocked_by_ester_or_amino_acid(evidence)
+        )
+        diagnostic_pair_ok = nitro_pair_ok or amide_pair_ok
+        if artifact_limited and score > 0.45 and not diagnostic_pair_ok:
             # Downgrade confidence smoothly while preserving relative ranking between distinct rule scores.
             score = round(0.45 + (score - 0.45) * 0.25, 4)
             notes.append("Artifact / overlap context limits confidence.")
@@ -934,7 +1229,7 @@ def apply_v3_guardrails(
             complete=motif_complete,
             single_band=single_band,
             conflict=conflict,
-            artifact_limited=artifact_limited,
+            artifact_limited=artifact_limited and not diagnostic_pair_ok,
         )
 
         ent["score"] = round(score, 4)
@@ -966,6 +1261,7 @@ def apply_v3_guardrails(
 
     apply_nitro_noxide_confounder_guardrails(assignments, evidence, min_band_support=min_band_support)
     apply_amide_overlap_guardrails(assignments, evidence, min_band_support=min_band_support)
+    apply_tertiary_amide_path(assignments, evidence)
     apply_silicon_soft_gates(assignments, evidence, min_band_support=min_band_support)
     _apply_si_o_overlap_motif_gate(assignments, evidence, min_band_support=min_band_support)
     apply_ch_motif_guardrails(assignments)

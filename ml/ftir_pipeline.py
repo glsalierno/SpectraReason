@@ -13,7 +13,9 @@ import numpy as np
 from ml.ftir_evidence import extract_spectral_evidence
 from ml.ftir_ml_refinement import refine_assignments_with_ml
 from ml.ftir_rule_config import evidence_config_from_rules, rules_assign_config_from_rules
+from ml.ftir_guardrails import attach_interpretation_strength_v4, promote_tertiary_amide_with_ml
 from ml.ftir_rules import assign_functional_groups_from_evidence
+from ml.student_onnx_infer import infer_phase_from_metadata
 
 MlMode = Literal["none", "basic", "subtle", "both", "legacy"]
 MlBackend = Literal["auto", "onnx", "student", "svm"]
@@ -75,6 +77,17 @@ def run_evidence_first_pipeline(
     )
     md = merge_measurement_into_metadata(md, measurement)
     evidence = extract_spectral_evidence(wn, y, peaks=peaks, config=ev_cfg, md=md)
+    # Record phase for rule discriminators without changing band-library windows
+    # (gas ester C=O shifts only when the caller already passed state/phase in md).
+    if "phase" not in md or not str(md.get("phase") or "").strip():
+        inferred = infer_phase_from_metadata(md, spectrum_path=spectrum_path)
+        evidence["phase"] = inferred
+        if inferred == "gas":
+            evidence["gas_phase"] = True
+    else:
+        evidence["phase"] = str(md.get("phase"))
+        if str(md.get("phase")).strip().lower() in {"gas", "vapor", "vapour", "gas_phase"}:
+            evidence["gas_phase"] = True
     evidence["measurement"] = measurement
     try:
         from ml.ftir_artifacts import detect_spectral_artifacts
@@ -155,8 +168,6 @@ def run_evidence_first_pipeline(
 
     md_ml = dict(md)
     if "phase" not in md_ml:
-        from ml.student_onnx_infer import infer_phase_from_metadata
-
         md_ml["phase"] = infer_phase_from_metadata(md_ml, spectrum_path=spectrum_path)
     if spectrum_is_processed:
         md_ml["_spectrum_is_processed"] = True
@@ -217,6 +228,28 @@ def run_evidence_first_pipeline(
             ml_guardrails=ml_guardrails,
             ontology=str(rule_result.get("ontology") or "v3"),
         )
+
+    amide_prob = None
+    amide_thr = 0.49
+    for block in (ml_subtle, ml_basic):
+        if not isinstance(block, dict):
+            continue
+        probs = block.get("ml_probabilities") or {}
+        if "amide" in probs:
+            amide_prob = float(probs["amide"])
+            per = (block.get("per_label") or {}).get("amide") or {}
+            if per.get("ml_threshold") is not None:
+                amide_thr = float(per["ml_threshold"])
+            break
+    promote_tertiary_amide_with_ml(
+        (rule_result or {}).get("assignments") or {},
+        amide_probability=amide_prob,
+        amide_threshold=amide_thr,
+    )
+    attach_interpretation_strength_v4(
+        (rule_result or {}).get("assignments") or {},
+        ontology=str((rule_result or {}).get("ontology") or "v4"),
+    )
 
     consensus = _build_consensus(rule_result, ml_basic, ml_subtle, ml_legacy, fusion_mode=fusion_mode)
 

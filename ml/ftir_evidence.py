@@ -363,6 +363,16 @@ def extract_spectral_evidence(
     }
     ont = str(cfg.get("ontology") or "v3").lower()
     out["ontology"] = ont
+    out["gas_phase"] = bool(gas_phase)
+    # Gas-phase amide N–H sits higher (~3430–3550); condensed N–H is broader and lower.
+    # Starting the gas window at 3360 cm⁻¹ avoids phenolic O–H near 3200–3300 cm⁻¹.
+    if gas_phase:
+        nh_mask = (wn >= 3360.0) & (wn <= 3555.0)
+    else:
+        nh_mask = (wn >= 3180.0) & (wn <= 3500.0)
+    oh_mask = (wn >= 3565.0) & (wn <= 3610.0)
+    out["nh_stretch_rel"] = float(np.max(y[nh_mask]) / y_max) if y_max > 0 and int(np.count_nonzero(nh_mask)) else 0.0
+    out["free_oh_rel"] = float(np.max(y[oh_mask]) / y_max) if y_max > 0 and int(np.count_nonzero(oh_mask)) else 0.0
     if ont == "v4":
         out.update(_partition_evidence_v4(out))
     return out
