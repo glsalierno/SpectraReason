@@ -95,7 +95,7 @@ def test_gas_nitrile_with_moderate_sharpness_is_supported() -> None:
     assert _supported(assigns["nitrile"])
 
 
-def test_aldehyde_amide_ester_and_acid_demote_ketone() -> None:
+def test_aldehyde_amide_ester_and_acid_keep_ketone() -> None:
     aldehyde = _assign(
         [(1728.0, 1.0, 10.0), (2725.0, 0.22, 8.0), (2820.0, 0.20, 8.0)],
         state="gas",
