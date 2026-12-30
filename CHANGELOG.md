@@ -5,11 +5,12 @@
 ### Added
 
 - Knowledge-distillation confidence gate for band-evidence rule calls. Variant B
-  is the default. The model may promote only a rule call that is tentative or
-  overlap-limited, and only when the key bands are present: probability at least
-  0.66 is at least tentative, at least 0.85 is strong, and at least 0.95 is very
-  strong. Calls marked not supported, local possible, or band-match-only are
-  never promoted. Variant B also drops a rule-only tentative call to
+  is the default. The model may promote a rule call that is tentative,
+  overlap-limited, or supported, and only when the key bands are present:
+  probability at least 0.66 is at least tentative, at least 0.85 is strong, and
+  at least 0.95 is very strong. A supported call becomes strong at 0.85 and very
+  strong at 0.95. Calls marked not supported, local possible, or band-match-only
+  are never promoted. Variant B also drops a rule-only tentative call to
   band-match-only when the probability is at or below 0.05. Supported and strong
   rule calls are not demoted. A rule call that is already strong stays strong
   unless the probability is at least 0.95. Pass `--kd-gate none` or set

@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any
 
 # Model-gated confidence tiers. Variant B is the default.
-# The model may promote only a rule call that is tentative or overlap-limited,
-# and only when the key bands are present. With that match, the
+# The model may promote a rule call that is tentative, overlap-limited, or
+# supported, and only when the key bands are present. With that match, the
 # knowledge-distillation probability sets a floor:
 # p >= 0.66 tentative, p >= 0.85 strong, p >= 0.95 very strong.
 # A rule call that is already strong stays strong unless p >= 0.95.

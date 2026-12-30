@@ -115,9 +115,9 @@ def apply_kd_confidence_gate(
             ent["kd_gate_blocked"] = "hard_exclusion"
             continue
         probability = float(probability)
-        # Only tentative and overlap-limited rule calls may be promoted.
+        # Tentative, overlap-limited, and supported rule calls may be promoted.
         # A rule call that is already strong may still become very strong.
-        promotable = before in {"tentative", "overlap_limited"} or (
+        promotable = before in {"tentative", "overlap_limited", "supported"} or (
             before == "strong" and probability >= KD_GATE_VERY_STRONG_MIN
         )
         floor = (

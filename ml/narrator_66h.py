@@ -714,7 +714,7 @@ def verify_narrative_66h(bundle: dict[str, Any], narrative: dict[str, Any] | str
     summary = str(narrative.get("summary") or "")
     for lab in allowed_labels:
         allowed = claim_status_for(bundle, lab)
-        if _status_rank(allowed) >= _status_rank("supported"):
+        if str(allowed) in {"very_strong", "strong"} or _status_rank(allowed) >= _status_rank("supported"):
             continue
         if not _mentions(summary, lab):
             continue

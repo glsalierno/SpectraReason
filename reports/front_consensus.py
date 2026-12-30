@@ -407,7 +407,7 @@ def build_consensus_interpretation_text(pipeline: dict[str, Any], *, ml_enabled:
     for lab, ent in ranked[:4]:
         disp = front_display_name(lab, pipeline, ent)
         conf = professional_confidence_label(ent, pipeline, lab)
-        if conf in ("Strong match", "Supported", "Supported with overlap"):
+        if conf in ("Very strong match", "Strong match", "Supported", "Supported with overlap"):
             lead_parts.append(disp.lower())
     if not lead_parts:
         # Surface top paired-evidence tentative leader(s) before falling back to generic prose.

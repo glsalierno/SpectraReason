@@ -106,6 +106,18 @@ def test_hard_exclusion_is_not_promoted() -> None:
     assert assignments["amide"]["tier_source"] == "rule"
 
 
+def test_supported_call_promotes_to_strong_or_very_strong() -> None:
+    strong = {"amide": _ent("supported", bands=["amide_co"], score=0.7)}
+    apply_kd_confidence_gate(strong, {"amide": 0.90}, variant="B")
+    assert strong["amide"]["confidence_class"] == "strong"
+    assert strong["amide"]["tier_source"] == "model_promoted"
+
+    very = {"amide": _ent("supported", bands=["amide_co"], score=0.7)}
+    apply_kd_confidence_gate(very, {"amide": 0.97}, variant="B")
+    assert very["amide"]["confidence_class"] == "very_strong"
+    assert very["amide"]["tier_source"] == "model_promoted"
+
+
 def test_not_supported_and_local_possible_are_never_promoted() -> None:
     assignments = {
         "amide": _ent("not_supported", bands=["amide_co"], score=0.2),
