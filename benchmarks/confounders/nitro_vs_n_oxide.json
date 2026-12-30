@@ -1,0 +1,75 @@
+{
+  "manifest_version": "1.0",
+  "name": "nitro_vs_n_oxide",
+  "problem": "nitro",
+  "description": "Nitro versus N-oxide, nitroso, and heteroaromatic spectra.",
+  "expected_behavior": "True nitro compounds may be called nitro. N-oxides, nitroso compounds, and heteroaromatics without nitro should not be called supported nitro.",
+  "known_ambiguities": ["N-oxide N-O near nitro bands", "Nitroso N=O"],
+  "classes": [
+    {
+      "class_id": "nitro_positive",
+      "role": "true_positive",
+      "label": "nitro",
+      "smarts": "[N+](=O)[O-]",
+      "minimum_count": 10,
+      "compounds": [
+        {"name": "nitrobenzene", "cas": "98-95-3"},
+        {"name": "4-nitrotoluene", "cas": "99-99-0"},
+        {"name": "nitromethane", "cas": "75-52-5"},
+        {"name": "3-nitroaniline", "cas": "99-09-2"},
+        {"name": "2,4-dinitrotoluene", "cas": "121-14-2"},
+        {"name": "1-nitropropane", "cas": "108-03-2"},
+        {"name": "nitroethane", "cas": "79-24-3"},
+        {"name": "4-nitrophenol", "cas": "100-02-7"},
+        {"name": "2-nitrophenol", "cas": "88-75-5"},
+        {"name": "4-nitroaniline", "cas": "100-01-6"}
+      ]
+    },
+    {
+      "class_id": "nitro_hn_n_oxide",
+      "role": "hard_negative",
+      "label": "N-oxide",
+      "smarts": "[n+][O-]",
+      "minimum_count": 4,
+      "compounds": [
+        {"name": "pyridine N-oxide", "cas": "694-59-7"},
+        {"name": "3-methylpyridine N-oxide", "cas": "1003-73-2"},
+        {"name": "2,6-dimethylpyridine N-oxide", "cas": "1073-23-0"},
+        {"name": "4-methoxypyridine N-oxide", "cas": "1122-96-9"}
+      ]
+    },
+    {
+      "class_id": "nitro_hn_nitroso",
+      "role": "hard_negative",
+      "label": "nitroso",
+      "smarts": "[NX2]=O",
+      "minimum_count": 3,
+      "compounds": [
+        {"name": "nitrosobenzene", "cas": "586-96-9"},
+        {"name": "N-nitrosodimethylamine", "cas": "62-75-9"},
+        {"name": "N-nitrosodiethylamine", "cas": "55-18-5"},
+        {"name": "N-nitrosodiphenylamine", "cas": "86-30-6"},
+        {"name": "4-nitrosophenol", "cas": "104-91-6"}
+      ]
+    },
+    {
+      "class_id": "nitro_hn_heteroaromatic",
+      "role": "hard_negative",
+      "label": "heteroaromatic",
+      "smarts": "a1naaaa1",
+      "minimum_count": 10,
+      "compounds": [
+        {"name": "pyridine", "cas": "110-86-1"},
+        {"name": "pyrrole", "cas": "109-97-7"},
+        {"name": "imidazole", "cas": "288-32-4"},
+        {"name": "indole", "cas": "120-72-9"},
+        {"name": "furan", "cas": "110-00-9"},
+        {"name": "thiophene", "cas": "110-02-1"},
+        {"name": "quinoline", "cas": "91-22-5"},
+        {"name": "pyrimidine", "cas": "289-95-2"},
+        {"name": "pyrazine", "cas": "290-37-9"},
+        {"name": "oxazole", "cas": "288-42-4"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "manifest_version": "1.0",
+  "name": "ATR_artifacts",
+  "problem": "atr",
+  "description": "NIST spectra whose recorded state mentions ATR.",
+  "expected_behavior": "Count NIST records whose header mentions ATR. If none do, report that public NIST files in this panel are not ATR-labeled.",
+  "known_ambiguities": ["ATR carbonyl shifts", "Baseline curvature"],
+  "classes": [
+    {
+      "class_id": "atr_candidate",
+      "role": "supporting",
+      "label": "atr",
+      "smarts": null,
+      "minimum_count": 3,
+      "compounds": [
+        {"name": "polystyrene", "cas": "9003-53-6"},
+        {"name": "polyethylene", "cas": "9002-88-4"},
+        {"name": "nylon 6", "cas": "25038-54-4"},
+        {"name": "cellulose", "cas": "9004-34-6"},
+        {"name": "poly(methyl methacrylate)", "cas": "9011-14-7"},
+        {"name": "phenol", "cas": "108-95-2"},
+        {"name": "benzoic acid", "cas": "65-85-0"}
+      ]
+    }
+  ]
+}

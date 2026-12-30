@@ -79,4 +79,8 @@ def rules_assign_config_from_rules(rules_config: dict[str, Any] | None) -> dict[
     }
     if "ontology" in rules_config:
         out["ontology"] = str(rules_config.get("ontology") or "v3").lower()
+    if rules_config.get("disabled_labels"):
+        out["disabled_labels"] = list(rules_config.get("disabled_labels") or [])
+    if rules_config.get("suppress_nitro_reporting"):
+        out["suppress_nitro_reporting"] = True
     return out

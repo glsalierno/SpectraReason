@@ -20,6 +20,8 @@ deliberately for experiments.
 | **peak_sensitivity** | `sensitive` | More peaks detected for crowded fingerprints |
 | **show_weak_peaks** | on | Plot faint peaks (not all labeled) |
 | **region_ruler** | on (default for `product_v1`) | 1450–1650 label: C=C / amide II / N–O |
+| **disabled_labels** | off (empty) | Opt-in list of rule labels to omit. Default leaves every label enabled. |
+| **suppress_nitro_reporting** | off | Opt-in. Disables nitro and related N–O labels and removes nitro prose. Use only when the sample is known to contain no nitro compounds. |
 | **front_max_peak_labels** | `10` | Cap interactive peak labels in front mode |
 | **peak_label thresholds (front)** | height 0.15, prominence 0.05 | See `resolve_peak_label_thresholds` |
 | **peak_label thresholds (debug)** | height 0.05, prominence 0.025 | Full diagnostic labeling |

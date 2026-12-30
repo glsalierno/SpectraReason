@@ -2,6 +2,11 @@
 
 ## [Unreleased] — v1.3.1
 
+### Added
+
+- Opt-in `disabled_labels` and `suppress_nitro_reporting` rule options. Both are
+  off by default and do not change assignments unless requested.
+
 ### Fixed
 
 - Amide and nitro rule calls were systematically overlap-limited. Gas-phase amide I
