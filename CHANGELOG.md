@@ -29,3 +29,7 @@
 - Condensed carboxylic acid calls require the O–H out-of-plane band near
   900–960 cm⁻¹. Broad O–H support alone is not enough, because ketone and amide
   envelopes overlap that region.
+- Ketone calls are demoted when aldehyde, amide, ester, or acid pairing explains
+  the carbonyl. Condensed aldehyde calls can use a weak Fermi doublet below the
+  peak-picking floor. Condensed acid carbonyls start at 1690 cm⁻¹ so
+  alpha-diketones are not called acids.

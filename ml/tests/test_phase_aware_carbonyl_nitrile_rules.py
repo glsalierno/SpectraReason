@@ -95,6 +95,56 @@ def test_gas_nitrile_with_moderate_sharpness_is_supported() -> None:
     assert _supported(assigns["nitrile"])
 
 
+def test_aldehyde_amide_ester_and_acid_demote_ketone() -> None:
+    aldehyde = _assign(
+        [(1728.0, 1.0, 10.0), (2725.0, 0.22, 8.0), (2820.0, 0.20, 8.0)],
+        state="gas",
+    )
+    amide = _assign(
+        [(1685.0, 1.0, 10.0), (3430.0, 0.20, 12.0), (1550.0, 0.35, 10.0)],
+        state="gas",
+    )
+    ester = _assign(
+        [(1742.0, 1.0, 10.0), (1240.0, 0.80, 12.0), (1045.0, 0.40, 12.0)],
+        state="gas",
+    )
+    acid = _assign(
+        [(1705.0, 1.0, 10.0), (1285.0, 0.55, 12.0), (930.0, 0.22, 10.0), (3000.0, 0.35, 40.0)],
+        state="liquid",
+    )
+    assert not _supported(aldehyde["ketone"])
+    assert not _supported(amide["ketone"])
+    assert not _supported(ester["ketone"])
+    assert not _supported(acid["ketone"])
+
+
+def test_nitro_band_does_not_demote_aryl_ketone() -> None:
+    assigns = _assign(
+        [(1690.0, 0.90, 10.0), (1546.0, 1.0, 10.0), (1348.0, 0.70, 10.0), (1254.0, 0.40, 12.0)],
+        state="gas",
+    )
+    assert _supported(assigns["ketone"])
+    assert _supported(assigns["nitro"])
+
+
+def test_condensed_aldehyde_weak_fermi_doublet() -> None:
+    assigns = _assign(
+        [(1711.0, 1.0, 10.0), (2731.0, 0.08, 6.0), (2810.0, 0.07, 6.0)],
+        state="liquid",
+    )
+    assert _supported(assigns["aldehyde"])
+    assert not _supported(assigns["ketone"])
+
+
+def test_low_carbonyl_diketone_is_not_condensed_acid() -> None:
+    assigns = _assign(
+        [(1684.0, 1.0, 10.0), (1208.0, 0.70, 12.0), (932.0, 0.10, 10.0)],
+        state="liquid",
+    )
+    assert not _supported(assigns["carboxylic_acid"])
+    assert _supported(assigns["ketone"])
+
+
 def test_anhydride_pair_is_not_carboxylic_acid() -> None:
     assigns = _assign(
         [(1820.0, 0.85, 10.0), (1755.0, 1.0, 10.0), (1280.0, 0.40, 12.0), (930.0, 0.15, 10.0)],
