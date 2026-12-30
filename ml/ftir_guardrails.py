@@ -605,6 +605,7 @@ def apply_phase_aware_carbonyl_nitrile_rules(
             caution="Nitrile requires a sharp C≡N band; alkyne, CO₂, and isocyanate can overlap this window.",
         )
 
+    apply_phenol_aromatic_imide_rules(assignments, evidence)
     demote_ketone_for_paired_carbonyl(assignments, evidence, acid_ok=acid_ok, aldehyde_ok=aldehyde_ok)
     alkene = assignments.get("alkene")
     alkene_ch = peak(3005.0, 3100.0)[1]
@@ -618,6 +619,107 @@ def apply_phase_aware_carbonyl_nitrile_rules(
                 summary="C=C region overlaps carbonyl evidence and no alkene C–H is resolved.",
                 caution="Alkene capped: carbonyl pairing is present and alkene C–H is absent.",
             )
+
+
+def apply_phenol_aromatic_imide_rules(
+    assignments: dict[str, Any],
+    evidence: dict[str, Any],
+) -> None:
+    """Phenol, aromatic, and imide checks calibrated on the calibration split.
+
+    Gas phenols show a free O–H near 3650 cm⁻¹, phenolic C–O near 1180–1260 cm⁻¹,
+    and aromatic ring context. Condensed phenols need the lower O–H shoulder
+    below 3320 cm⁻¹ so aniline N–H is not called phenol. Aromatic calls need
+    ring modes near 1600 and 1500 cm⁻¹, aromatic C–H, or an out-of-plane band,
+    with the windows kept off the nitro and CH₂ edges. Cyclic imides can put a
+    single strong carbonyl above 1740 cm⁻¹ with little amide II and little
+    aliphatic C–H; that pattern is not called amide.
+    """
+    gas = _evidence_is_gas(evidence)
+    phenol = assignments.get("phenol")
+    acid = assignments.get("carboxylic_acid") or {}
+    acid_supported = str(acid.get("confidence_class") or "") in {"supported", "strong"}
+    carbonyl = float(evidence.get("carbonyl_1650_1725_rel", 0) or 0)
+    if isinstance(phenol, dict) and not acid_supported and carbonyl < 0.45:
+        if gas:
+            phenol_ok = (
+                float(evidence.get("phenol_free_oh_rel", 0) or 0) >= 0.18
+                and float(evidence.get("phenol_co_rel", 0) or 0) >= 0.60
+                and float(evidence.get("phenol_ring_rel", 0) or 0) >= 0.30
+                and float(evidence.get("high_carbonyl_rel", 0) or 0) < 0.45
+            )
+        else:
+            condensed_ok = (
+                str(phenol.get("confidence_class") or "") == "tentative"
+                and float(evidence.get("phenol_co_rel", 0) or 0) >= 0.25
+                and float(evidence.get("phenol_ring_rel", 0) or 0) >= 0.25
+                and float(evidence.get("phenol_low_oh_rel", 0) or 0) >= 0.12
+            )
+            # Dilute CCl4 solutions keep a free phenolic O–H near 3600 cm⁻¹.
+            # That window is not used for gas spectra: acid monomers absorb nearby.
+            solution_ok = (
+                float(evidence.get("phenol_solution_oh_rel", 0) or 0) >= 0.20
+                and float(evidence.get("phenol_co_rel", 0) or 0) >= 0.25
+                and float(evidence.get("phenol_ring_rel", 0) or 0) >= 0.30
+            )
+            phenol_ok = condensed_ok or solution_ok
+        if phenol_ok:
+            _set_rule_call(
+                assignments,
+                "phenol",
+                score=max(float(phenol.get("score", 0) or 0), 0.72),
+                confidence_class="supported",
+                summary="Phenol: O–H with phenolic C–O and aromatic ring context.",
+                caution="Phenol needs phenolic C–O and aromatic context; aliphatic alcohols and acids are excluded.",
+            )
+
+    aromatic = assignments.get("aromatic")
+    if isinstance(aromatic, dict):
+        ring_hi = float(evidence.get("aromatic_ring_hi_rel", 0) or 0)
+        ring_lo = float(evidence.get("aromatic_ring_lo_rel", 0) or 0)
+        arom_ch = float(evidence.get("aromatic_ch_window_rel", 0) or 0)
+        oop = float(evidence.get("aromatic_oop_rel", 0) or 0)
+        ring = ring_hi >= 0.08 or ring_lo >= 0.15
+        pair = ring_hi >= 0.06 and ring_lo >= 0.10
+        aromatic_ok = (arom_ch >= 0.12 and ring) or pair or (oop >= 0.20 and ring)
+        current = str(aromatic.get("confidence_class") or "")
+        if aromatic_ok and current not in {"supported", "strong"}:
+            _set_rule_call(
+                assignments,
+                "aromatic",
+                score=max(float(aromatic.get("score", 0) or 0), 0.70),
+                confidence_class="supported",
+                summary="Aromatic ring modes, aromatic C–H, or out-of-plane C–H.",
+                caution="Aromatic calls need ring modes near 1600/1500 cm⁻¹, not a single fingerprint band.",
+            )
+        elif (not aromatic_ok) and current in {"supported", "strong"}:
+            _set_rule_call(
+                assignments,
+                "aromatic",
+                score=min(float(aromatic.get("score", 0) or 0), 0.32),
+                confidence_class="tentative",
+                summary="Aromatic call withheld: ring-mode pattern is incomplete.",
+                caution="Aliphatic CH₂, amide II, and nitro bands can mimic one aromatic ring mode.",
+            )
+
+    amide = assignments.get("amide")
+    if (
+        gas
+        and isinstance(amide, dict)
+        and str(amide.get("confidence_class") or "") in {"supported", "strong"}
+        and float(evidence.get("high_carbonyl_rel", 0) or 0) >= 0.55
+        and 1740.0 <= float(evidence.get("high_carbonyl_wn", 0) or 0) <= 1792.0
+        and float(evidence.get("amide_ii_window_rel", 0) or 0) < 0.08
+        and float(evidence.get("aliphatic_ch_rel", 0) or 0) < 0.10
+    ):
+        _set_rule_call(
+            assignments,
+            "amide",
+            score=min(float(amide.get("score", 0) or 0), 0.32),
+            confidence_class="overlap_limited",
+            summary="High carbonyl without amide II or aliphatic C–H is not called amide.",
+            caution="Cyclic imide carbonyls can fall in the gas amide I window.",
+        )
 
 
 def demote_ketone_for_paired_carbonyl(

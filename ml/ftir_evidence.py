@@ -380,6 +380,48 @@ def extract_spectral_evidence(
     out["fermi_low_rel"] = float(np.max(y[fermi_lo_mask]) / y_max) if y_max > 0 and int(np.count_nonzero(fermi_lo_mask)) else 0.0
     out["fermi_high_rel"] = float(np.max(y[fermi_hi_mask]) / y_max) if y_max > 0 and int(np.count_nonzero(fermi_hi_mask)) else 0.0
     out["free_oh_rel"] = float(np.max(y[oh_mask]) / y_max) if y_max > 0 and int(np.count_nonzero(oh_mask)) else 0.0
+
+    def _window_rel(lo: float, hi: float) -> tuple[float, float]:
+        mask = (wn >= lo) & (wn <= hi)
+        if y_max <= 0 or not int(np.count_nonzero(mask)):
+            return 0.0, 0.0
+        idx = int(np.argmax(y[mask]))
+        return float(y[mask][idx] / y_max), float(wn[mask][idx])
+
+    # Phenol, aromatic, and imide checks use raw window maxima. Peak picking
+    # drops several of these bands, and gas phenolic O–H sits near 3650 cm⁻¹,
+    # above the acid free O–H window.
+    phenol_oh_rel, phenol_oh_wn = _window_rel(3620.0, 3685.0)
+    phenol_solution_oh_rel, _ = _window_rel(3594.0, 3612.0)
+    phenol_co_rel, _ = _window_rel(1180.0, 1260.0)
+    phenol_ring_rel, _ = _window_rel(1488.0, 1610.0)
+    phenol_low_oh_rel, _ = _window_rel(3180.0, 3320.0)
+    carbonyl_rel, carbonyl_wn = _window_rel(1650.0, 1725.0)
+    high_carbonyl_rel, high_carbonyl_wn = _window_rel(1740.0, 1792.0)
+    amide_ii_rel, _ = _window_rel(1510.0, 1570.0)
+    aliphatic_ch_rel, _ = _window_rel(2800.0, 3000.0)
+    arom_ch_rel, _ = _window_rel(3030.0, 3090.0)
+    arom_hi_rel, arom_hi_wn = _window_rel(1597.0, 1606.0)
+    arom_lo_rel, arom_lo_wn = _window_rel(1496.0, 1508.0)
+    arom_oop_rel, _ = _window_rel(700.0, 760.0)
+    out["phenol_free_oh_rel"] = phenol_oh_rel
+    out["phenol_solution_oh_rel"] = phenol_solution_oh_rel
+    out["phenol_free_oh_wn"] = phenol_oh_wn
+    out["phenol_co_rel"] = phenol_co_rel
+    out["phenol_ring_rel"] = phenol_ring_rel
+    out["phenol_low_oh_rel"] = phenol_low_oh_rel
+    out["carbonyl_1650_1725_rel"] = carbonyl_rel
+    out["carbonyl_1650_1725_wn"] = carbonyl_wn
+    out["high_carbonyl_rel"] = high_carbonyl_rel
+    out["high_carbonyl_wn"] = high_carbonyl_wn
+    out["amide_ii_window_rel"] = amide_ii_rel
+    out["aliphatic_ch_rel"] = aliphatic_ch_rel
+    out["aromatic_ch_window_rel"] = arom_ch_rel
+    out["aromatic_ring_hi_rel"] = arom_hi_rel
+    out["aromatic_ring_hi_wn"] = arom_hi_wn
+    out["aromatic_ring_lo_rel"] = arom_lo_rel
+    out["aromatic_ring_lo_wn"] = arom_lo_wn
+    out["aromatic_oop_rel"] = arom_oop_rel
     if ont == "v4":
         out.update(_partition_evidence_v4(out))
     return out

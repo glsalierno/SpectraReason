@@ -15,7 +15,6 @@
       "compounds": [
         {"name": "polystyrene", "cas": "9003-53-6"},
         {"name": "polyethylene", "cas": "9002-88-4"},
-        {"name": "nylon 6", "cas": "25038-54-4"},
         {"name": "cellulose", "cas": "9004-34-6"},
         {"name": "poly(methyl methacrylate)", "cas": "9011-14-7"},
         {"name": "phenol", "cas": "108-95-2"},

@@ -9,6 +9,13 @@
 
 ### Fixed
 
+- Phenol, aromatic, and imide rule calls were retuned on the calibration split.
+  Gas phenols can use the free O–H near 3650 cm⁻¹ with phenolic C–O and ring
+  context. Aromatic calls need ring modes away from the nitro and CH₂ edges.
+  Gas cyclic imides with a high carbonyl and little amide II are not called amide.
+
+### Fixed
+
 - Amide and nitro rule calls were systematically overlap-limited. Gas-phase amide I
   (about 1690–1775 cm⁻¹) now counts when an N–H stretch is also present, and the
   amide overlap cap is lifted only for that phase-correct carbonyl plus N–H pair.
