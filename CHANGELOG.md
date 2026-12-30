@@ -19,3 +19,10 @@
   the calibrated amide head is above its threshold.
 - Knowledge distillation (KD) model heads are unchanged; this release only adjusts
   rule and guardrail interpretation.
+- Carboxylic acid calls are phase-aware: gas monomers need C=O near 1760–1805 cm⁻¹
+  plus free O–H near 3580 cm⁻¹; condensed dimers need C=O near 1680–1725 cm⁻¹ plus
+  broad O–H or O–H out-of-plane pairing. Ester, ketone, aldehyde, and anhydride
+  patterns are rejected.
+- Aldehyde calls require the aldehydic C–H Fermi doublet with the carbonyl, and
+  nitrile calls accept a sharp C≡N band near 2210–2260 cm⁻¹ while rejecting
+  alkyne C–H, CO₂, and higher-frequency isocyanate bands.
