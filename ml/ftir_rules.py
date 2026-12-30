@@ -10,6 +10,7 @@ from typing import Any, Literal
 import numpy as np
 
 from ml.ftir_band_library import format_band_row, load_band_library
+from ml.ftir_guardrails import match_map_with_gas_amide_i
 
 Confidence = Literal["high", "medium", "low"]
 
@@ -134,7 +135,7 @@ _FG_RULES: dict[str, dict[str, Any]] = {
     },
     "nitro": {
         "required": ["nitro_asym", "nitro_sym"],
-        "required_band_min": {"nitro_asym": 0.45, "nitro_sym": 0.22},
+        "required_band_min": {"nitro_asym": 0.38, "nitro_sym": 0.22},
         "supporting": [],
         "conflicts": [],
         "min_score": 0.38,
@@ -487,7 +488,7 @@ def assign_functional_groups_from_evidence(
     _ = band_library or load_band_library(prefer_python=True)
     cfg = config or {}
     min_hit = float(cfg.get("min_band_support", 0.08))
-    match_map = _match_map(evidence)
+    match_map = match_map_with_gas_amide_i(_match_map(evidence), evidence)
     assignments: dict[str, Any] = {}
     active_rules = get_effective_fg_rules(cfg)
     ratios = evidence.get("ratios") or {}

@@ -14,6 +14,7 @@ from ml.ftir_evidence import extract_spectral_evidence
 from ml.ftir_ml_refinement import refine_assignments_with_ml
 from ml.ftir_rule_config import evidence_config_from_rules, rules_assign_config_from_rules
 from ml.ftir_rules import assign_functional_groups_from_evidence
+from ml.student_onnx_infer import infer_phase_from_metadata
 
 MlMode = Literal["none", "basic", "subtle", "both", "legacy"]
 MlBackend = Literal["auto", "onnx", "student", "svm"]
@@ -75,6 +76,17 @@ def run_evidence_first_pipeline(
     )
     md = merge_measurement_into_metadata(md, measurement)
     evidence = extract_spectral_evidence(wn, y, peaks=peaks, config=ev_cfg, md=md)
+    # Record phase for rule discriminators without changing band-library windows
+    # (gas ester C=O shifts only when the caller already passed state/phase in md).
+    if "phase" not in md or not str(md.get("phase") or "").strip():
+        inferred = infer_phase_from_metadata(md, spectrum_path=spectrum_path)
+        evidence["phase"] = inferred
+        if inferred == "gas":
+            evidence["gas_phase"] = True
+    else:
+        evidence["phase"] = str(md.get("phase"))
+        if str(md.get("phase")).strip().lower() in {"gas", "vapor", "vapour", "gas_phase"}:
+            evidence["gas_phase"] = True
     evidence["measurement"] = measurement
     try:
         from ml.ftir_artifacts import detect_spectral_artifacts
@@ -155,8 +167,6 @@ def run_evidence_first_pipeline(
 
     md_ml = dict(md)
     if "phase" not in md_ml:
-        from ml.student_onnx_infer import infer_phase_from_metadata
-
         md_ml["phase"] = infer_phase_from_metadata(md_ml, spectrum_path=spectrum_path)
     if spectrum_is_processed:
         md_ml["_spectrum_is_processed"] = True
