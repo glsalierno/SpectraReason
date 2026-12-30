@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from ml.ftir_evidence import extract_spectral_evidence
+from ml.ftir_guardrails import promote_tertiary_amide_with_ml
 from ml.ftir_pipeline import run_evidence_first_pipeline
 from ml.ftir_rules import assign_functional_groups_from_evidence
 
@@ -108,6 +109,32 @@ def test_anilide_like_spectrum_is_not_called_nitro() -> None:
     )
     assert _supported(assigns["amide"]), assigns["amide"]
     assert not _supported(assigns["nitro"]), assigns["nitro"]
+
+
+def test_tertiary_amide_path_stays_tentative_until_ml_agrees() -> None:
+    assigns = _assign(
+        [
+            (1682.0, 1.00, 10.0),
+            (1422.0, 0.40, 8.0),
+            (1460.0, 0.12, 8.0),
+        ],
+        state="gas",
+    )
+    assert assigns["amide"].get("tertiary_amide_path") is True
+    assert assigns["amide"]["confidence_class"] == "tentative"
+    promote_tertiary_amide_with_ml(assigns, amide_probability=0.20, amide_threshold=0.49)
+    assert assigns["amide"]["confidence_class"] == "tentative"
+    promote_tertiary_amide_with_ml(assigns, amide_probability=0.92, amide_threshold=0.49)
+    assert _supported(assigns["amide"]), assigns["amide"]
+
+
+def test_ketone_and_ester_are_not_tertiary_amide_supported() -> None:
+    ketone = _assign([(1706.0, 0.96, 10.0), (1446.0, 0.13, 8.0), (3060.0, 0.12, 10.0)], state="gas")
+    ester = _assign([(1746.0, 0.90, 10.0), (1240.0, 1.00, 12.0), (1370.0, 0.20, 8.0)], state="gas")
+    assert not _supported(ketone["amide"]), ketone["amide"]
+    assert not ketone["amide"].get("tertiary_amide_path")
+    assert not _supported(ester["amide"]), ester["amide"]
+    assert not ester["amide"].get("tertiary_amide_path")
 
 
 def test_pipeline_gas_phase_flag_enables_amide_supported_call() -> None:

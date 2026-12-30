@@ -375,6 +375,106 @@ def diagnostic_nitro_pair(evidence: dict[str, Any]) -> bool:
     return True
 
 
+def tertiary_amide_motif(evidence: dict[str, Any]) -> dict[str, Any]:
+    """Resonance motif for tertiary amides, which lack N–H and amide II.
+
+    Carbonyl windows are calibrated on the NIST gas and condensed sets:
+    gas tertiary amide I spans about 1666–1734 cm⁻¹; condensed amide I is lower.
+    The C–N stretch near 1390–1432 cm⁻¹ is the second clue and must stand above
+    the neighboring CH₃/CH₂ bends.
+    """
+    peaks = evidence.get("peaks") or []
+    gas = _evidence_is_gas(evidence)
+    nh = amide_nh_stretch_support(evidence)
+    nh_max = 0.033 if gas else 0.065
+    if gas:
+        co_lo, co_hi = 1660.0, 1736.0
+    else:
+        co_lo, co_hi = 1628.0, 1688.0
+    co_wn, co_rel = _best_peak_rel(peaks, co_lo, co_hi)
+    cn_wn, cn_rel = _best_peak_rel(peaks, 1390.0, 1432.0)
+    _w1375, bend_1375 = _best_peak_rel(peaks, 1364.0, 1386.0)
+    _w1450, bend_1450 = _best_peak_rel(peaks, 1440.0, 1466.0)
+    _w_est, ester_co = _best_peak_rel(peaks, 1150.0, 1285.0)
+    ketone_like = False
+    # Conjugated ketones sit in the same carbonyl window and lack the amide C–N band.
+    if co_rel >= 0.28 and cn_rel < 0.16:
+        ketone_like = True
+    cn_ok = cn_rel >= 0.16 and cn_rel + 0.02 >= max(bend_1375, 0.0) * 0.55
+    # A strong ester C–O pair vetoes the tertiary path. Aromatic C–O alone is not enough
+    # unless it is stronger than the amide C–N band and the carbonyl is ester-like.
+    ester_like = ester_co >= 0.55 and cn_rel < ester_co and co_wn >= 1728.0
+    matched = bool(
+        nh < nh_max
+        and co_rel >= 0.40
+        and cn_ok
+        and not ester_like
+        and _free_acid_oh_support(evidence) < 0.12
+    )
+    return {
+        "matched": matched,
+        "carbonyl_cm1": co_wn,
+        "carbonyl_rel": co_rel,
+        "cn_cm1": cn_wn,
+        "cn_rel": cn_rel,
+        "nh_rel": nh,
+        "ketone_like": ketone_like,
+        "bend_1450": bend_1450,
+    }
+
+
+def apply_tertiary_amide_path(
+    assignments: dict[str, Any],
+    evidence: dict[str, Any],
+) -> None:
+    """Raise a tertiary-amide candidate to tentative. Supported requires later ML agreement."""
+    ent = assignments.get("amide")
+    if not isinstance(ent, dict):
+        return
+    if str(ent.get("confidence_class") or "") in {"supported", "strong"}:
+        return
+    motif = tertiary_amide_motif(evidence)
+    if not motif["matched"]:
+        return
+    score = max(float(ent.get("score", 0) or 0), 0.52)
+    ent["score"] = round(min(score, 0.56), 4)
+    ent["confidence_class"] = "tentative"
+    ent["evidence_completeness"] = "partial"
+    ent["tertiary_amide_path"] = True
+    ent["human_readable_summary"] = (
+        "Tertiary amide candidate: phase-appropriate C=O plus C–N stretch near "
+        f"{motif['cn_cm1']:.0f} cm⁻¹, with no N–H stretch. Supported only if the amide ML head agrees."
+    )
+    note = (
+        "Tertiary amide path uses resonance C=O and C–N evidence; N–H and amide II are absent. "
+        "The call stays tentative unless the calibrated amide head agrees."
+    )
+    if note not in (ent.get("caution_flags") or []):
+        ent.setdefault("caution_flags", []).append(note)
+
+
+def promote_tertiary_amide_with_ml(
+    assignments: dict[str, Any],
+    *,
+    amide_probability: float | None,
+    amide_threshold: float,
+) -> None:
+    """Promote a tertiary-amide candidate to supported only when the amide head agrees."""
+    ent = assignments.get("amide")
+    if not isinstance(ent, dict) or not ent.get("tertiary_amide_path"):
+        return
+    if amide_probability is None or float(amide_probability) < float(amide_threshold):
+        ent["confidence_class"] = "tentative"
+        return
+    ent["score"] = round(max(float(ent.get("score", 0) or 0), 0.64), 4)
+    ent["confidence_class"] = "supported"
+    ent["evidence_completeness"] = "complete"
+    ent["human_readable_summary"] = (
+        "Spectral evidence supports a tertiary amide (C=O plus C–N stretch, no N–H), "
+        "and the calibrated amide head agrees."
+    )
+
+
 def match_map_with_gas_amide_i(
     match_map: dict[str, dict[str, Any]],
     evidence: dict[str, Any],
@@ -1161,6 +1261,7 @@ def apply_v3_guardrails(
 
     apply_nitro_noxide_confounder_guardrails(assignments, evidence, min_band_support=min_band_support)
     apply_amide_overlap_guardrails(assignments, evidence, min_band_support=min_band_support)
+    apply_tertiary_amide_path(assignments, evidence)
     apply_silicon_soft_gates(assignments, evidence, min_band_support=min_band_support)
     _apply_si_o_overlap_motif_gate(assignments, evidence, min_band_support=min_band_support)
     apply_ch_motif_guardrails(assignments)

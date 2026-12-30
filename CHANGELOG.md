@@ -14,6 +14,8 @@
 
 ### Notes
 
-- Tertiary amides still lack N–H / amide II context and remain unsupported.
+- Tertiary amides use a separate resonance path: phase-calibrated C=O, a C–N
+  stretch near 1390–1432 cm⁻¹, and no N–H. The rule call stays tentative unless
+  the calibrated amide head is above its threshold.
 - Knowledge distillation (KD) model heads are unchanged; this release only adjusts
   rule and guardrail interpretation.
