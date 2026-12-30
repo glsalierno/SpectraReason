@@ -1,0 +1,48 @@
+{
+  "manifest_version": "1.0",
+  "name": "phenol_vs_alcohol",
+  "problem": "phenol",
+  "description": "Phenolic O-H versus aliphatic alcohol O-H.",
+  "expected_behavior": "Phenols may be called phenol. Aliphatic alcohols should not be called supported phenol.",
+  "known_ambiguities": ["Broad O-H overlap", "Benzyl alcohol is aromatic but not phenolic"],
+  "classes": [
+    {
+      "class_id": "phenol_positive",
+      "role": "true_positive",
+      "label": "phenol",
+      "smarts": "c[OH]",
+      "minimum_count": 8,
+      "compounds": [
+        {"name": "phenol", "cas": "108-95-2"},
+        {"name": "4-methylphenol", "cas": "106-44-5"},
+        {"name": "3-methylphenol", "cas": "108-39-4"},
+        {"name": "2-methylphenol", "cas": "95-48-7"},
+        {"name": "4-chlorophenol", "cas": "106-48-9"},
+        {"name": "2-naphthol", "cas": "135-19-3"},
+        {"name": "hydroquinone", "cas": "123-31-9"},
+        {"name": "catechol", "cas": "120-80-9"},
+        {"name": "resorcinol", "cas": "108-46-3"},
+        {"name": "thymol", "cas": "89-83-8"}
+      ]
+    },
+    {
+      "class_id": "alcohol_negative",
+      "role": "hard_negative",
+      "label": "alcohol",
+      "smarts": "[CX4][OH]",
+      "minimum_count": 8,
+      "compounds": [
+        {"name": "ethanol", "cas": "64-17-5"},
+        {"name": "1-propanol", "cas": "71-23-8"},
+        {"name": "1-butanol", "cas": "71-36-3"},
+        {"name": "2-propanol", "cas": "67-63-0"},
+        {"name": "cyclohexanol", "cas": "108-93-0"},
+        {"name": "benzyl alcohol", "cas": "100-51-6"},
+        {"name": "methanol", "cas": "67-56-1"},
+        {"name": "1-pentanol", "cas": "71-41-0"},
+        {"name": "tert-butanol", "cas": "75-65-0"},
+        {"name": "1-hexanol", "cas": "111-27-3"}
+      ]
+    }
+  ]
+}

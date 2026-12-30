@@ -1,35 +1,28 @@
 # Changelog
 
-## [Unreleased] — v1.3.1
+## [1.4.0] — 2026-12-30
 
-### Fixed
+### Changed
 
-- Amide and nitro rule calls were systematically overlap-limited. Gas-phase amide I
-  (about 1690–1775 cm⁻¹) now counts when an N–H stretch is also present, and the
-  amide overlap cap is lifted only for that phase-correct carbonyl plus N–H pair.
-  Aniline NH₂ bends, amino acids, esters, and phenolic O–H mimics stay capped.
-- Nitro assignments with a diagnostic NO₂ pair are no longer capped by local motifs
-  built from the same NO₂ bands. N-oxide and catechol ring-mode suppression is
-  unchanged when that diagnostic pair is absent. Anilides are not called nitro.
+- Carboxylic acid, aldehyde, and nitrile rule bands are phase-aware.
+- Supported amide and nitro calls require paired diagnostic bands. Imides are
+  flagged overlap-limited.
+- Phenol and aromatic rule evidence is improved.
+- A tentative gas amide requires an N–H stretch.
+- Ketone behavior is unchanged from v1.3.0.
+
+### Added
+
+- `scripts/eval_full_nist_split.py` scores an external NIST spectrum list and
+  reports per-group rule metrics, gas and condensed separately.
+- Public confounder manifests and fetch/evaluate scripts are included. Spectra
+  are not committed.
+- `benchmarks/nist_rule_tuning_spectra.csv` lists the spectra used for rule
+  tuning, so later evaluation can exclude them.
+- Opt-in `disabled_labels` and `suppress_nitro_reporting` rule options. Both are
+  off by default and do not change assignments unless requested.
 
 ### Notes
 
-- Tertiary amides use a separate resonance path: phase-calibrated C=O, a C–N
-  stretch near 1390–1432 cm⁻¹, and no N–H. The rule call stays tentative unless
-  the calibrated amide head is above its threshold.
-- Knowledge distillation (KD) model heads are unchanged; this release only adjusts
-  rule and guardrail interpretation.
-- Carboxylic acid calls are phase-aware: gas monomers need C=O near 1760–1805 cm⁻¹
-  plus free O–H near 3580 cm⁻¹; condensed dimers need C=O near 1680–1725 cm⁻¹ plus
-  broad O–H or O–H out-of-plane pairing. Ester, ketone, aldehyde, and anhydride
-  patterns are rejected.
-- Aldehyde calls require the aldehydic C–H Fermi doublet with the carbonyl, and
-  nitrile calls accept a sharp C≡N band near 2210–2260 cm⁻¹ while rejecting
-  alkyne C–H, CO₂, and higher-frequency isocyanate bands.
-- Condensed carboxylic acid calls require the O–H out-of-plane band near
-  900–960 cm⁻¹. Broad O–H support alone is not enough, because ketone and amide
-  envelopes overlap that region.
-- Ketone calls are demoted when aldehyde, amide, ester, or acid pairing explains
-  the carbonyl. Condensed aldehyde calls can use a weak Fermi doublet below the
-  peak-picking floor. Condensed acid carbonyls start at 1690 cm⁻¹ so
-  alpha-diketones are not called acids.
+- Knowledge distillation (KD) model heads are unchanged. This release adjusts
+  rule and guardrail interpretation only.

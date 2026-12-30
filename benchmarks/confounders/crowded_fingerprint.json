@@ -1,0 +1,27 @@
+{
+  "manifest_version": "1.0",
+  "name": "crowded_fingerprint",
+  "problem": "fingerprint",
+  "description": "Spectra with a dense fingerprint region.",
+  "expected_behavior": "Peak picking should finish on crowded spectra. Report how often amide, nitro, aromatic, and siloxane are called.",
+  "known_ambiguities": ["Heteroaromatic fingerprint", "Substituted aromatics"],
+  "classes": [
+    {
+      "class_id": "crowded_candidate",
+      "role": "supporting",
+      "label": "crowded",
+      "smarts": null,
+      "minimum_count": 5,
+      "compounds": [
+        {"name": "quinoline", "cas": "91-22-5"},
+        {"name": "indole", "cas": "120-72-9"},
+        {"name": "carbazole", "cas": "86-74-8"},
+        {"name": "nicotinamide", "cas": "98-92-0"},
+        {"name": "caffeine", "cas": "58-08-2"},
+        {"name": "vanillin", "cas": "121-33-5"},
+        {"name": "aspirin", "cas": "50-78-2"},
+        {"name": "phthalic anhydride", "cas": "85-44-9"}
+      ]
+    }
+  ]
+}

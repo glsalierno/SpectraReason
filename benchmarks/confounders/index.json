@@ -1,0 +1,13 @@
+{
+  "manifest_version": "1.0",
+  "source": "NIST Chemistry WebBook IR JCAMP",
+  "panels": [
+    "amide_vs_enamine",
+    "nitro_vs_n_oxide",
+    "siloxane_vs_C_O",
+    "phenol_vs_alcohol",
+    "pyrrole_vs_secondary_amine",
+    "ATR_artifacts",
+    "crowded_fingerprint"
+  ]
+}

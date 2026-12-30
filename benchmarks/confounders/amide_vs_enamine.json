@@ -1,0 +1,87 @@
+{
+  "manifest_version": "1.0",
+  "name": "amide_vs_enamine",
+  "problem": "amide",
+  "description": "Amide C=O/N-H versus enamine, pyrrole N-H, imide, and conjugated amide.",
+  "expected_behavior": "True amides may be called amide. Enamines, pyrroles, and imides should not be called supported amide unless the spectrum shows an amide carbonyl pair.",
+  "known_ambiguities": ["Imide twin carbonyls", "Pyrrole N-H", "Conjugated amide I shift"],
+  "classes": [
+    {
+      "class_id": "amide_positive",
+      "role": "true_positive",
+      "label": "amide",
+      "smarts": "C(=O)N",
+      "minimum_count": 10,
+      "compounds": [
+        {"name": "acetamide", "cas": "60-35-5"},
+        {"name": "benzamide", "cas": "55-21-0"},
+        {"name": "caprolactam", "cas": "105-60-2"},
+        {"name": "N,N-dimethylformamide", "cas": "68-12-2"},
+        {"name": "N-methylacetamide", "cas": "79-16-3"},
+        {"name": "formamide", "cas": "75-12-7"},
+        {"name": "acetanilide", "cas": "103-84-4"},
+        {"name": "N,N-dimethylacetamide", "cas": "127-19-5"},
+        {"name": "propanamide", "cas": "79-05-0"},
+        {"name": "butanamide", "cas": "541-35-5"},
+        {"name": "N-ethylacetamide", "cas": "625-50-3"}
+      ]
+    },
+    {
+      "class_id": "amide_hn_enamine",
+      "role": "hard_negative",
+      "label": "enamine",
+      "smarts": "[CX3]=[CX3][NX3]",
+      "minimum_count": 2,
+      "compounds": [
+        {"name": "1-morpholinocyclopentene", "cas": "936-52-7"},
+        {"name": "3-aminocrotononitrile", "cas": "1118-61-2"}
+      ]
+    },
+    {
+      "class_id": "amide_hn_pyrrole",
+      "role": "hard_negative",
+      "label": "pyrrole",
+      "smarts": "[nH]1cccc1",
+      "minimum_count": 8,
+      "compounds": [
+        {"name": "pyrrole", "cas": "109-97-7"},
+        {"name": "indole", "cas": "120-72-9"},
+        {"name": "carbazole", "cas": "86-74-8"},
+        {"name": "2-methylpyrrole", "cas": "636-41-9"},
+        {"name": "3-methylindole", "cas": "83-34-1"},
+        {"name": "imidazole", "cas": "288-32-4"},
+        {"name": "benzimidazole", "cas": "51-17-2"},
+        {"name": "2,5-dimethylpyrrole", "cas": "625-84-3"}
+      ]
+    },
+    {
+      "class_id": "amide_hn_imide",
+      "role": "hard_negative",
+      "label": "imide",
+      "smarts": "C(=O)NC(=O)",
+      "minimum_count": 5,
+      "compounds": [
+        {"name": "succinimide", "cas": "123-56-8"},
+        {"name": "phthalimide", "cas": "85-41-6"},
+        {"name": "N-hydroxysuccinimide", "cas": "6066-82-6"},
+        {"name": "maleimide", "cas": "541-59-3"},
+        {"name": "glutarimide", "cas": "1121-89-7"}
+      ]
+    },
+    {
+      "class_id": "amide_hn_conjugated_amide",
+      "role": "true_positive",
+      "label": "conjugated amide",
+      "smarts": "C(=O)N",
+      "minimum_count": 5,
+      "compounds": [
+        {"name": "nicotinamide", "cas": "98-92-0"},
+        {"name": "acrylamide", "cas": "79-06-1"},
+        {"name": "methacrylamide", "cas": "79-39-0"},
+        {"name": "2-furamide", "cas": "609-38-1"},
+        {"name": "acetaminophen", "cas": "103-90-2"},
+        {"name": "2-acetamidophenol", "cas": "614-80-2"}
+      ]
+    }
+  ]
+}

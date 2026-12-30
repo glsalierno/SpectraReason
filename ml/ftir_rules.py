@@ -11,6 +11,7 @@ import numpy as np
 
 from ml.ftir_band_library import format_band_row, load_band_library
 from ml.ftir_guardrails import match_map_with_gas_amide_i
+from ml.report_suppression import disabled_labels_from_config, nitro_reporting_suppressed
 
 Confidence = Literal["high", "medium", "low"]
 
@@ -491,9 +492,12 @@ def assign_functional_groups_from_evidence(
     match_map = match_map_with_gas_amide_i(_match_map(evidence), evidence)
     assignments: dict[str, Any] = {}
     active_rules = get_effective_fg_rules(cfg)
+    disabled_labels = disabled_labels_from_config(cfg)
     ratios = evidence.get("ratios") or {}
 
     for label, spec in active_rules.items():
+        if label in disabled_labels:
+            continue
         required = list(spec.get("required") or [])
         required_any_groups: list[list[str]] = list(spec.get("required_any_groups") or [])
         supporting = list(spec.get("supporting") or [])
@@ -709,7 +713,12 @@ def assign_functional_groups_from_evidence(
     if mode == "v3":
         from ml.ftir_guardrails import apply_v3_guardrails, annotate_non_guarded_labels
 
-        extra = apply_v3_guardrails(assignments, evidence, ontology=str(cfg.get("ontology") or "v3"))
+        extra = apply_v3_guardrails(
+            assignments,
+            evidence,
+            ontology=str(cfg.get("ontology") or "v3"),
+            suppress_nitro_reporting=nitro_reporting_suppressed(cfg),
+        )
         ambiguity_labels = list(extra.get("ambiguity_labels") or [])
         guardrails_diagnostics = list(extra.get("diagnostics") or [])
         guardrails_version = str(extra.get("version") or "v3_guarded")

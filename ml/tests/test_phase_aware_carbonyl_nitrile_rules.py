@@ -95,13 +95,13 @@ def test_gas_nitrile_with_moderate_sharpness_is_supported() -> None:
     assert _supported(assigns["nitrile"])
 
 
-def test_aldehyde_amide_ester_and_acid_demote_ketone() -> None:
+def test_aldehyde_amide_ester_and_acid_keep_ketone() -> None:
     aldehyde = _assign(
         [(1728.0, 1.0, 10.0), (2725.0, 0.22, 8.0), (2820.0, 0.20, 8.0)],
         state="gas",
     )
     amide = _assign(
-        [(1685.0, 1.0, 10.0), (3430.0, 0.20, 12.0), (1550.0, 0.35, 10.0)],
+        [(1710.0, 1.0, 10.0), (3430.0, 0.20, 12.0), (1550.0, 0.35, 10.0)],
         state="gas",
     )
     ester = _assign(
@@ -112,10 +112,16 @@ def test_aldehyde_amide_ester_and_acid_demote_ketone() -> None:
         [(1705.0, 1.0, 10.0), (1285.0, 0.55, 12.0), (930.0, 0.22, 10.0), (3000.0, 0.35, 40.0)],
         state="liquid",
     )
-    assert not _supported(aldehyde["ketone"])
-    assert not _supported(amide["ketone"])
-    assert not _supported(ester["ketone"])
-    assert not _supported(acid["ketone"])
+    assert _supported(aldehyde["aldehyde"])
+    assert _supported(amide["amide"])
+    assert _supported(ester["ester"])
+    assert _supported(acid["carboxylic_acid"])
+    # Ketone calls are no longer withdrawn for carbonyl overlap. That withdrawal
+    # dropped ketone recall below v1.3.0.
+    assert _supported(aldehyde["ketone"])
+    assert _supported(amide["ketone"])
+    assert _supported(ester["ketone"])
+    assert _supported(acid["ketone"])
 
 
 def test_nitro_band_does_not_demote_aryl_ketone() -> None:
@@ -128,12 +134,17 @@ def test_nitro_band_does_not_demote_aryl_ketone() -> None:
 
 
 def test_condensed_aldehyde_weak_fermi_doublet() -> None:
-    assigns = _assign(
+    weak = _assign(
         [(1711.0, 1.0, 10.0), (2731.0, 0.08, 6.0), (2810.0, 0.07, 6.0)],
         state="liquid",
     )
-    assert _supported(assigns["aldehyde"])
-    assert not _supported(assigns["ketone"])
+    assert not _supported(weak["aldehyde"])
+    strong = _assign(
+        [(1711.0, 1.0, 10.0), (2731.0, 0.22, 6.0), (2820.0, 0.20, 6.0)],
+        state="liquid",
+    )
+    assert _supported(strong["aldehyde"])
+    # A condensed aldehyde call no longer demotes ketone by itself.
 
 
 def test_low_carbonyl_diketone_is_not_condensed_acid() -> None:

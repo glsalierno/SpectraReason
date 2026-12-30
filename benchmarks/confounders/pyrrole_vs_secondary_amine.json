@@ -1,0 +1,42 @@
+{
+  "manifest_version": "1.0",
+  "name": "pyrrole_vs_secondary_amine",
+  "problem": "amine",
+  "description": "Pyrrole N-H versus secondary amine N-H.",
+  "expected_behavior": "Secondary amines may be called amine. Pyrroles should not be called supported secondary amine solely from an N-H stretch.",
+  "known_ambiguities": ["Indole N-H", "Aniline N-H"],
+  "classes": [
+    {
+      "class_id": "secondary_amine_positive",
+      "role": "true_positive",
+      "label": "amine",
+      "smarts": "[NX3;H1;!$(NC=O)]",
+      "minimum_count": 8,
+      "compounds": [
+        {"name": "diethylamine", "cas": "109-89-7"},
+        {"name": "dipropylamine", "cas": "142-84-7"},
+        {"name": "piperidine", "cas": "110-89-4"},
+        {"name": "morpholine", "cas": "110-91-8"},
+        {"name": "dibutylamine", "cas": "111-92-2"},
+        {"name": "pyrrolidine", "cas": "123-75-1"},
+        {"name": "N-methylaniline", "cas": "100-61-8"},
+        {"name": "diisopropylamine", "cas": "108-18-9"}
+      ]
+    },
+    {
+      "class_id": "pyrrole_negative",
+      "role": "hard_negative",
+      "label": "pyrrole",
+      "smarts": "[nH]1cccc1",
+      "minimum_count": 5,
+      "compounds": [
+        {"name": "pyrrole", "cas": "109-97-7"},
+        {"name": "indole", "cas": "120-72-9"},
+        {"name": "carbazole", "cas": "86-74-8"},
+        {"name": "2-methylpyrrole", "cas": "636-41-9"},
+        {"name": "3-methylindole", "cas": "83-34-1"},
+        {"name": "2,5-dimethylpyrrole", "cas": "625-84-3"}
+      ]
+    }
+  ]
+}

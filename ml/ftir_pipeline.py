@@ -18,6 +18,11 @@ from ml.ftir_guardrails import (
     demote_ketone_after_tertiary_amide,
     promote_tertiary_amide_with_ml,
 )
+from ml.report_suppression import (
+    apply_nitro_suppression,
+    filter_nitro_band_matches,
+    nitro_reporting_suppressed,
+)
 from ml.ftir_rules import assign_functional_groups_from_evidence
 from ml.student_onnx_infer import infer_phase_from_metadata
 
@@ -69,6 +74,10 @@ def run_evidence_first_pipeline(
         }
     if rules_config and rules_config.get("post_rules"):
         ru_cfg["post_rules"] = rules_config["post_rules"]
+    if rules_config and rules_config.get("disabled_labels"):
+        ru_cfg["disabled_labels"] = list(rules_config.get("disabled_labels") or [])
+    if rules_config and rules_config.get("suppress_nitro_reporting"):
+        ru_cfg["suppress_nitro_reporting"] = True
 
     from ml.ftir_atr import merge_measurement_into_metadata, resolve_atr_context
 
@@ -81,6 +90,8 @@ def run_evidence_first_pipeline(
     )
     md = merge_measurement_into_metadata(md, measurement)
     evidence = extract_spectral_evidence(wn, y, peaks=peaks, config=ev_cfg, md=md)
+    if nitro_reporting_suppressed(rules_config):
+        evidence["band_matches"] = filter_nitro_band_matches(list(evidence.get("band_matches") or []))
     # Record phase for rule discriminators without changing band-library windows
     # (gas ester C=O shifts only when the caller already passed state/phase in md).
     if "phase" not in md or not str(md.get("phase") or "").strip():
@@ -280,7 +291,7 @@ def run_evidence_first_pipeline(
     measurement = dict(measurement)
     measurement["phase"] = phase
 
-    return {
+    out = {
         "evidence": evidence,
         "rule_assignments": rule_result,
         "ml_refinement": {
@@ -301,6 +312,9 @@ def run_evidence_first_pipeline(
         "phase": phase,
         "n_heads": n_heads,
     }
+    if nitro_reporting_suppressed(rules_config):
+        apply_nitro_suppression(out)
+    return out
 
 
 def _build_consensus(
