@@ -15,6 +15,10 @@
 
 ### Fixed
 
+- Condensed phenol supported calls now need O–H, phenolic C–O, and ring
+  evidence. Condensed ketone calls are no longer withdrawn only because an acid
+  or aldehyde call is also supported. Weak amide and urethane matches stay
+  overlap-limited rather than tentative.
 - Nitro, amide, aldehyde, and urethane supported calls were tightened after the
   broader NIST check. A supported nitro call now needs a strong
   asymmetric/symmetric pair. Supported amide and aldehyde calls need stronger

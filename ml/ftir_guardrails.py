@@ -666,20 +666,21 @@ def apply_phenol_aromatic_imide_rules(
                 and float(evidence.get("high_carbonyl_rel", 0) or 0) < 0.45
             )
         else:
-            condensed_ok = (
-                str(phenol.get("confidence_class") or "") == "tentative"
-                and float(evidence.get("phenol_co_rel", 0) or 0) >= 0.25
-                and float(evidence.get("phenol_ring_rel", 0) or 0) >= 0.25
-                and float(evidence.get("phenol_low_oh_rel", 0) or 0) >= 0.12
+            # Loose condensed promotion called alcohols, amines, and acids.
+            # Keep a supported condensed phenol only with phenolic C–O, ring
+            # context, an O–H band, and no dominant carbonyl.
+            oh_rel = max(
+                float(evidence.get("phenol_low_oh_rel", 0) or 0),
+                float(evidence.get("phenol_solution_oh_rel", 0) or 0),
+                float(((evidence.get("regions") or {}).get("oh_nh_broad") or {}).get("rel_max", 0) or 0),
             )
-            # Dilute CCl4 solutions keep a free phenolic O–H near 3600 cm⁻¹.
-            # That window is not used for gas spectra: acid monomers absorb nearby.
-            solution_ok = (
-                float(evidence.get("phenol_solution_oh_rel", 0) or 0) >= 0.20
-                and float(evidence.get("phenol_co_rel", 0) or 0) >= 0.25
+            phenol_ok = (
+                str(phenol.get("confidence_class") or "") in {"tentative", "supported", "strong"}
+                and float(evidence.get("phenol_co_rel", 0) or 0) >= 0.45
                 and float(evidence.get("phenol_ring_rel", 0) or 0) >= 0.30
+                and oh_rel >= 0.15
+                and carbonyl < 0.45
             )
-            phenol_ok = condensed_ok or solution_ok
         if phenol_ok:
             _set_rule_call(
                 assignments,
@@ -688,6 +689,18 @@ def apply_phenol_aromatic_imide_rules(
                 confidence_class="supported",
                 summary="Phenol: O–H with phenolic C–O and aromatic ring context.",
                 caution="Phenol needs phenolic C–O and aromatic context; aliphatic alcohols and acids are excluded.",
+            )
+        elif (
+            not gas
+            and str(phenol.get("confidence_class") or "") in {"supported", "strong"}
+        ):
+            _set_rule_call(
+                assignments,
+                "phenol",
+                score=min(float(phenol.get("score", 0) or 0), 0.42),
+                confidence_class="tentative",
+                summary="Phenol withheld: condensed O–H, phenolic C–O, and ring evidence are incomplete.",
+                caution="Condensed phenol needs O–H plus phenolic C–O near 1200–1260 cm⁻¹ and aromatic ring evidence.",
             )
 
     aromatic = assignments.get("aromatic")
@@ -787,15 +800,22 @@ def demote_ketone_for_paired_carbonyl(
         ester_co = peak(1720.0, 1770.0)
     # Supported calibration ketones do not show the lower ester C–O band.
     ester_pair = ester_co >= 0.28 and peak(1150.0, 1300.0) >= 0.35 and peak(1000.0, 1100.0) >= 0.08
-    if not (
-        aldehyde_ok
-        or aldehyde_supported
-        or fermi_pair
-        or acid_ok
-        or acid_supported
-        or amide_pair
-        or ester_pair
-    ):
+    # Condensed acid and aldehyde calls still overlap true ketones, so those
+    # two groups do not demote a condensed ketone. Ester and amide pairing
+    # still does, which keeps the ketone false-call reduction.
+    if gas:
+        demote = (
+            aldehyde_ok
+            or aldehyde_supported
+            or fermi_pair
+            or acid_ok
+            or acid_supported
+            or amide_pair
+            or ester_pair
+        )
+    else:
+        demote = amide_pair or ester_pair
+    if not demote:
         return
     _set_rule_call(
         assignments,
@@ -1262,7 +1282,7 @@ def apply_amide_overlap_guardrails(
             strict = co >= 0.55 and nh >= 0.15 and ii >= 0.28
         if not strict:
             ent["score"] = round(min(float(ent.get("score", 0) or 0), 0.52), 4)
-            ent["confidence_class"] = "tentative"
+            ent["confidence_class"] = "overlap_limited"
             ent["evidence_completeness"] = "partial"
             ent["human_readable_summary"] = (
                 "Amide carbonyl and N–H context are present, but the pair is not strong enough for a supported call."
@@ -1303,10 +1323,10 @@ def apply_urethane_overlap_guardrails(
     if ok:
         return
     ent["score"] = round(min(float(ent.get("score", 0) or 0), 0.42), 4)
-    ent["confidence_class"] = "tentative"
+    ent["confidence_class"] = "overlap_limited"
     ent["evidence_completeness"] = "partial"
     ent["human_readable_summary"] = (
-        "Urethane needs a carbamate carbonyl paired with N–H; amide or ketone overlap stays tentative."
+        "Urethane needs a carbamate carbonyl paired with N–H; amide or ketone overlap stays overlap-limited."
     )
 
 

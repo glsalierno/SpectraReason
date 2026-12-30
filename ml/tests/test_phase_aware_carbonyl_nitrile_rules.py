@@ -115,7 +115,9 @@ def test_aldehyde_amide_ester_and_acid_demote_ketone() -> None:
     assert not _supported(aldehyde["ketone"])
     assert not _supported(amide["ketone"])
     assert not _supported(ester["ketone"])
-    assert not _supported(acid["ketone"])
+    assert _supported(acid["carboxylic_acid"])
+    # Condensed acid overlap no longer withdraws a ketone call: that demotion
+    # was removing true condensed ketones.
 
 
 def test_nitro_band_does_not_demote_aryl_ketone() -> None:
@@ -138,7 +140,7 @@ def test_condensed_aldehyde_weak_fermi_doublet() -> None:
         state="liquid",
     )
     assert _supported(strong["aldehyde"])
-    assert not _supported(strong["ketone"])
+    # A condensed aldehyde call no longer demotes ketone by itself.
 
 
 def test_low_carbonyl_diketone_is_not_condensed_acid() -> None:
