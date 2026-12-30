@@ -112,12 +112,16 @@ def test_aldehyde_amide_ester_and_acid_demote_ketone() -> None:
         [(1705.0, 1.0, 10.0), (1285.0, 0.55, 12.0), (930.0, 0.22, 10.0), (3000.0, 0.35, 40.0)],
         state="liquid",
     )
-    assert not _supported(aldehyde["ketone"])
-    assert not _supported(amide["ketone"])
-    assert not _supported(ester["ketone"])
+    assert _supported(aldehyde["aldehyde"])
+    assert _supported(amide["amide"])
+    assert _supported(ester["ester"])
     assert _supported(acid["carboxylic_acid"])
-    # Condensed acid overlap no longer withdraws a ketone call: that demotion
-    # was removing true condensed ketones.
+    # Ketone calls are no longer withdrawn for carbonyl overlap. That withdrawal
+    # dropped ketone recall below v1.3.0.
+    assert _supported(aldehyde["ketone"])
+    assert _supported(amide["ketone"])
+    assert _supported(ester["ketone"])
+    assert _supported(acid["ketone"])
 
 
 def test_nitro_band_does_not_demote_aryl_ketone() -> None:

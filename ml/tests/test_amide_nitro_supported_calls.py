@@ -121,9 +121,11 @@ def test_tertiary_amide_path_stays_tentative_until_ml_agrees() -> None:
         state="gas",
     )
     assert assigns["amide"].get("tertiary_amide_path") is True
-    assert assigns["amide"]["confidence_class"] == "tentative"
+    # Gas tertiary amides have no N–H stretch, so the rule call stays overlap-limited
+    # until the calibrated amide head agrees.
+    assert assigns["amide"]["confidence_class"] == "overlap_limited"
     promote_tertiary_amide_with_ml(assigns, amide_probability=0.20, amide_threshold=0.49)
-    assert assigns["amide"]["confidence_class"] == "tentative"
+    assert assigns["amide"]["confidence_class"] == "overlap_limited"
     promote_tertiary_amide_with_ml(assigns, amide_probability=0.92, amide_threshold=0.49)
     assert _supported(assigns["amide"]), assigns["amide"]
 

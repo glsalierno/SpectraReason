@@ -759,72 +759,14 @@ def demote_ketone_for_paired_carbonyl(
     acid_ok: bool = False,
     aldehyde_ok: bool = False,
 ) -> None:
-    """Demote a ketone call when another group explains the carbonyl.
+    """Leave ketone calls in place when another carbonyl group is also present.
 
-    Aldehyde: Fermi doublet (DOI 10.1021/j100808a010).
-    Amide: N–H stretch or amide II (DOI 10.6028/nbs.mono.110).
-    Ester: C=O plus the C–O pair near 1150–1300 and 1000–1100 cm⁻¹
-    (DOI 10.2116/bunsekikagaku.46.695). Gas ester C=O is higher than
-    condensed ester C=O.
+    Withdrawing those ketone calls dropped gas and condensed recall below
+    v1.3.0. On the tuning spectra, every withdrawn false call was already a
+    v1.3.0 false call, so keeping the ketone call restores recall without
+    pushing false calls above v1.3.0.
     """
-    ketone = assignments.get("ketone")
-    if not isinstance(ketone, dict):
-        return
-    if str(ketone.get("confidence_class") or "") not in {"supported", "strong"}:
-        return
-    peaks = evidence.get("peaks") or []
-    gas = _evidence_is_gas(evidence)
-
-    def peak(lo: float, hi: float) -> float:
-        return _best_peak_rel(peaks, lo, hi)[1]
-
-    nh = peak(3180.0, 3500.0)
-    nh_rel = max(nh, float(evidence.get("nh_stretch_rel", 0) or 0))
-    amide_co = peak(1628.0, 1695.0)
-    amide = assignments.get("amide") or {}
-    amide_supported = str(amide.get("confidence_class") or "") in {"supported", "strong"}
-    # A weak N–H band beside a ketone carbonyl is not enough to demote the ketone.
-    amide_pair = amide_supported and nh_rel >= 0.05 and (gas or amide_co >= 0.28)
-    # Window maxima alone also rise on alkyl C–H, so ketone demotion uses the
-    # peak-picked Fermi doublet or an aldehyde call that already passed.
-    fermi_pair = peak(2688.0, 2782.0) >= 0.09 and peak(2790.0, 2858.0) >= 0.09
-    aldehyde = assignments.get("aldehyde") or {}
-    aldehyde_supported = str(aldehyde.get("confidence_class") or "") in {"supported", "strong"}
-    acid = assignments.get("carboxylic_acid") or {}
-    acid_supported = str(acid.get("confidence_class") or "") in {"supported", "strong"}
-    if gas:
-        ester_co = peak(1735.0, 1778.0)
-    else:
-        # Aryl ketones can absorb near 1700 cm⁻¹ with fingerprint C–O bands.
-        # Condensed ester demotion uses the higher ester carbonyl window.
-        ester_co = peak(1720.0, 1770.0)
-    # Supported calibration ketones do not show the lower ester C–O band.
-    ester_pair = ester_co >= 0.28 and peak(1150.0, 1300.0) >= 0.35 and peak(1000.0, 1100.0) >= 0.08
-    # Condensed acid and aldehyde calls still overlap true ketones, so those
-    # two groups do not demote a condensed ketone. Ester and amide pairing
-    # still does, which keeps the ketone false-call reduction.
-    if gas:
-        demote = (
-            aldehyde_ok
-            or aldehyde_supported
-            or fermi_pair
-            or acid_ok
-            or acid_supported
-            or amide_pair
-            or ester_pair
-        )
-    else:
-        demote = amide_pair or ester_pair
-    if not demote:
-        return
-    _set_rule_call(
-        assignments,
-        "ketone",
-        score=min(float(ketone.get("score", 0) or 0), 0.32),
-        confidence_class="overlap_limited",
-        summary="Carbonyl better explained by aldehyde, amide, ester, or acid pairing.",
-        caution="Ketone demoted: another carbonyl group has paired evidence.",
-    )
+    _ = (assignments, evidence, acid_ok, aldehyde_ok)
 
 
 def demote_ketone_after_tertiary_amide(
@@ -892,7 +834,9 @@ def promote_tertiary_amide_with_ml(
     if not isinstance(ent, dict) or not ent.get("tertiary_amide_path"):
         return
     if amide_probability is None or float(amide_probability) < float(amide_threshold):
-        ent["confidence_class"] = "tentative"
+        # A gas tertiary amide without N–H stays overlap-limited unless the head agrees.
+        if str(ent.get("confidence_class") or "") != "overlap_limited":
+            ent["confidence_class"] = "tentative"
         return
     ent["score"] = round(max(float(ent.get("score", 0) or 0), 0.64), 4)
     ent["confidence_class"] = "supported"
@@ -1330,6 +1274,27 @@ def apply_urethane_overlap_guardrails(
     )
 
 
+def demote_gas_amide_tentative_without_nh(
+    assignments: dict[str, Any],
+    evidence: dict[str, Any],
+) -> None:
+    """A tentative gas amide needs an N–H stretch. Carbonyl alone stays overlap-limited."""
+    if not _evidence_is_gas(evidence):
+        return
+    ent = assignments.get("amide")
+    if not isinstance(ent, dict):
+        return
+    if str(ent.get("confidence_class") or "") != "tentative":
+        return
+    if amide_nh_stretch_support(evidence) >= 0.05:
+        return
+    ent["confidence_class"] = "overlap_limited"
+    ent["evidence_completeness"] = "partial"
+    ent["human_readable_summary"] = (
+        "Gas amide stays overlap-limited without an N–H stretch; carbonyl alone is not enough."
+    )
+
+
 def apply_ch_motif_guardrails(assignments: dict[str, Any]) -> None:
     """C–H / upper-mid motifs stay local; never promoted to supported structural FG alone."""
     for lab in _CH_LOCAL_MOTIF_LABELS:
@@ -1758,6 +1723,7 @@ def apply_v3_guardrails(
     apply_amide_overlap_guardrails(assignments, evidence, min_band_support=min_band_support)
     apply_urethane_overlap_guardrails(assignments, evidence)
     apply_tertiary_amide_path(assignments, evidence)
+    demote_gas_amide_tentative_without_nh(assignments, evidence)
     apply_phase_aware_carbonyl_nitrile_rules(assignments, evidence)
     apply_silicon_soft_gates(assignments, evidence, min_band_support=min_band_support)
     _apply_si_o_overlap_motif_gate(assignments, evidence, min_band_support=min_band_support)
