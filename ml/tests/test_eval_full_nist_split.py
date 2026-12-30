@@ -41,6 +41,13 @@ def test_seed_13_split_keeps_a_molecule_on_one_side() -> None:
     assert again == mask
 
 
+def test_panel_cas_reads_confounder_manifests() -> None:
+    mod = _load()
+    cas = mod.panel_cas_from_manifests(ROOT / "benchmarks" / "confounders")
+    assert "108-95-2" in cas
+    assert len(cas) >= 20
+
+
 def test_phase_from_state() -> None:
     mod = _load()
     assert mod.phase_from_state("gas") == "gas"

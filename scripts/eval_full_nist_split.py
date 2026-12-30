@@ -1,12 +1,17 @@
-"""Score rule calls on a molecule-grouped NIST test split.
+"""Score rule calls on a local NIST IR corpus and its seed-13 test split.
 
-Spectra and the compound table stay outside the repository. The default split
-is GroupShuffleSplit with test_size 0.2 and random_state 13, grouped by
-InChIKey when present and otherwise by CAS.
+Spectra and the compound table stay outside the repository. The rule layer is
+scored on every supplied spectrum. The seed-13 molecule-grouped test split
+(GroupShuffleSplit, test_size 0.2, random_state 13) is reported separately.
+Model-head metrics, when requested, are computed on that test split only.
 
 Reports per-group TP, FP, FN, recall, and false-call rate with Wilson 95%
 intervals, separately for gas and condensed spectra, for supported calls and
-for supported-or-tentative calls.
+for supported-or-tentative calls. Panel CAS numbers can be flagged and
+excluded in a sensitivity check.
+
+The script does not download spectra and does not substitute a smaller corpus
+when --require-n is set.
 """
 
 from __future__ import annotations
@@ -117,6 +122,25 @@ def _called(confidence: str, mode: str) -> bool:
     return confidence in TENTATIVE
 
 
+def panel_cas_from_manifests(manifest_dir: Path) -> set[str]:
+    cas: set[str] = set()
+    if not manifest_dir.is_dir():
+        return cas
+    for path in sorted(manifest_dir.glob("*.json")):
+        if path.name == "index.json":
+            continue
+        panel = json.loads(path.read_text(encoding="utf-8"))
+        for klass in panel.get("classes") or []:
+            for item in klass.get("compounds") or []:
+                if isinstance(item, dict) and item.get("cas"):
+                    cas.add(str(item["cas"]).strip())
+    return cas
+
+
+def load_cas_list(path: Path) -> set[str]:
+    return {line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()}
+
+
 def score_counts(rows: list[dict[str, Any]], labels: tuple[str, ...], mode: str) -> dict[str, Any]:
     report: dict[str, Any] = {}
     for phase in ("gas", "condensed"):
@@ -183,8 +207,11 @@ def main() -> None:
     parser.add_argument("--out", required=True, help="JSON report path")
     parser.add_argument("--seed", type=int, default=13)
     parser.add_argument("--test-size", type=float, default=0.2)
-    parser.add_argument("--split", choices=("test", "train", "all"), default="test")
-    parser.add_argument("--ml-mode", choices=("none", "both"), default="both")
+    parser.add_argument("--split", choices=("test", "train", "all"), default="all")
+    parser.add_argument("--ml-mode", choices=("none", "both"), default="none")
+    parser.add_argument("--require-n", type=int, default=0, help="Exit unless this many spectra are scored")
+    parser.add_argument("--panel-manifests", default="", help="Directory of tuning-panel JSON manifests")
+    parser.add_argument("--panel-cas", default="", help="Optional extra CAS list used in tuning panels")
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
 
@@ -218,26 +245,50 @@ def main() -> None:
         )
     prepared.sort(key=lambda row: (row["cas"], row["file"]))
     mask = assign_test_mask([row["group"] for row in prepared], test_size=args.test_size, seed=args.seed)
+    for row, keep in zip(prepared, mask):
+        row["test_split"] = bool(keep)
+    panel_cas: set[str] = set()
+    if args.panel_manifests:
+        panel_cas |= panel_cas_from_manifests(Path(args.panel_manifests))
+    if args.panel_cas:
+        panel_cas |= load_cas_list(Path(args.panel_cas))
+    for row in prepared:
+        row["panel"] = row["cas"] in panel_cas
+
     if args.split == "test":
-        selected = [row for row, keep in zip(prepared, mask) if keep]
+        selected = [row for row in prepared if row["test_split"]]
     elif args.split == "train":
-        selected = [row for row, keep in zip(prepared, mask) if not keep]
+        selected = [row for row in prepared if not row["test_split"]]
     else:
-        selected = prepared
+        selected = list(prepared)
     if args.limit:
         selected = selected[: args.limit]
+    if args.require_n and len(selected) != args.require_n:
+        raise SystemExit(
+            f"required {args.require_n} spectra, found {len(selected)}; refusing to score a different corpus"
+        )
 
+    # Rule calls stay model-free on the full corpus. Model heads, if requested,
+    # are applied only on the held-out test split.
     scored: list[dict[str, Any]] = []
     for i, row in enumerate(selected, start=1):
+        use_ml = args.ml_mode == "both" and bool(row["test_split"])
         try:
-            calls = run_rules(Path(row["file"]), phase=row["phase"], title=row["title"], ml_mode=args.ml_mode)
+            calls = run_rules(
+                Path(row["file"]),
+                phase=row["phase"],
+                title=row["title"],
+                ml_mode="both" if use_ml else "none",
+            )
         except Exception:
             skipped["pipeline"] += 1
             continue
-        scored.append({**row, "calls": calls})
+        scored.append({**row, "calls": calls, "ml_applied": use_ml})
         if i % 100 == 0:
             print(f"scored {i}/{len(selected)}", flush=True)
 
+    test_rows = [row for row in scored if row["test_split"]]
+    held_rows = [row for row in scored if not row["panel"]]
     report = {
         "seed": args.seed,
         "test_size": args.test_size,
@@ -245,9 +296,22 @@ def main() -> None:
         "ml_mode": args.ml_mode,
         "n_corpus": len(prepared),
         "n_scored": len(scored),
+        "n_test_split": len(test_rows),
+        "n_panel_flagged": sum(1 for row in scored if row["panel"]),
+        "panel_cas": sorted(panel_cas),
         "skipped": dict(skipped),
-        "supported": score_counts(scored, TRAINABLE_SPECIFIC_V4, "supported"),
-        "supported_or_tentative": score_counts(scored, TRAINABLE_SPECIFIC_V4, "tentative"),
+        "all": {
+            "supported": score_counts(scored, TRAINABLE_SPECIFIC_V4, "supported"),
+            "supported_or_tentative": score_counts(scored, TRAINABLE_SPECIFIC_V4, "tentative"),
+        },
+        "test_split": {
+            "supported": score_counts(test_rows, TRAINABLE_SPECIFIC_V4, "supported"),
+            "supported_or_tentative": score_counts(test_rows, TRAINABLE_SPECIFIC_V4, "tentative"),
+        },
+        "excluding_panel_spectra": {
+            "supported": score_counts(held_rows, TRAINABLE_SPECIFIC_V4, "supported"),
+            "supported_or_tentative": score_counts(held_rows, TRAINABLE_SPECIFIC_V4, "tentative"),
+        },
     }
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
