@@ -262,7 +262,7 @@ def spectrum_needs_review(pipeline: dict[str, Any], *, ml_enabled: bool) -> tupl
     for _lab, ent in assigns.items():
         cc = str(ent.get("confidence_class") or "")
         sc = float(ent.get("score", 0) or 0)
-        if sc >= 0.45 and cc in ("strong", "supported"):
+        if sc >= 0.45 and cc in ("very_strong", "strong", "supported"):
             strongish += 1
     if strongish == 0 and len([x for x in assigns.values() if float(x.get("score", 0)) >= 0.25]) > 0:
         reasons.append("no strong/supported anchor")
@@ -280,7 +280,7 @@ def compute_card_status(pipeline: dict[str, Any], *, ml_enabled: bool) -> str:
     cautions = collect_pipeline_cautions(pipeline, max_total=8)
     assigns = (pipeline.get("rule_assignments") or {}).get("assignments") or {}
     has_strong = any(
-        float(e.get("score", 0) or 0) >= 0.55 and str(e.get("confidence_class") or "") == "strong"
+        float(e.get("score", 0) or 0) >= 0.55 and str(e.get("confidence_class") or "") in {"strong", "very_strong"}
         for e in assigns.values()
     )
     if has_strong and len(cautions) <= 2:
@@ -1109,7 +1109,7 @@ def spectrum_summary_row(
         )
     )
     has_high_confidence = any(
-        sc >= 0.52 and str(cc or "") in ("strong", "supported")
+        sc >= 0.52 and str(cc or "") in ("very_strong", "strong", "supported")
         for _lab, sc, cc in top_supported_assignments(pipeline, n=12)
     )
     has_major_cautions = len(caut_full_list) >= 4 or major_art

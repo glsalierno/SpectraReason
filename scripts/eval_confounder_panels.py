@@ -12,7 +12,7 @@ from pathlib import Path
 from lib.spectrum import load_processed_spectrum
 from ml.ftir_pipeline import run_evidence_first_pipeline
 
-SUPPORTED = {"supported", "strong"}
+SUPPORTED = {"supported", "strong", "very_strong"}
 
 
 def _state(path: Path) -> str:

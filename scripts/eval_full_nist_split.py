@@ -38,8 +38,8 @@ from lib.spectrum import load_processed_spectrum
 from ml.ftir_ontology import TRAINABLE_SPECIFIC_V4, infer_v4_specific_smarts
 from ml.ftir_pipeline import run_evidence_first_pipeline
 
-SUPPORTED = {"supported", "strong"}
-TENTATIVE = {"supported", "strong", "tentative"}
+SUPPORTED = {"supported", "strong", "very_strong"}
+TENTATIVE = {"supported", "strong", "very_strong", "tentative"}
 Z95 = 1.959963984540054
 
 

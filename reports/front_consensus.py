@@ -102,7 +102,7 @@ def nitro_is_supported(pipeline: dict[str, Any]) -> bool:
         return False
     if ec in ("single_band", "partial"):
         return False
-    return cc in ("strong", "supported") and ec == "complete"
+    return cc in ("very_strong", "strong", "supported") and ec == "complete"
 
 
 # --- Front-report evidence guards (v1.0.1) -------------------------------------
@@ -170,7 +170,7 @@ def nitrogen_stretch_corroborated(pipeline: dict[str, Any]) -> bool:
     n_ent = assigns.get("nitrogen_containing") or {}
     n_ids = {str(b) for b in n_ent.get("supporting_band_ids") or []}
     n_cc = str(n_ent.get("confidence_class") or "").lower()
-    return bool(n_ids & set(_N_STRETCH_BANDS)) and n_cc in ("strong", "supported")
+    return bool(n_ids & set(_N_STRETCH_BANDS)) and n_cc in ("very_strong", "strong", "supported")
 
 
 def nitrogen_family_from_ring_overlap_only(ent: dict[str, Any], pipeline: dict[str, Any]) -> bool:
@@ -242,7 +242,7 @@ def carbonyl_family_amide_label_unsupported(pipeline: dict[str, Any]) -> bool:
     """Carbonyl family evidence labelled "amide I" although the amide assignment itself is not supported."""
     assigns = (pipeline.get("rule_assignments") or {}).get("assignments") or {}
     amide = assigns.get("amide") or {}
-    amide_ok = str(amide.get("confidence_class") or "").lower() in ("strong", "supported")
+    amide_ok = str(amide.get("confidence_class") or "").lower() in ("very_strong", "strong", "supported")
     return not amide_ok
 
 
@@ -275,8 +275,12 @@ def professional_confidence_label(ent: dict[str, Any], pipeline: dict[str, Any],
         return "Local overlap only"
     if cc == "overlap_limited" or ec == "single_band":
         return "Supported with overlap"
+    if cc == "very_strong":
+        return "Very strong match"
     if cc == "strong" and ec == "complete":
         return "Strong match"
+    if cc == "band_match_only":
+        return "Band match only"
     if cc == "supported":
         return "Supported" if ec == "complete" else "Supported with overlap"
     if cc == "tentative":

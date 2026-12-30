@@ -12,7 +12,8 @@ import numpy as np
 
 from ml.ftir_evidence import extract_spectral_evidence
 from ml.ftir_ml_refinement import refine_assignments_with_ml
-from ml.ftir_rule_config import evidence_config_from_rules, rules_assign_config_from_rules
+from ml.ftir_kd_gate import apply_kd_confidence_gate, load_kd_probabilities
+from ml.ftir_rule_config import evidence_config_from_rules, resolve_kd_gate_variant, rules_assign_config_from_rules
 from ml.ftir_guardrails import (
     attach_interpretation_strength_v4,
     demote_ketone_after_tertiary_amide,
@@ -54,6 +55,7 @@ def run_evidence_first_pipeline(
     student_model_path: str | Path | None = None,
     student_heads: int | str | None = None,
     spectrum_is_processed: bool = False,
+    kd_gate_variant: str | None = None,
 ) -> dict[str, Any]:
     """
     Full pipeline: evidence → rules → optional ML → consensus.
@@ -262,6 +264,23 @@ def run_evidence_first_pipeline(
         amide_threshold=amide_thr,
     )
     demote_ketone_after_tertiary_amide((rule_result or {}).get("assignments") or {})
+    gate_variant = resolve_kd_gate_variant(kd_gate_variant)
+    assignments = (rule_result or {}).get("assignments") or {}
+    if gate_variant != "none":
+        gate_probs = {}
+        for block in (ml_basic, ml_subtle):
+            if isinstance(block, dict):
+                gate_probs.update(
+                    {str(k): float(v) for k, v in (block.get("ml_probabilities") or {}).items()}
+                )
+        if len(gate_probs) < 66:
+            try:
+                gate_probs = load_kd_probabilities(wn, y, md=md_ml, evidence=evidence)
+            except Exception as exc:
+                warnings_list.append(f"KD gate skipped: {exc}")
+                gate_probs = {}
+        if gate_probs:
+            apply_kd_confidence_gate(assignments, gate_probs, variant=gate_variant)
     attach_interpretation_strength_v4(
         (rule_result or {}).get("assignments") or {},
         ontology=str((rule_result or {}).get("ontology") or "v4"),
@@ -311,6 +330,7 @@ def run_evidence_first_pipeline(
         "measurement": measurement,
         "phase": phase,
         "n_heads": n_heads,
+        "kd_gate_variant": gate_variant,
     }
     if nitro_reporting_suppressed(rules_config):
         apply_nitro_suppression(out)

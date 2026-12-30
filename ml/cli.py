@@ -19,6 +19,7 @@ _COMMANDS: dict[str, str] = {
     "report": "Build interactive HTML reports for one or more spectra (report `batch`).",
     "svm": "Advisory SVM utilities: build-dataset, train, evaluate, predict, explain, ...",
     "rules": "Rule presets: list-presets, batch.",
+    "kd-gate": "Rule calls before KD gating, KD probabilities, and gated tiers.",
 }
 
 
@@ -96,6 +97,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from ml.calibrate_rules import main as rules_main
 
         return _delegate("spectrareason rules", rules_main, rest)
+    if command == "kd-gate":
+        from ml.kd_gate_cli import main as kd_gate_main
+
+        return _delegate("spectrareason kd-gate", kd_gate_main, rest)
 
     print(f"spectrareason: unknown command {command!r}\n", file=sys.stderr)
     print(_usage(), file=sys.stderr)

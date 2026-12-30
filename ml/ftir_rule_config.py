@@ -6,8 +6,35 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 from pathlib import Path
 from typing import Any
+
+# Model-gated confidence tiers. A promotion needs the rule's key-band match.
+# With that match, the knowledge-distillation probability sets a floor:
+# p >= 0.66 tentative, p >= 0.85 strong, p >= 0.95 very strong.
+# Variant B also drops a rule-only tentative call to band-match-only when
+# the probability is at or below 0.05. Supported, strong, and very strong
+# rule calls are never demoted by the model.
+KD_GATE_TENTATIVE_MIN = 0.66
+KD_GATE_STRONG_MIN = 0.85
+KD_GATE_VERY_STRONG_MIN = 0.95
+KD_GATE_DEMOTION_MAX = 0.05
+KD_GATE_VARIANTS = ("none", "A", "B")
+KD_GATE_ENV = "SPECTRAREASON_KD_GATE"
+KD_GATE_MODEL_SHA256 = "c4e61e8b45934dc4fb6897fb3d4898994d9d966991f79689230dc5a4cf5ab258"
+
+
+def resolve_kd_gate_variant(explicit: str | None = None) -> str:
+    """Return none, A, or B. An explicit value wins over SPECTRAREASON_KD_GATE."""
+    raw = explicit if explicit is not None and str(explicit).strip() else os.environ.get(KD_GATE_ENV, "none")
+    text = str(raw or "none").strip()
+    if text.lower() in {"", "none", "off", "0"}:
+        return "none"
+    upper = text.upper()
+    if upper in {"A", "B"}:
+        return upper
+    raise ValueError(f"Unknown KD gate variant {raw!r}; expected none, A, or B")
 
 _PRESETS_DIR = Path(__file__).resolve().parent.parent / "configs" / "rule_presets"
 _BUILTIN_PRESETS = ("conservative", "sensitive", "phenol_alcohol_strict")

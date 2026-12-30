@@ -1057,6 +1057,7 @@ def run_batch(
     static_peak_label_policy: str = "key",
     max_static_peak_labels: int = 12,
     guardrails_mode: str = "v3",
+    kd_gate_variant: str | None = None,
     ml_guardrails: str = "strict",
     show_ambiguity_labels: bool = True,
     show_artifact_flags: bool = True,
@@ -1396,6 +1397,7 @@ def run_batch(
             atr_aware=atr_aware,
             spectrum_path=p,
             spectrum_is_processed=True,
+            kd_gate_variant=kd_gate_variant,
         )
         pipeline_batch.append(
             {"spectrum": ps.name, "path": _path_for_publish(p, anonymize=anonymize_metadata), "pipeline": pipeline}
@@ -2108,6 +2110,7 @@ def cmd_batch(args: argparse.Namespace) -> int:
         label_all_diagnostic_peaks=bool(getattr(args, "label_all_diagnostic_peaks", False)),
         label_all_above_height=getattr(args, "label_all_above_height", None),
         guardrails_mode=str(getattr(args, "guardrails", "v3")),
+        kd_gate_variant=getattr(args, "kd_gate", None),
         ml_guardrails=str(getattr(args, "ml_guardrails", "strict")),
         show_ambiguity_labels=bool(getattr(args, "show_ambiguity_labels", True)),
         show_artifact_flags=bool(getattr(args, "show_artifact_flags", True)),
@@ -2486,6 +2489,12 @@ def main() -> int:
         "--show-metadata",
         action="store_true",
         help="Show metadata block in front-facing mode (default hidden)",
+    )
+    p_b.add_argument(
+        "--kd-gate",
+        choices=("none", "A", "B"),
+        default=None,
+        help="KD confidence gate: none, A (promotion), or B (promotion and demotion). Defaults to SPECTRAREASON_KD_GATE.",
     )
     p_b.add_argument(
         "--guardrails",

@@ -118,7 +118,7 @@ _NEW_LOOKUP = {
 }
 
 # Confidence class rankings
-CONFIDENCE_CLASSES = ("strong", "supported", "tentative", "overlap_limited", "artifact_limited", "local_possible", "not_supported")
+CONFIDENCE_CLASSES = ("very_strong", "strong", "supported", "tentative", "overlap_limited", "artifact_limited", "local_possible", "band_match_only", "not_supported")
 _STATUS_RANK = {s: i for i, s in enumerate(CONFIDENCE_CLASSES)}
 
 # Regex patterns
@@ -404,7 +404,7 @@ def split_primary(bundle: dict[str, Any]) -> tuple[list[dict[str, Any]], list[di
         p = float(g.get("calibrated_probability", 0))
         if agree == "student_above_threshold_rule_not_supported" or rs == "not_supported":
             contradicted.append(g)
-        elif rs in ("strong", "supported") or rs is None:
+        elif rs in ("very_strong", "strong", "supported") or rs is None:
             g2 = dict(g)
             g2["promoted_high_prob_specific"] = False
             primary.append(g2)

@@ -293,6 +293,8 @@ def _interpretation_phrase(ent: dict[str, Any], pipeline: dict[str, Any], lab: s
     disp = front_display_name(lab, pipeline, ent).lower()
     if oc == "local_motif" or cc in ("local_possible", "local_motif_only"):
         return "local overlap / supporting activity only"
+    if cc == "very_strong":
+        return f"{disp} very strong"
     if cc == "strong":
         return f"{disp} supported"
     if cc == "supported":
