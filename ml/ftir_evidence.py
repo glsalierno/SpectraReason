@@ -372,6 +372,13 @@ def extract_spectral_evidence(
         nh_mask = (wn >= 3180.0) & (wn <= 3500.0)
     oh_mask = (wn >= 3565.0) & (wn <= 3610.0)
     out["nh_stretch_rel"] = float(np.max(y[nh_mask]) / y_max) if y_max > 0 and int(np.count_nonzero(nh_mask)) else 0.0
+    # Condensed aromatic aldehydes often show the Fermi doublet only weakly,
+    # below the peak-picking floor (DOI 10.1366/0003702924125582).
+    # The upper window stops at 2848 cm⁻¹ so aliphatic C–H near 2855 cm⁻¹ is excluded.
+    fermi_lo_mask = (wn >= 2700.0) & (wn <= 2760.0)
+    fermi_hi_mask = (wn >= 2800.0) & (wn <= 2848.0)
+    out["fermi_low_rel"] = float(np.max(y[fermi_lo_mask]) / y_max) if y_max > 0 and int(np.count_nonzero(fermi_lo_mask)) else 0.0
+    out["fermi_high_rel"] = float(np.max(y[fermi_hi_mask]) / y_max) if y_max > 0 and int(np.count_nonzero(fermi_hi_mask)) else 0.0
     out["free_oh_rel"] = float(np.max(y[oh_mask]) / y_max) if y_max > 0 and int(np.count_nonzero(oh_mask)) else 0.0
     if ont == "v4":
         out.update(_partition_evidence_v4(out))

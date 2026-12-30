@@ -423,6 +423,296 @@ def tertiary_amide_motif(evidence: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _set_rule_call(
+    assignments: dict[str, Any],
+    label: str,
+    *,
+    score: float,
+    confidence_class: str,
+    summary: str,
+    caution: str,
+) -> None:
+    ent = assignments.get(label)
+    if not isinstance(ent, dict):
+        return
+    ent["score"] = round(float(score), 4)
+    ent["confidence_class"] = confidence_class
+    ent["evidence_completeness"] = "complete" if confidence_class in {"supported", "strong"} else "partial"
+    ent["human_readable_summary"] = summary
+    if caution not in (ent.get("caution_flags") or []):
+        ent.setdefault("caution_flags", []).append(caution)
+
+
+def apply_phase_aware_carbonyl_nitrile_rules(
+    assignments: dict[str, Any],
+    evidence: dict[str, Any],
+) -> None:
+    """Phase-aware acid, aldehyde, and nitrile calls from peak evidence.
+
+    Gas acid monomers absorb near 1765–1805 cm⁻¹ with a free O–H near 3580 cm⁻¹
+    (Maréchal, J. Chem. Phys. 1987, DOI 10.1063/1.453464; monomer O–H,
+    Millikan and Pitzer, DOI 10.1063/1.1743996). Condensed acid dimers absorb
+    near 1680–1725 cm⁻¹, with C–O near 1210–1320 cm⁻¹ and O–H out-of-plane
+    near 920 cm⁻¹ (same monomer/dimer comparison). Aldehydes need the Fermi
+    doublet near 2700–2760 and 2800–2860 cm⁻¹ (Saier, Cousins, and Basila,
+    DOI 10.1021/j100808a010; benzaldehyde solution windows,
+    DOI 10.1366/0003702924125582). Nitriles absorb near 2210–2260 cm⁻¹
+    (Kitson and Griffith, DOI 10.1021/ac60062a019).
+    """
+    peaks = evidence.get("peaks") or []
+    gas = _evidence_is_gas(evidence)
+
+    def peak(lo: float, hi: float) -> tuple[float, float]:
+        return _best_peak_rel(peaks, lo, hi)
+
+    # Conjugated and H-bonded aldehydes shift C=O below the saturated window
+    # (Spectroscopy Online aldehyde review; benzaldehyde solutions,
+    # DOI 10.1366/0003702924125582). Both Fermi components are still required.
+    fermi_lo = peak(2688.0, 2782.0)[1]
+    fermi_hi = peak(2790.0, 2858.0)[1]
+    # Peak-picked doublet. Condensed acids also absorb in these windows, so
+    # this stricter flag is the only one allowed to veto an acid call.
+    aldehyde_doublet = fermi_lo >= 0.09 and fermi_hi >= 0.09
+    aldehyde_doublet_weak = aldehyde_doublet
+    if not gas:
+        # Condensed spectra can carry the doublet below the peak floor.
+        # Use the local window maximum, with the upper window kept below
+        # aliphatic C–H (DOI 10.1021/j100808a010; DOI 10.1366/0003702924125582).
+        weak_lo = max(fermi_lo, float(evidence.get("fermi_low_rel", 0) or 0))
+        weak_hi = max(fermi_hi, float(evidence.get("fermi_high_rel", 0) or 0))
+        aldehyde_doublet_weak = weak_lo >= 0.06 and weak_hi >= 0.06
+    if gas:
+        ald_co = peak(1675.0, 1758.0)[1]
+    else:
+        ald_co = peak(1658.0, 1728.0)[1]
+    free_oh = peak(3562.0, 3605.0)[1]
+    acid_co_gas = peak(1758.0, 1808.0)[1]
+    # Supported condensed acids in the calibration set absorb at or above
+    # 1695 cm⁻¹. A lower window also catches alpha-diketone carbonyls.
+    acid_co_cond = peak(1690.0, 1728.0)[1]
+    acid_coo = peak(1205.0, 1325.0)[1]
+    acid_oop = peak(900.0, 960.0)[1]
+    broad_oh = _band_support(evidence, "acid_oh_broad")
+    # Anhydrides show a coupled carbonyl pair; the lower component can sit
+    # near 1720–1780 cm⁻¹ and the upper component near 1785–1860 cm⁻¹.
+    anhydride = peak(1720.0, 1780.0)[1] >= 0.25 and peak(1785.0, 1860.0)[1] >= 0.25
+    # A gas acid monomer/dimer mixture can show two carbonyls. Free O–H near
+    # 3580 cm⁻¹ keeps that pattern from being treated as an anhydride.
+    if free_oh >= 0.08:
+        anhydride = False
+    # Peak positions, not band-library support: acid C=O can fall inside the
+    # ester match tolerance and falsely look like an ester pair.
+    ester_co_peak = peak(1732.0, 1768.0)[1]
+    ester_pair = ester_co_peak >= 0.35 and peak(1150.0, 1260.0)[1] >= 0.30 and acid_oop < 0.08 and free_oh < 0.08
+    if gas:
+        acid_ok = acid_co_gas >= 0.35 and free_oh >= 0.08 and not anhydride
+    else:
+        # Broad O–H support alone also fires on ketone and amide C–H / N–H
+        # envelopes. Condensed acids in the calibration set show an O–H
+        # out-of-plane band near 900–960 cm⁻¹ (Maréchal, DOI 10.1063/1.453464).
+        # O–H out-of-plane alone is also seen for some ketones. Require the
+        # acid C–O stretch as well (Maréchal, DOI 10.1063/1.453464).
+        # A weak out-of-plane band also needs the broad O–H envelope; aryl
+        # ketones can show a weak 900–960 cm⁻¹ band without that envelope.
+        oh_rel = float(((evidence.get("regions") or {}).get("oh_nh_broad") or {}).get("rel_max", 0) or 0)
+        paired = acid_coo >= 0.08 and (acid_oop >= 0.09 or (acid_oop >= 0.07 and oh_rel >= 0.20))
+        amide_nh = peak(3180.0, 3500.0)[1]
+        acid_ok = (
+            acid_co_cond >= 0.28
+            and paired
+            and amide_nh < 0.25
+            and not anhydride
+            and not ester_pair
+        )
+        if aldehyde_doublet:
+            acid_ok = False
+        nitro_asym = peak(1500.0, 1570.0)[1]
+        ester_like = (
+            peak(1700.0, 1770.0)[1] >= 0.28
+            and peak(1150.0, 1300.0)[1] >= 0.35
+            and peak(1000.0, 1100.0)[1] >= 0.08
+        )
+        # Nitro esters share the acid carbonyl and C–O windows. Do not call
+        # them acids unless a carboxylic O–H envelope is also present.
+        if nitro_asym >= 0.40 and ester_like and broad_oh < 0.20:
+            acid_ok = False
+    # Acid C–O plus O–H out-of-plane can coexist with weak Fermi-region C–H.
+    # Do not let that pattern become an aldehyde call.
+    acid_like_pair = (not gas) and acid_oop >= 0.07 and acid_coo >= 0.20
+    aldehyde_ok = aldehyde_doublet_weak and ald_co >= 0.28 and not acid_ok and not acid_like_pair
+
+    cn_wn, cn_rel = peak(2210.0, 2262.0)
+    cn_sharp = 0.0
+    for item in peaks:
+        if abs(float(item.get("wn_cm1", 0) or 0) - cn_wn) < 0.2:
+            cn_sharp = float(item.get("quality_sharpness", 0) or 0)
+    alkyne_ch = peak(3285.0, 3325.0)[1]
+    co2 = peak(2320.0, 2375.0)[1]
+    isocyanate = peak(2266.0, 2288.0)[1]
+    nitrile_ok = (
+        cn_rel >= 0.12
+        and (cn_sharp >= 0.003 or cn_rel >= 0.30)
+        and alkyne_ch < 0.12
+        and not (co2 >= 0.25 and co2 > cn_rel)
+        and not (isocyanate >= 0.35 and isocyanate > cn_rel)
+    )
+
+    if acid_ok:
+        _set_rule_call(
+            assignments,
+            "carboxylic_acid",
+            score=0.78,
+            confidence_class="supported",
+            summary="Phase-aware carboxylic acid: carbonyl paired with free or dimer O–H / C–O evidence.",
+            caution="Carboxylic acid windows are phase-aware: gas monomer C=O and free O–H, condensed dimer C=O with C–O or broad O–H.",
+        )
+    elif str((assignments.get("carboxylic_acid") or {}).get("confidence_class") or "") in {"supported", "strong"}:
+        _set_rule_call(
+            assignments,
+            "carboxylic_acid",
+            score=min(float(assignments["carboxylic_acid"].get("score", 0) or 0), 0.32),
+            confidence_class="overlap_limited",
+            summary="Carbonyl present without phase-appropriate carboxylic acid O–H / C–O pairing.",
+            caution="Acid call withdrawn: aldehyde, ketone, ester, or anhydride evidence is a better match.",
+        )
+
+    if aldehyde_ok:
+        _set_rule_call(
+            assignments,
+            "aldehyde",
+            score=0.76,
+            confidence_class="supported",
+            summary="Aldehyde C=O with the aldehydic C–H Fermi doublet.",
+            caution="Aldehyde requires C=O plus both Fermi components near 2720 and 2820 cm⁻¹.",
+        )
+    elif acid_ok and str((assignments.get("aldehyde") or {}).get("confidence_class") or "") in {"supported", "strong"}:
+        _set_rule_call(
+            assignments,
+            "aldehyde",
+            score=min(float(assignments["aldehyde"].get("score", 0) or 0), 0.28),
+            confidence_class="overlap_limited",
+            summary="Carbonyl better explained by carboxylic acid pairing.",
+            caution="Aldehyde call withdrawn: acid O–H / C–O pairing is present.",
+        )
+
+    if nitrile_ok:
+        _set_rule_call(
+            assignments,
+            "nitrile",
+            score=0.74,
+            confidence_class="supported",
+            summary=f"Sharp nitrile C≡N near {cn_wn:.0f} cm⁻¹.",
+            caution="Nitrile requires a sharp C≡N band; alkyne, CO₂, and isocyanate can overlap this window.",
+        )
+
+    demote_ketone_for_paired_carbonyl(assignments, evidence, acid_ok=acid_ok, aldehyde_ok=aldehyde_ok)
+    alkene = assignments.get("alkene")
+    alkene_ch = peak(3005.0, 3100.0)[1]
+    if isinstance(alkene, dict) and (aldehyde_ok or acid_ok) and alkene_ch < 0.08:
+        if str(alkene.get("confidence_class") or "") in {"supported", "strong"}:
+            _set_rule_call(
+                assignments,
+                "alkene",
+                score=min(float(alkene.get("score", 0) or 0), 0.32),
+                confidence_class="overlap_limited",
+                summary="C=C region overlaps carbonyl evidence and no alkene C–H is resolved.",
+                caution="Alkene capped: carbonyl pairing is present and alkene C–H is absent.",
+            )
+
+
+def demote_ketone_for_paired_carbonyl(
+    assignments: dict[str, Any],
+    evidence: dict[str, Any],
+    *,
+    acid_ok: bool = False,
+    aldehyde_ok: bool = False,
+) -> None:
+    """Demote a ketone call when another group explains the carbonyl.
+
+    Aldehyde: Fermi doublet (DOI 10.1021/j100808a010).
+    Amide: N–H stretch or amide II (DOI 10.6028/nbs.mono.110).
+    Ester: C=O plus the C–O pair near 1150–1300 and 1000–1100 cm⁻¹
+    (DOI 10.2116/bunsekikagaku.46.695). Gas ester C=O is higher than
+    condensed ester C=O.
+    """
+    ketone = assignments.get("ketone")
+    if not isinstance(ketone, dict):
+        return
+    if str(ketone.get("confidence_class") or "") not in {"supported", "strong"}:
+        return
+    peaks = evidence.get("peaks") or []
+    gas = _evidence_is_gas(evidence)
+
+    def peak(lo: float, hi: float) -> float:
+        return _best_peak_rel(peaks, lo, hi)[1]
+
+    nh = peak(3180.0, 3500.0)
+    amide_ii = peak(1510.0, 1575.0)
+    nh_rel = max(nh, float(evidence.get("nh_stretch_rel", 0) or 0))
+    # Amide II overlaps the nitro asymmetric stretch near 1520–1560 cm⁻¹,
+    # so amide II alone is not enough to demote a ketone.
+    amide_co = peak(1628.0, 1695.0)
+    amide_pair = nh_rel >= 0.05 and (gas or amide_co >= 0.28)
+    fermi_pair = (
+        float(evidence.get("fermi_low_rel", 0) or 0) >= 0.06
+        and float(evidence.get("fermi_high_rel", 0) or 0) >= 0.06
+    )
+    aldehyde = assignments.get("aldehyde") or {}
+    aldehyde_supported = str(aldehyde.get("confidence_class") or "") in {"supported", "strong"}
+    acid = assignments.get("carboxylic_acid") or {}
+    acid_supported = str(acid.get("confidence_class") or "") in {"supported", "strong"}
+    if gas:
+        ester_co = peak(1735.0, 1778.0)
+    else:
+        # Aryl ketones can absorb near 1700 cm⁻¹ with fingerprint C–O bands.
+        # Condensed ester demotion uses the higher ester carbonyl window.
+        ester_co = peak(1720.0, 1770.0)
+    # Supported calibration ketones do not show the lower ester C–O band.
+    ester_pair = ester_co >= 0.28 and peak(1150.0, 1300.0) >= 0.35 and peak(1000.0, 1100.0) >= 0.08
+    if not (
+        aldehyde_ok
+        or aldehyde_supported
+        or fermi_pair
+        or acid_ok
+        or acid_supported
+        or amide_pair
+        or ester_pair
+    ):
+        return
+    _set_rule_call(
+        assignments,
+        "ketone",
+        score=min(float(ketone.get("score", 0) or 0), 0.32),
+        confidence_class="overlap_limited",
+        summary="Carbonyl better explained by aldehyde, amide, ester, or acid pairing.",
+        caution="Ketone demoted: another carbonyl group has paired evidence.",
+    )
+
+
+def demote_ketone_after_tertiary_amide(
+    assignments: dict[str, Any],
+) -> None:
+    """Demote ketone only after a tertiary amide is supported by model agreement."""
+    amide = assignments.get("amide") or {}
+    if not amide.get("tertiary_amide_path"):
+        return
+    if str(amide.get("confidence_class") or "") not in {"supported", "strong"}:
+        return
+    ketone = assignments.get("ketone")
+    if not isinstance(ketone, dict):
+        return
+    if str(ketone.get("confidence_class") or "") not in {"supported", "strong"}:
+        return
+    _set_rule_call(
+        assignments,
+        "ketone",
+        score=min(float(ketone.get("score", 0) or 0), 0.32),
+        confidence_class="overlap_limited",
+        summary="Carbonyl better explained by a tertiary amide.",
+        caution="Ketone demoted: tertiary amide C=O and C–N evidence agrees with the amide model.",
+    )
+
+
 def apply_tertiary_amide_path(
     assignments: dict[str, Any],
     evidence: dict[str, Any],
@@ -1262,6 +1552,7 @@ def apply_v3_guardrails(
     apply_nitro_noxide_confounder_guardrails(assignments, evidence, min_band_support=min_band_support)
     apply_amide_overlap_guardrails(assignments, evidence, min_band_support=min_band_support)
     apply_tertiary_amide_path(assignments, evidence)
+    apply_phase_aware_carbonyl_nitrile_rules(assignments, evidence)
     apply_silicon_soft_gates(assignments, evidence, min_band_support=min_band_support)
     _apply_si_o_overlap_motif_gate(assignments, evidence, min_band_support=min_band_support)
     apply_ch_motif_guardrails(assignments)

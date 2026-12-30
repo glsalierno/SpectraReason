@@ -13,7 +13,11 @@ import numpy as np
 from ml.ftir_evidence import extract_spectral_evidence
 from ml.ftir_ml_refinement import refine_assignments_with_ml
 from ml.ftir_rule_config import evidence_config_from_rules, rules_assign_config_from_rules
-from ml.ftir_guardrails import attach_interpretation_strength_v4, promote_tertiary_amide_with_ml
+from ml.ftir_guardrails import (
+    attach_interpretation_strength_v4,
+    demote_ketone_after_tertiary_amide,
+    promote_tertiary_amide_with_ml,
+)
 from ml.ftir_rules import assign_functional_groups_from_evidence
 from ml.student_onnx_infer import infer_phase_from_metadata
 
@@ -246,6 +250,7 @@ def run_evidence_first_pipeline(
         amide_probability=amide_prob,
         amide_threshold=amide_thr,
     )
+    demote_ketone_after_tertiary_amide((rule_result or {}).get("assignments") or {})
     attach_interpretation_strength_v4(
         (rule_result or {}).get("assignments") or {},
         ontology=str((rule_result or {}).get("ontology") or "v4"),

@@ -40,6 +40,11 @@ node_modules/
 *.npz
 !data/training/bundled/**/*.npz
 
+# Downloaded evaluation spectra must not be staged. Tracked examples stay visible.
+*.jdx
+!examples/spectra/*.jdx
+!ml/tests/fixtures/*.jdx
+
 # Proprietary / local-only data
 data/external_sources/raw/
 data/experimental/
