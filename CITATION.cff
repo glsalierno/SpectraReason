@@ -17,6 +17,9 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.21007593"
     description: "Concept DOI representing all versions"
+  - type: doi
+    value: "10.5281/zenodo.25794076"
+    description: "Version 1.4.0"
 abstract: >-
   SpectraReason is an evidence-first, ambiguity-aware pipeline for FTIR
   interpretation. Band evidence and rules drive supported versus tentative
