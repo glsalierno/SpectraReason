@@ -41,6 +41,25 @@ def test_spectrum_list_requires_id_and_file(tmp_path: Path) -> None:
     assert mod.phase_from_state(rows[0]["phase"]) == "gas"
 
 
+def test_tuning_manifest_excludes_matching_cas_and_index() -> None:
+    mod = _load()
+    ids, keys = mod.load_exclude_list(ROOT / "benchmarks" / "nist_rule_tuning_spectra.csv")
+    assert not ids
+    assert ("100-00-5", "0") in keys
+    assert mod.row_is_excluded({"spectrum_id": "x", "cas": "100-00-5", "nist_index": "0"}, ids, keys)
+    assert not mod.row_is_excluded({"spectrum_id": "x", "cas": "100-00-5", "nist_index": "99"}, ids, keys)
+
+
+def test_output_inside_repository_is_refused() -> None:
+    mod = _load()
+    try:
+        mod.refuse_inside_repo(ROOT / "rule_eval.json")
+    except SystemExit as exc:
+        assert "outside the repository" in str(exc)
+    else:
+        raise AssertionError("expected output inside the repository to be refused")
+
+
 def test_phase_from_state() -> None:
     mod = _load()
     assert mod.phase_from_state("gas") == "gas"

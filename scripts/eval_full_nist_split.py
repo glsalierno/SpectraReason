@@ -13,6 +13,14 @@ intervals, separately for gas and condensed spectra, for supported calls and
 for supported-or-tentative calls. Per-spectrum rows are written beside the
 summary. Model-head scoring, when requested, is limited to rows marked
 ``test_split=1``.
+
+``--spectrum-list`` is the evaluation set. ``--exclude-list`` removes rows from
+that set. ``benchmarks/nist_rule_tuning_spectra.csv`` is an exclude list, not a
+spectrum list: it has ``cas``, ``nist_index``, and ``phase``, and no ``file`` or
+label columns. A tuning-manifest row excludes a spectrum-list row when ``cas``
+and ``nist_index`` match. The spectrum list therefore needs those two columns
+when that manifest is passed to ``--exclude-list``. ``--out`` and ``--rows-out``
+must point outside the repository.
 """
 
 from __future__ import annotations
@@ -143,21 +151,44 @@ def run_rules(path: Path, *, phase: str, title: str, ml_mode: str) -> dict[str, 
     }
 
 
-def load_exclude_ids(path: Path) -> set[str]:
+def refuse_inside_repo(path: Path) -> None:
+    repo = Path(__file__).resolve().parents[1]
+    resolved = path.resolve()
+    if resolved == repo or repo in resolved.parents:
+        raise SystemExit("output path must be outside the repository")
+
+
+def load_exclude_list(path: Path) -> tuple[set[str], set[tuple[str, str]]]:
     ids: set[str] = set()
+    keys: set[tuple[str, str]] = set()
     with path.open(encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
-        if reader.fieldnames and "spectrum_id" in reader.fieldnames:
+        fieldnames = reader.fieldnames or []
+        if "spectrum_id" in fieldnames or ("cas" in fieldnames and "nist_index" in fieldnames):
             for row in reader:
-                ids.add(str(row.get("spectrum_id") or "").strip())
+                spectrum_id = str(row.get("spectrum_id") or "").strip()
+                if spectrum_id:
+                    ids.add(spectrum_id)
+                cas = str(row.get("cas") or "").strip()
+                nist_index = str(row.get("nist_index") or "").strip()
+                if cas and nist_index:
+                    keys.add((cas, nist_index))
         else:
             handle.seek(0)
             for line in handle:
                 text = line.strip()
-                if text and not text.startswith("cas,"):
+                if text and text != "spectrum_id":
                     ids.add(text)
-    ids.discard("")
-    return ids
+    return ids, keys
+
+
+def row_is_excluded(row: dict[str, str], ids: set[str], keys: set[tuple[str, str]]) -> bool:
+    spectrum_id = str(row.get("spectrum_id") or "").strip()
+    if spectrum_id and spectrum_id in ids:
+        return True
+    cas = str(row.get("cas") or "").strip()
+    nist_index = str(row.get("nist_index") or "").strip()
+    return bool(cas and nist_index and (cas, nist_index) in keys)
 
 
 def main() -> None:
@@ -166,19 +197,30 @@ def main() -> None:
     parser.add_argument("--spectrum-list", required=True, help="CSV of spectrum IDs, files, and labels")
     parser.add_argument("--out", required=True, help="JSON summary path")
     parser.add_argument("--rows-out", default="", help="Optional per-spectrum CSV path")
-    parser.add_argument("--exclude-list", default="", help="Optional CSV of spectrum IDs to exclude")
+    parser.add_argument(
+        "--exclude-list",
+        default="",
+        help="Optional CSV of spectrum_id values, or cas and nist_index pairs, to exclude",
+    )
     parser.add_argument("--ml-mode", choices=("none", "both"), default="none")
     parser.add_argument("--require-n", type=int, default=0)
     args = parser.parse_args()
 
+    refuse_inside_repo(Path(args.out))
+    if args.rows_out:
+        refuse_inside_repo(Path(args.rows_out))
+
     spectra_dir = Path(args.spectra)
     listed = load_spectrum_list(Path(args.spectrum_list))
-    exclude = load_exclude_ids(Path(args.exclude_list)) if args.exclude_list else set()
+    exclude_ids: set[str] = set()
+    exclude_keys: set[tuple[str, str]] = set()
+    if args.exclude_list:
+        exclude_ids, exclude_keys = load_exclude_list(Path(args.exclude_list))
     scored: list[dict[str, Any]] = []
     skipped = 0
     for i, row in enumerate(listed, start=1):
         spectrum_id = str(row.get("spectrum_id") or "").strip()
-        if spectrum_id in exclude:
+        if row_is_excluded(row, exclude_ids, exclude_keys):
             continue
         path = spectra_dir / str(row["file"])
         if not path.is_file():
@@ -223,7 +265,7 @@ def main() -> None:
         "n_listed": len(listed),
         "n_scored": len(scored),
         "n_skipped": skipped,
-        "n_excluded": len(exclude),
+        "n_excluded": len(exclude_ids) + len(exclude_keys),
         "n_test_split": len(test_rows),
         "ml_mode": args.ml_mode,
         "all": {
@@ -251,6 +293,7 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")
     rows_out = Path(args.rows_out) if args.rows_out else out.with_suffix(".rows.csv")
+    refuse_inside_repo(rows_out)
     with rows_out.open("w", newline="", encoding="utf-8") as handle:
         fieldnames = ["spectrum_id", "cas", "nist_index", "phase", "test_split"]
         for label in TRAINABLE_SPECIFIC_V4:
