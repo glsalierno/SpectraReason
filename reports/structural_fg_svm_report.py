@@ -11,9 +11,9 @@ Run from **FTIR_SVM** root::
     cd FTIR_SVM
     $env:PYTHONPATH = (Get-Location).Path  # FTIR_SVM
     python reports/structural_fg_svm_report.py batch \\
-      --inputs NIST/raw/Dopamine.CSV NIST/raw/Dopamine_Polydopamine.CSV \\
+      --inputs examples/spectra/Benzoic acid - 65-85-0-IR.jdx examples/spectra/Catechol-120-80-9-IR.jdx \\
       --model ml/runs/struct_fg_svm_rdkit_mordred.joblib \\
-      --out-dir reports/structural_fg_dopamine
+      --out-dir reports/structural_fg_examples
 """
 
 from __future__ import annotations
@@ -83,9 +83,9 @@ def _metadata_for_path(path: Path) -> dict[str, Any]:
         # Free base dopamine: no halogens — constrains halide FG score at inference
         # (see ``ml.atom_content_mask``).
         md["formula"] = "C8H11NO2"
-    elif "polydopamine" in low or ("dopamine" in low and "poly" in low):
-        # Idealized / typical literature PDA repeat unit has no halogens; suppress
-        # spectral false positives for halide unless you add a formula with Cl/Br etc.
+    elif "lab_sample" in low and "poly" in low:
+        # Polymerized lab sample heuristic: suppress halide false positives
+        # unless a formula with Cl/Br is supplied.
         md["no_halogens"] = True
     return md
 
@@ -206,24 +206,24 @@ def cmd_batch(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_dopamine_preset(args: argparse.Namespace) -> int:
+def cmd_example_preset(args: argparse.Namespace) -> int:
     model = _resolve_under_chunks(Path(args.model))
     out_dir = _resolve_under_chunks(Path(args.out_dir))
     paths = [
-        _ROOT / "NIST" / "raw" / "Dopamine.CSV",
-        _ROOT / "NIST" / "raw" / "Dopamine_Polydopamine.CSV",
+        _ROOT / "examples" / "spectra" / "Benzoic acid - 65-85-0-IR.jdx",
+        _ROOT / "examples" / "spectra" / "Catechol-120-80-9-IR.jdx",
     ]
     missing = [str(p) for p in paths if not p.is_file()]
     if missing:
-        raise SystemExit("Missing CSV files:\n" + "\n".join(missing))
+        raise SystemExit("Missing spectrum files:\n" + "\n".join(missing))
     rp = run_batch(
         input_paths=[Path(p) for p in paths],
         model_path=model,
         out_dir=out_dir,
-        page_title="Dopamine vs polydopamine — structural FG SVM",
-        subtitle="NIST/raw CSVs | same preprocessing as peak workbench | ml.structural_fg_svm",
+        page_title="NIST example spectra — structural FG SVM",
+        subtitle="examples/spectra | same preprocessing as peak workbench | ml.structural_fg_svm",
     )
-    print(json.dumps({"preset": "dopamine_csv", "report": str(rp)}, indent=2))
+    print(json.dumps({"preset": "nist_examples", "report": str(rp)}, indent=2))
     return 0
 
 
@@ -240,16 +240,16 @@ def main() -> int:
     p_b.set_defaults(func=cmd_batch)
 
     p_d = sub.add_parser(
-        "dopamine-csv",
-        help="Preset: NIST/raw/Dopamine.CSV + Dopamine_Polydopamine.CSV",
+        "nist-examples",
+        help="Preset: public NIST example spectra under examples/spectra",
     )
     p_d.add_argument("--model", required=True)
     p_d.add_argument(
         "--out-dir",
-        default="reports/structural_fg_dopamine_csv",
-        help="Output directory under chunks (default: reports/structural_fg_dopamine_csv)",
+        default="reports/structural_fg_nist_examples",
+        help="Output directory under chunks (default: reports/structural_fg_nist_examples)",
     )
-    p_d.set_defaults(func=cmd_dopamine_preset)
+    p_d.set_defaults(func=cmd_example_preset)
 
     args = ap.parse_args()
     return int(args.func(args))

@@ -40,10 +40,10 @@ ARCHIVE_CANDIDATES: list[tuple[str, str]] = [
     ("reports/peak_threshold_005_test", "low threshold experiment"),
     ("reports/region_ruler_peak_label_test", "ruler + peak label test"),
     ("reports/upper_mid_ch_shading_test", "upper-mid shading experiment"),
-    ("reports/ftir_powder_upper_mid_shading", "powder shading experiment"),
-    ("reports/ftir_powder_v4_deconv", "deconv comparison (non-production model)"),
-    ("reports/ftir_powder_v4_evidence_first", "superseded evidence-first report"),
-    ("reports/ftir_powder_pda_eg_con_new", "duplicate pre-matlab powder report"),
+    ("reports/powder_upper_mid_shading", "powder shading experiment"),
+    ("reports/powder_v4_deconv", "deconv comparison (non-production model)"),
+    ("reports/powder_v4_evidence_first", "superseded evidence-first report"),
+    ("reports/powder_duplicate_pre_matlab", "duplicate pre-matlab powder report"),
     ("reports/product_v1_demo", "superseded by product_v1_front_demo"),
 ]
 

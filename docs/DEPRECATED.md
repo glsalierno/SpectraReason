@@ -47,7 +47,7 @@ Items listed here are **kept in the tree** for reproducibility but should not be
 | Deprecated (archived 2026-05) | Replacement |
 |--------------------------------|-------------|
 | `reports/preprod_*`, `reports/smoke_*`, `reports/model_training_*` | `reports/_archive/2026-05/` |
-| `reports/ftir_powder_v4_svm*` | `reports/ftir_powder_v4_evidence_first/` |
+| `reports/powder_v4_svm*` | `reports/powder_v4_evidence_first/` |
 | `reports/v4_ontology_20260516_*` | `product_v1_demo/` or regenerate with latest models |
 | `reports/examples_spectra_*_v4_kronecker` | `examples/_evidence_pipeline_report/` |
 
