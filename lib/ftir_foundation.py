@@ -9,7 +9,7 @@ prospecpy.prospecpy.ProSpecPy in the installed package.
 
 Example:
   python ftir_foundation.py
-  python ftir_foundation.py --csv Dopamine_Polydopamine.CSV
+  python ftir_foundation.py --csv lab_sample_A.CSV
 """
 
 from __future__ import annotations
@@ -439,7 +439,7 @@ def main() -> None:
     ap.add_argument(
         "--csv",
         type=Path,
-        default=Path("Dopamine_Polydopamine.CSV"),
+        default=Path("lab_sample_A.CSV"),
         help="Sample two-column CSV (wavenumber, intensity)",
     )
     args = ap.parse_args()

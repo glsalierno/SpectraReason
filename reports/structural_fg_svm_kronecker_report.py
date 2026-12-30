@@ -82,9 +82,9 @@ def _metadata_for_path(path: Path) -> dict[str, Any]:
     if "dopamine" in low and "poly" not in low:
         md["cas"] = "51-61-6"
         md["formula"] = "C8H11NO2"
-    elif "polydopamine" in low or ("dopamine" in low and "poly" in low):
+    elif "lab_sample" in low and "poly" in low:
         md["no_halogens"] = True
-    if any(k in low for k in ("powder", "_atr", "atr_", "polydopamine")):
+    if any(k in low for k in ("powder", "_atr", "atr_")):
         md.setdefault("sample_type", "powder")
     if "atr" in low or "scraped" in low:
         md.setdefault("measurement_mode", "ATR")

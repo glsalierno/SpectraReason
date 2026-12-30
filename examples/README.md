@@ -55,8 +55,8 @@ third-party spectra. Please cite the NIST Chemistry WebBook when reusing them:
 
 Place local FTIR powder measurements under `data/experimental/` (gitignored), e.g.:
 
-- PDA, polydopamine, or custom polymer ATR/CSV exports
-- Never commit `FTIR_POWDER/` paths or vendor `.SPA` archives
+- Custom polymer ATR or CSV exports
+- Never commit local powder folders or vendor `.SPA` archives
 
 ## Screenshots
 

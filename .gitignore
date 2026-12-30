@@ -43,11 +43,8 @@ node_modules/
 # Proprietary / local-only data
 data/external_sources/raw/
 data/experimental/
-examples/spectra/Dopamine_Powder.*
-examples/spectra/Polydopamine*
-examples/spectra/*pda*
-examples/spectra/*PDA*
-examples/spectra/polydopamine*
+examples/spectra/*.CSV
+examples/spectra/*.csv
 reports_struct_fg_evidence*/
 
 # Local ml/runs scratch (bundled copies installed via setup script)
@@ -67,7 +64,7 @@ reports/_archive/
 reports/_smoke/
 reports/output_*/
 reports/model_training_*/
-reports/ftir_powder_*/
+reports/powder_*/
 reports/product_v1_demo/
 reports/*_test/
 reports/*_validation/
@@ -107,7 +104,7 @@ reports/*_benchmark*.md
 reports/*_operations.md
 reports/FIGURES_AND_EXPORT.md
 reports/REPORT_*.md
-reports/ftir_powder*/
+reports/powder*/
 reports/product_v1_*_demo/
 reports/examples_*/
 HANDOFF_CURSOR_PARALLEL.md

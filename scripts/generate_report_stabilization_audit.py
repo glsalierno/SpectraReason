@@ -11,7 +11,7 @@ _REPO = Path(__file__).resolve().parents[1]
 if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
 
-PDA = _REPO / "examples" / "spectra" / "Catechol-120-80-9-IR.jdx"
+SAMPLE = _REPO / "examples" / "spectra" / "Catechol-120-80-9-IR.jdx"
 OUT = _REPO / "reports" / "report_stabilization_proof"
 
 
@@ -25,7 +25,7 @@ def _run(
 
     out_html.parent.mkdir(parents=True, exist_ok=True)
     run_batch(
-        input_paths=[PDA],
+        input_paths=[SAMPLE],
         model_path=None,
         basic_model_path=_REPO / "ml/runs/struct_fg_family_v4_ontology_latest.joblib",
         subtle_model_path=_REPO / "ml/runs/struct_fg_specific_v4_ontology_latest.joblib",
@@ -60,8 +60,8 @@ def _run(
 
 
 def main() -> int:
-    if not PDA.is_file():
-        print(f"Missing input: {PDA}", file=sys.stderr)
+    if not SAMPLE.is_file():
+        print(f"Missing input: {SAMPLE}", file=sys.stderr)
         return 1
     front_html = OUT / "front" / "REPORT.html"
     debug_html = OUT / "debug" / "REPORT.html"
@@ -70,7 +70,7 @@ def main() -> int:
 
     lines = [
         "# Report stabilization audit\n",
-        f"Input: `{PDA.resolve()}`\n\n",
+        f"Input: `{SAMPLE.resolve()}`\n\n",
         "## Outputs\n",
         f"- Front HTML: `{front_html.resolve()}`\n",
         f"- Debug HTML: `{debug_html.resolve()}`\n",
