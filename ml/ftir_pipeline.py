@@ -277,8 +277,12 @@ def run_evidence_first_pipeline(
             try:
                 gate_probs = load_kd_probabilities(wn, y, md=md_ml, evidence=evidence)
             except Exception as exc:
-                warnings_list.append(f"KD gate skipped: {exc}")
+                warnings_list.append(
+                    "KD ONNX model could not be loaded; continuing with rules-only calls. "
+                    f"KD gate skipped: {exc}"
+                )
                 gate_probs = {}
+                gate_variant = "none"
         if gate_probs:
             apply_kd_confidence_gate(assignments, gate_probs, variant=gate_variant)
     attach_interpretation_strength_v4(

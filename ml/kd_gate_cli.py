@@ -18,7 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--variant",
         default=None,
-        help="KD gate variant: none, A, or B. Defaults to SPECTRAREASON_KD_GATE, then none.",
+        help="KD gate variant: none, off, A, or B. Defaults to SPECTRAREASON_KD_GATE, then B.",
     )
     parser.add_argument("--state", default="", help="Optional phase, for example gas")
     parser.add_argument("--out", default="", help="Optional JSON path outside the repository")

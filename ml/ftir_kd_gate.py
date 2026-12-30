@@ -115,7 +115,16 @@ def apply_kd_confidence_gate(
             ent["kd_gate_blocked"] = "hard_exclusion"
             continue
         probability = float(probability)
-        floor = _floor_for_probability(probability) if has_key_band_match(ent) else None
+        # Only tentative and overlap-limited rule calls may be promoted.
+        # A rule call that is already strong may still become very strong.
+        promotable = before in {"tentative", "overlap_limited"} or (
+            before == "strong" and probability >= KD_GATE_VERY_STRONG_MIN
+        )
+        floor = (
+            _floor_for_probability(probability)
+            if promotable and has_key_band_match(ent)
+            else None
+        )
         current = before
         # A rule call that is already strong stays strong unless p >= 0.95.
         if current == "strong" and (floor is None or floor != VERY_STRONG):

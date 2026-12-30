@@ -2494,7 +2494,7 @@ def main() -> int:
         "--kd-gate",
         choices=("none", "A", "B"),
         default=None,
-        help="KD confidence gate: none, A (promotion), or B (promotion and demotion). Defaults to SPECTRAREASON_KD_GATE.",
+        help="KD confidence gate: none, A (promotion), or B (promotion and demotion). Defaults to SPECTRAREASON_KD_GATE, then B.",
     )
     p_b.add_argument(
         "--guardrails",

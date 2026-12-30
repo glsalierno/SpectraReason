@@ -31,13 +31,17 @@ def _ent(confidence: str, *, bands: list[str] | None = None, score: float = 0.4)
     }
 
 
-def test_thresholds_live_in_rule_config() -> None:
+def test_thresholds_live_in_rule_config(monkeypatch) -> None:
+    monkeypatch.delenv("SPECTRAREASON_KD_GATE", raising=False)
     assert KD_GATE_TENTATIVE_MIN == 0.66
     assert KD_GATE_STRONG_MIN == 0.85
     assert KD_GATE_VERY_STRONG_MIN == 0.95
     assert KD_GATE_DEMOTION_MAX == 0.05
     assert resolve_kd_gate_variant("A") == "A"
     assert resolve_kd_gate_variant("B") == "B"
+    assert resolve_kd_gate_variant(None) == "B"
+    assert resolve_kd_gate_variant("none") == "none"
+    assert resolve_kd_gate_variant("off") == "none"
 
 
 def test_variant_a_promotes_only_with_key_bands() -> None:
@@ -100,6 +104,74 @@ def test_hard_exclusion_is_not_promoted() -> None:
     apply_kd_confidence_gate(assignments, {"amide": 0.99}, variant="A")
     assert assignments["amide"]["confidence_class"] == "overlap_limited"
     assert assignments["amide"]["tier_source"] == "rule"
+
+
+def test_not_supported_and_local_possible_are_never_promoted() -> None:
+    assignments = {
+        "amide": _ent("not_supported", bands=["amide_co"], score=0.2),
+        "ketone": _ent("local_possible", bands=["ketone_co"], score=0.2),
+        "ester": _ent("band_match_only", bands=["ester_co"], score=0.2),
+    }
+    apply_kd_confidence_gate(
+        assignments,
+        {"amide": 0.99, "ketone": 0.99, "ester": 0.99},
+        variant="B",
+    )
+    assert assignments["amide"]["confidence_class"] == "not_supported"
+    assert assignments["ketone"]["confidence_class"] == "local_possible"
+    assert assignments["ester"]["confidence_class"] == "band_match_only"
+    assert assignments["amide"]["tier_source"] == "rule"
+    assert assignments["ketone"]["tier_source"] == "rule"
+
+
+def test_none_disables_the_gate() -> None:
+    assignments = {"amide": _ent("overlap_limited", bands=["amide_co"])}
+    apply_kd_confidence_gate(assignments, {"amide": 0.99}, variant="none")
+    assert assignments["amide"]["confidence_class"] == "overlap_limited"
+    assert assignments["amide"]["tier_source"] == "rule"
+
+
+def test_default_pipeline_runs_variant_b(monkeypatch) -> None:
+    from lib.spectrum import load_processed_spectrum
+    from ml.ftir_pipeline import run_evidence_first_pipeline
+
+    monkeypatch.delenv("SPECTRAREASON_KD_GATE", raising=False)
+    spectrum = load_processed_spectrum(FIXTURE)
+    result = run_evidence_first_pipeline(
+        spectrum.wn,
+        spectrum.y,
+        md={"state": "gas"},
+        ml_mode="both",
+        ml_backend="onnx",
+        student_heads=66,
+        guardrails_mode="v3",
+        rules_config={"ontology": "v4"},
+        spectrum_path=FIXTURE,
+        spectrum_is_processed=True,
+    )
+    assert result["kd_gate_variant"] == "B"
+    amide = result["rule_assignments"]["assignments"]["amide"]
+    aromatic = result["rule_assignments"]["assignments"]["aromatic"]
+    assert amide["confidence_class"] == "very_strong"
+    assert amide["tier_source"] == "model_promoted"
+    assert aromatic["confidence_class"] == "band_match_only"
+    assert aromatic["tier_source"] == "model_demoted"
+
+    disabled = run_evidence_first_pipeline(
+        spectrum.wn,
+        spectrum.y,
+        md={"state": "gas"},
+        ml_mode="both",
+        ml_backend="onnx",
+        student_heads=66,
+        guardrails_mode="v3",
+        rules_config={"ontology": "v4"},
+        spectrum_path=FIXTURE,
+        spectrum_is_processed=True,
+        kd_gate_variant="none",
+    )
+    assert disabled["kd_gate_variant"] == "none"
+    assert disabled["rule_assignments"]["assignments"]["amide"]["confidence_class"] == "overlap_limited"
 
 
 def test_labels_without_a_head_are_not_gated() -> None:

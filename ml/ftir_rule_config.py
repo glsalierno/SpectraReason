@@ -10,9 +10,12 @@ import os
 from pathlib import Path
 from typing import Any
 
-# Model-gated confidence tiers. A promotion needs the rule's key-band match.
-# With that match, the knowledge-distillation probability sets a floor:
+# Model-gated confidence tiers. Variant B is the default.
+# The model may promote only a rule call that is tentative or overlap-limited,
+# and only when the key bands are present. With that match, the
+# knowledge-distillation probability sets a floor:
 # p >= 0.66 tentative, p >= 0.85 strong, p >= 0.95 very strong.
+# A rule call that is already strong stays strong unless p >= 0.95.
 # Variant B also drops a rule-only tentative call to band-match-only when
 # the probability is at or below 0.05. Supported, strong, and very strong
 # rule calls are never demoted by the model.
@@ -26,11 +29,16 @@ KD_GATE_MODEL_SHA256 = "c4e61e8b45934dc4fb6897fb3d4898994d9d966991f79689230dc5a4
 
 
 def resolve_kd_gate_variant(explicit: str | None = None) -> str:
-    """Return none, A, or B. An explicit value wins over SPECTRAREASON_KD_GATE."""
-    raw = explicit if explicit is not None and str(explicit).strip() else os.environ.get(KD_GATE_ENV, "none")
-    text = str(raw or "none").strip()
-    if text.lower() in {"", "none", "off", "0"}:
+    """Return none, A, or B. An explicit value wins over SPECTRAREASON_KD_GATE.
+
+    With no flag and no environment value, the default is variant B.
+    """
+    raw = explicit if explicit is not None and str(explicit).strip() else os.environ.get(KD_GATE_ENV, "B")
+    text = str(raw or "B").strip()
+    if text.lower() in {"none", "off", "0"}:
         return "none"
+    if text == "":
+        return "B"
     upper = text.upper()
     if upper in {"A", "B"}:
         return upper

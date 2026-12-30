@@ -59,7 +59,9 @@ def test_catechol_front_report_does_not_claim_nitrogen_from_ring_modes() -> None
 def test_benzoic_acid_front_report_leads_with_carbonyl_not_alkene_or_amide() -> None:
     summary, table = _front_text("Benzoic acid - 65-85-0-IR.jdx")
     head = _headline(summary)
-    assert head.startswith("carbonyl-containing"), head
+    # Default variant B may promote a tentative acid call. The headline then
+    # leads with carboxylic acid rather than the carbonyl family.
+    assert head.startswith("carbonyl-containing") or head.startswith("carboxylic acid"), head
     assert "alkene" not in head and "unsaturation" not in head
     assert "amide i" not in table.lower()
     assert "carboxylic acid" in summary.lower()
