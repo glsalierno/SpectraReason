@@ -1,7 +1,8 @@
-"""Wilson intervals and the seed-13 molecule split used by the full NIST rule evaluation."""
+"""Wilson intervals and spectrum-list checks for the NIST rule evaluation script."""
 
 from __future__ import annotations
 
+import csv
 import importlib.util
 from pathlib import Path
 
@@ -28,24 +29,16 @@ def test_wilson_interval_matches_known_bounds() -> None:
     assert mod.wilson_interval(0, 0) == (None, None)
 
 
-def test_seed_13_split_keeps_a_molecule_on_one_side() -> None:
+def test_spectrum_list_requires_id_and_file(tmp_path: Path) -> None:
     mod = _load()
-    groups = [f"mol-{i // 2}" for i in range(40)]
-    mask = mod.assign_test_mask(groups, test_size=0.2, seed=13)
-    assert any(mask) and not all(mask)
-    by_group: dict[str, set[bool]] = {}
-    for group, flag in zip(groups, mask):
-        by_group.setdefault(group, set()).add(flag)
-    assert all(len(flags) == 1 for flags in by_group.values())
-    again = mod.assign_test_mask(groups, test_size=0.2, seed=13)
-    assert again == mask
-
-
-def test_panel_cas_reads_confounder_manifests() -> None:
-    mod = _load()
-    cas = mod.panel_cas_from_manifests(ROOT / "benchmarks" / "confounders")
-    assert "108-95-2" in cas
-    assert len(cas) >= 20
+    path = tmp_path / "spectra.csv"
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["spectrum_id", "file", "phase", "nitro"])
+        writer.writeheader()
+        writer.writerow({"spectrum_id": "nist-1", "file": "example.jdx", "phase": "gas", "nitro": "1"})
+    rows = mod.load_spectrum_list(path)
+    assert rows[0]["spectrum_id"] == "nist-1"
+    assert mod.phase_from_state(rows[0]["phase"]) == "gas"
 
 
 def test_phase_from_state() -> None:

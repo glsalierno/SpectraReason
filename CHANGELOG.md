@@ -7,6 +7,21 @@
 - Opt-in `disabled_labels` and `suppress_nitro_reporting` rule options. Both are
   off by default and do not change assignments unless requested.
 
+### Added
+
+- `scripts/eval_full_nist_split.py` scores an external NIST spectrum list and
+  reports per-group rule metrics with Wilson 95% intervals, gas and condensed
+  separately, plus per-spectrum rows.
+
+### Fixed
+
+- Nitro, amide, aldehyde, and urethane supported calls were tightened after the
+  broader NIST check. A supported nitro call now needs a strong
+  asymmetric/symmetric pair. Supported amide and aldehyde calls need stronger
+  phase-appropriate evidence, and weaker matches stay tentative. Supported
+  urethane needs a phase-appropriate carbonyl plus N–H. Ketone demotion no
+  longer treats a weak N–H band as an amide pair.
+
 ### Fixed
 
 - Phenol, aromatic, and imide rule calls were retuned on the calibration split.

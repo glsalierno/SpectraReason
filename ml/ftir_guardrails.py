@@ -364,13 +364,16 @@ def diagnostic_nitro_pair(evidence: dict[str, Any]) -> bool:
     )
     # Anilides put amide II near 1510–1560 and a methyl/C–N band near 1365–1375.
     # When an amide carbonyl is present, require the nitroarene pair instead.
+    # Heteroaromatic ring modes and aryl C–N bands also fall in these windows, so
+    # a supported nitro call needs both peaks to be strong and not rivaled by a
+    # neighboring 1390–1508 cm⁻¹ band.
     asym_hi = 1568.0 if amide_like else 1582.0
-    sym_hi = 1366.0 if amide_like else 1392.0
-    _awn, asym = _best_peak_rel(peaks, 1520.0, asym_hi)
-    _swn, sym = _best_peak_rel(peaks, 1328.0, sym_hi)
-    min_asym = 0.38 if amide_like else 0.35
-    min_sym = 0.40 if amide_like else 0.24
-    if asym < min_asym or sym < min_sym:
+    _awn, asym = _best_peak_rel(peaks, 1518.0, asym_hi)
+    _swn, sym = _best_peak_rel(peaks, 1335.0, 1368.0)
+    _mwn, mid = _best_peak_rel(peaks, 1390.0, 1508.0)
+    if asym < 0.50 or sym < 0.55:
+        return False
+    if mid >= 0.80 * max(asym, sym):
         return False
     return True
 
@@ -539,7 +542,21 @@ def apply_phase_aware_carbonyl_nitrile_rules(
     # Acid C–O plus O–H out-of-plane can coexist with weak Fermi-region C–H.
     # Do not let that pattern become an aldehyde call.
     acid_like_pair = (not gas) and acid_oop >= 0.07 and acid_coo >= 0.20
-    aldehyde_ok = aldehyde_doublet_weak and ald_co >= 0.28 and not acid_ok and not acid_like_pair
+    # Weak condensed window maxima also fire on esters and alkyl C–H. Keep that
+    # pattern from becoming a supported aldehyde call, and do not let it demote
+    # a ketone. A supported condensed aldehyde needs a peak-picked Fermi
+    # component and no ester C=O / C–O pair.
+    ester_aldehyde_mimic = (not gas) and peak(1728.0, 1770.0)[1] >= 0.35 and peak(1150.0, 1300.0)[1] >= 0.40
+    condensed_fermi_ok = aldehyde_doublet or (
+        max(fermi_lo, fermi_hi) >= 0.08
+        and float(evidence.get("fermi_low_rel", 0) or 0) >= 0.10
+        and float(evidence.get("fermi_high_rel", 0) or 0) >= 0.10
+    )
+    aldehyde_ok = ald_co >= 0.28 and not acid_ok and not acid_like_pair and not ester_aldehyde_mimic
+    if gas:
+        aldehyde_ok = aldehyde_ok and aldehyde_doublet
+    else:
+        aldehyde_ok = aldehyde_ok and condensed_fermi_ok
 
     cn_wn, cn_rel = peak(2210.0, 2262.0)
     cn_sharp = 0.0
@@ -749,16 +766,15 @@ def demote_ketone_for_paired_carbonyl(
         return _best_peak_rel(peaks, lo, hi)[1]
 
     nh = peak(3180.0, 3500.0)
-    amide_ii = peak(1510.0, 1575.0)
     nh_rel = max(nh, float(evidence.get("nh_stretch_rel", 0) or 0))
-    # Amide II overlaps the nitro asymmetric stretch near 1520–1560 cm⁻¹,
-    # so amide II alone is not enough to demote a ketone.
     amide_co = peak(1628.0, 1695.0)
-    amide_pair = nh_rel >= 0.05 and (gas or amide_co >= 0.28)
-    fermi_pair = (
-        float(evidence.get("fermi_low_rel", 0) or 0) >= 0.06
-        and float(evidence.get("fermi_high_rel", 0) or 0) >= 0.06
-    )
+    amide = assignments.get("amide") or {}
+    amide_supported = str(amide.get("confidence_class") or "") in {"supported", "strong"}
+    # A weak N–H band beside a ketone carbonyl is not enough to demote the ketone.
+    amide_pair = amide_supported and nh_rel >= 0.05 and (gas or amide_co >= 0.28)
+    # Window maxima alone also rise on alkyl C–H, so ketone demotion uses the
+    # peak-picked Fermi doublet or an aldehyde call that already passed.
+    fermi_pair = peak(2688.0, 2782.0) >= 0.09 and peak(2790.0, 2858.0) >= 0.09
     aldehyde = assignments.get("aldehyde") or {}
     aldehyde_supported = str(aldehyde.get("confidence_class") or "") in {"supported", "strong"}
     acid = assignments.get("carboxylic_acid") or {}
@@ -1227,6 +1243,71 @@ def apply_amide_overlap_guardrails(
                     "human_readable_summary": "Amide II / enamine / pyrrole-like overlap.",
                     "caution_flags": [_AMIDE_OVERLAP_CAUTION],
                 }
+        return
+
+    # A supported amide needs a phase-correct carbonyl plus the matching N–H
+    # context. Condensed spectra also need amide II, because O–H bands overlap
+    # the N–H window. Weaker pairs stay tentative.
+    if str(ent.get("confidence_class") or "") in {"supported", "strong"}:
+        peaks = evidence.get("peaks") or []
+        gas = _evidence_is_gas(evidence)
+        if gas:
+            co = _best_peak_rel(peaks, 1690.0, 1775.0)[1]
+            nh = _best_peak_rel(peaks, 3360.0, 3555.0)[1]
+            strict = co >= 0.50 and nh >= 0.075
+        else:
+            co = _best_peak_rel(peaks, 1640.0, 1690.0)[1]
+            nh = _best_peak_rel(peaks, 3180.0, 3480.0)[1]
+            ii = _best_peak_rel(peaks, 1515.0, 1565.0)[1]
+            strict = co >= 0.55 and nh >= 0.15 and ii >= 0.28
+        if not strict:
+            ent["score"] = round(min(float(ent.get("score", 0) or 0), 0.52), 4)
+            ent["confidence_class"] = "tentative"
+            ent["evidence_completeness"] = "partial"
+            ent["human_readable_summary"] = (
+                "Amide carbonyl and N–H context are present, but the pair is not strong enough for a supported call."
+            )
+
+
+def apply_urethane_overlap_guardrails(
+    assignments: dict[str, Any],
+    evidence: dict[str, Any],
+) -> None:
+    """Keep urethane tentative unless a carbamate carbonyl is paired with N–H.
+
+    Gas ketones and esters absorb in the urethane carbonyl window. A supported
+    amide is the better call when the same carbonyl and N–H pair is present,
+    unless a carbamate C–O band is also strong.
+    """
+    ent = assignments.get("urethane")
+    if not isinstance(ent, dict):
+        return
+    if str(ent.get("confidence_class") or "") not in {"supported", "strong"}:
+        return
+    peaks = evidence.get("peaks") or []
+    gas = _evidence_is_gas(evidence)
+    if gas:
+        # Gas carbamate C=O sits higher than the ketone and amide carbonyls
+        # that caused the new urethane false calls.
+        co = _best_peak_rel(peaks, 1740.0, 1782.0)[1]
+        nh = _best_peak_rel(peaks, 3360.0, 3555.0)[1]
+        nh_min = 0.06
+    else:
+        co = _best_peak_rel(peaks, 1690.0, 1745.0)[1]
+        nh = _best_peak_rel(peaks, 3180.0, 3480.0)[1]
+        nh_min = 0.08
+    carbamate_co = _best_peak_rel(peaks, 1210.0, 1285.0)[1]
+    amide = assignments.get("amide") or {}
+    amide_supported = str(amide.get("confidence_class") or "") in {"supported", "strong"}
+    ok = co >= 0.35 and nh >= nh_min and (not amide_supported or carbamate_co >= 0.35 or gas)
+    if ok:
+        return
+    ent["score"] = round(min(float(ent.get("score", 0) or 0), 0.42), 4)
+    ent["confidence_class"] = "tentative"
+    ent["evidence_completeness"] = "partial"
+    ent["human_readable_summary"] = (
+        "Urethane needs a carbamate carbonyl paired with N–H; amide or ketone overlap stays tentative."
+    )
 
 
 def apply_ch_motif_guardrails(assignments: dict[str, Any]) -> None:
@@ -1655,6 +1736,7 @@ def apply_v3_guardrails(
     if not suppress_nitro_reporting:
         apply_nitro_noxide_confounder_guardrails(assignments, evidence, min_band_support=min_band_support)
     apply_amide_overlap_guardrails(assignments, evidence, min_band_support=min_band_support)
+    apply_urethane_overlap_guardrails(assignments, evidence)
     apply_tertiary_amide_path(assignments, evidence)
     apply_phase_aware_carbonyl_nitrile_rules(assignments, evidence)
     apply_silicon_soft_gates(assignments, evidence, min_band_support=min_band_support)

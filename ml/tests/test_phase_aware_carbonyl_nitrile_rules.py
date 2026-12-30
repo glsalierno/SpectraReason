@@ -101,7 +101,7 @@ def test_aldehyde_amide_ester_and_acid_demote_ketone() -> None:
         state="gas",
     )
     amide = _assign(
-        [(1685.0, 1.0, 10.0), (3430.0, 0.20, 12.0), (1550.0, 0.35, 10.0)],
+        [(1710.0, 1.0, 10.0), (3430.0, 0.20, 12.0), (1550.0, 0.35, 10.0)],
         state="gas",
     )
     ester = _assign(
@@ -128,12 +128,17 @@ def test_nitro_band_does_not_demote_aryl_ketone() -> None:
 
 
 def test_condensed_aldehyde_weak_fermi_doublet() -> None:
-    assigns = _assign(
+    weak = _assign(
         [(1711.0, 1.0, 10.0), (2731.0, 0.08, 6.0), (2810.0, 0.07, 6.0)],
         state="liquid",
     )
-    assert _supported(assigns["aldehyde"])
-    assert not _supported(assigns["ketone"])
+    assert not _supported(weak["aldehyde"])
+    strong = _assign(
+        [(1711.0, 1.0, 10.0), (2731.0, 0.22, 6.0), (2820.0, 0.20, 6.0)],
+        state="liquid",
+    )
+    assert _supported(strong["aldehyde"])
+    assert not _supported(strong["ketone"])
 
 
 def test_low_carbonyl_diketone_is_not_condensed_acid() -> None:

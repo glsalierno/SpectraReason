@@ -1,17 +1,18 @@
-"""Score rule calls on a local NIST IR corpus and its seed-13 test split.
+"""Score rule calls on an external NIST spectrum list.
 
-Spectra and the compound table stay outside the repository. The rule layer is
-scored on every supplied spectrum. The seed-13 molecule-grouped test split
-(GroupShuffleSplit, test_size 0.2, random_state 13) is reported separately.
-Model-head metrics, when requested, are computed on that test split only.
+The caller supplies the spectra directory and a CSV of spectrum IDs and labels.
+Nothing is downloaded, and no spectrum path is hard-coded.
+
+The CSV must contain ``spectrum_id`` and ``file``. ``file`` is resolved under
+``--spectra``. Optional columns are ``phase``, ``cas``, and ``nist_index``.
+Label columns use the v4 specific names (``nitro``, ``amide``, ...). If label
+columns are absent, ``smiles`` is required and labels are assigned from SMARTS.
 
 Reports per-group TP, FP, FN, recall, and false-call rate with Wilson 95%
 intervals, separately for gas and condensed spectra, for supported calls and
-for supported-or-tentative calls. Panel CAS numbers can be flagged and
-excluded in a sensitivity check.
-
-The script does not download spectra and does not substitute a smaller corpus
-when --require-n is set.
+for supported-or-tentative calls. Per-spectrum rows are written beside the
+summary. Model-head scoring, when requested, is limited to rows marked
+``test_split=1``.
 """
 
 from __future__ import annotations
@@ -20,12 +21,10 @@ import argparse
 import csv
 import json
 import math
-from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
 from rdkit import Chem
-from sklearn.model_selection import GroupShuffleSplit
 
 from lib.spectrum import load_processed_spectrum
 from ml.ftir_ontology import TRAINABLE_SPECIFIC_V4, infer_v4_specific_smarts
@@ -62,83 +61,28 @@ def state_from_jcamp(path: Path) -> str:
     return ""
 
 
-def load_compounds(path: Path) -> dict[str, dict[str, str]]:
-    if path.suffix.lower() == ".json":
-        rows = json.loads(path.read_text(encoding="utf-8"))
-    else:
-        rows = list(csv.DictReader(path.open(encoding="utf-8")))
-    out: dict[str, dict[str, str]] = {}
-    for row in rows:
-        cas = str(row.get("cas") or "").strip()
-        if cas:
-            out[cas] = {
-                "cas": cas,
-                "title": str(row.get("title") or row.get("name") or cas),
-                "smiles": str(row.get("smiles") or row.get("SMILES") or ""),
-                "inchikey": str(row.get("inchikey") or row.get("INCHIKEY") or ""),
-            }
-    return out
-
-
-def discover_spectra(spectra_dir: Path) -> list[dict[str, str]]:
-    manifest = spectra_dir / "manifest.csv"
-    rows: list[dict[str, str]] = []
-    if manifest.is_file():
-        for row in csv.DictReader(manifest.open(encoding="utf-8")):
-            cas = str(row.get("cas") or "").strip()
-            fname = str(row.get("file") or "").strip()
-            if not cas or not fname:
-                continue
-            path = spectra_dir / "jdx" / fname
-            if not path.is_file():
-                path = spectra_dir / fname
-            if path.is_file():
-                rows.append({"cas": cas, "file": str(path), "state": str(row.get("state") or "")})
-        return rows
-    for path in sorted(spectra_dir.rglob("*.jdx")):
-        stem = path.stem
-        cas = stem.rsplit("_", 1)[0] if "_" in stem else stem
-        rows.append({"cas": cas, "file": str(path), "state": state_from_jcamp(path)})
+def load_spectrum_list(path: Path) -> list[dict[str, str]]:
+    rows = list(csv.DictReader(path.open(encoding="utf-8")))
+    if not rows or "spectrum_id" not in rows[0] or "file" not in rows[0]:
+        raise SystemExit("spectrum list must contain spectrum_id and file columns")
     return rows
 
 
-def molecule_key(compound: dict[str, str]) -> str:
-    return compound.get("inchikey") or compound["cas"]
-
-
-def assign_test_mask(groups: list[str], *, test_size: float, seed: int) -> list[bool]:
-    splitter = GroupShuffleSplit(n_splits=1, test_size=test_size, random_state=seed)
-    index = list(range(len(groups)))
-    _train, test = next(splitter.split(index, groups=groups))
-    mask = [False] * len(groups)
-    for i in test:
-        mask[int(i)] = True
-    return mask
+def labels_for_row(row: dict[str, str]) -> dict[str, int]:
+    if all(label in row and str(row.get(label) or "") != "" for label in TRAINABLE_SPECIFIC_V4):
+        return {label: int(row[label]) for label in TRAINABLE_SPECIFIC_V4}
+    smiles = str(row.get("smiles") or "").strip()
+    mol = Chem.MolFromSmiles(smiles) if smiles else None
+    if mol is None:
+        raise SystemExit(f"spectrum {row.get('spectrum_id')} needs label columns or a valid smiles value")
+    labels = infer_v4_specific_smarts(mol, list(TRAINABLE_SPECIFIC_V4))
+    return {label: int(labels.get(label, 0)) for label in TRAINABLE_SPECIFIC_V4}
 
 
 def _called(confidence: str, mode: str) -> bool:
     if mode == "supported":
         return confidence in SUPPORTED
     return confidence in TENTATIVE
-
-
-def panel_cas_from_manifests(manifest_dir: Path) -> set[str]:
-    cas: set[str] = set()
-    if not manifest_dir.is_dir():
-        return cas
-    for path in sorted(manifest_dir.glob("*.json")):
-        if path.name == "index.json":
-            continue
-        panel = json.loads(path.read_text(encoding="utf-8"))
-        for klass in panel.get("classes") or []:
-            for item in klass.get("compounds") or []:
-                if isinstance(item, dict) and item.get("cas"):
-                    cas.add(str(item["cas"]).strip())
-    return cas
-
-
-def load_cas_list(path: Path) -> set[str]:
-    return {line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()}
 
 
 def score_counts(rows: list[dict[str, Any]], labels: tuple[str, ...], mode: str) -> dict[str, Any]:
@@ -193,113 +137,95 @@ def run_rules(path: Path, *, phase: str, title: str, ml_mode: str) -> dict[str, 
         spectrum_is_processed=True,
     )
     assignments = ((result.get("rule_assignments") or {}).get("assignments") or {})
-    calls: dict[str, str] = {}
-    for label in TRAINABLE_SPECIFIC_V4:
-        entry = assignments.get(label) or {}
-        calls[label] = str(entry.get("confidence_class") or "")
-    return calls
+    return {
+        label: str((assignments.get(label) or {}).get("confidence_class") or "")
+        for label in TRAINABLE_SPECIFIC_V4
+    }
+
+
+def load_exclude_ids(path: Path) -> set[str]:
+    ids: set[str] = set()
+    with path.open(encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        if reader.fieldnames and "spectrum_id" in reader.fieldnames:
+            for row in reader:
+                ids.add(str(row.get("spectrum_id") or "").strip())
+        else:
+            handle.seek(0)
+            for line in handle:
+                text = line.strip()
+                if text and not text.startswith("cas,"):
+                    ids.add(text)
+    ids.discard("")
+    return ids
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--spectra", required=True, help="Directory of NIST JCAMP files")
-    parser.add_argument("--compounds", required=True, help="JSON or CSV with cas, smiles, inchikey")
-    parser.add_argument("--out", required=True, help="JSON report path")
-    parser.add_argument("--seed", type=int, default=13)
-    parser.add_argument("--test-size", type=float, default=0.2)
-    parser.add_argument("--split", choices=("test", "train", "all"), default="all")
+    parser.add_argument("--spectra", required=True, help="Directory containing the JCAMP files")
+    parser.add_argument("--spectrum-list", required=True, help="CSV of spectrum IDs, files, and labels")
+    parser.add_argument("--out", required=True, help="JSON summary path")
+    parser.add_argument("--rows-out", default="", help="Optional per-spectrum CSV path")
+    parser.add_argument("--exclude-list", default="", help="Optional CSV of spectrum IDs to exclude")
     parser.add_argument("--ml-mode", choices=("none", "both"), default="none")
-    parser.add_argument("--require-n", type=int, default=0, help="Exit unless this many spectra are scored")
-    parser.add_argument("--panel-manifests", default="", help="Directory of tuning-panel JSON manifests")
-    parser.add_argument("--panel-cas", default="", help="Optional extra CAS list used in tuning panels")
-    parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--require-n", type=int, default=0)
     args = parser.parse_args()
 
     spectra_dir = Path(args.spectra)
-    compounds = load_compounds(Path(args.compounds))
-    discovered = discover_spectra(spectra_dir)
-    prepared: list[dict[str, Any]] = []
-    skipped = defaultdict(int)
-    for item in discovered:
-        compound = compounds.get(item["cas"])
-        if compound is None or not compound.get("smiles"):
-            skipped["no_structure"] += 1
-            continue
-        mol = Chem.MolFromSmiles(compound["smiles"])
-        if mol is None:
-            skipped["bad_structure"] += 1
-            continue
-        state = item.get("state") or state_from_jcamp(Path(item["file"]))
-        phase = phase_from_state(state)
-        labels = infer_v4_specific_smarts(mol, list(TRAINABLE_SPECIFIC_V4))
-        prepared.append(
-            {
-                "cas": item["cas"],
-                "file": item["file"],
-                "phase": phase,
-                "state": state,
-                "title": compound["title"],
-                "group": molecule_key(compound),
-                "labels": {k: int(v) for k, v in labels.items()},
-            }
-        )
-    prepared.sort(key=lambda row: (row["cas"], row["file"]))
-    mask = assign_test_mask([row["group"] for row in prepared], test_size=args.test_size, seed=args.seed)
-    for row, keep in zip(prepared, mask):
-        row["test_split"] = bool(keep)
-    panel_cas: set[str] = set()
-    if args.panel_manifests:
-        panel_cas |= panel_cas_from_manifests(Path(args.panel_manifests))
-    if args.panel_cas:
-        panel_cas |= load_cas_list(Path(args.panel_cas))
-    for row in prepared:
-        row["panel"] = row["cas"] in panel_cas
-
-    if args.split == "test":
-        selected = [row for row in prepared if row["test_split"]]
-    elif args.split == "train":
-        selected = [row for row in prepared if not row["test_split"]]
-    else:
-        selected = list(prepared)
-    if args.limit:
-        selected = selected[: args.limit]
-    if args.require_n and len(selected) != args.require_n:
-        raise SystemExit(
-            f"required {args.require_n} spectra, found {len(selected)}; refusing to score a different corpus"
-        )
-
-    # Rule calls stay model-free on the full corpus. Model heads, if requested,
-    # are applied only on the held-out test split.
+    listed = load_spectrum_list(Path(args.spectrum_list))
+    exclude = load_exclude_ids(Path(args.exclude_list)) if args.exclude_list else set()
     scored: list[dict[str, Any]] = []
-    for i, row in enumerate(selected, start=1):
-        use_ml = args.ml_mode == "both" and bool(row["test_split"])
+    skipped = 0
+    for i, row in enumerate(listed, start=1):
+        spectrum_id = str(row.get("spectrum_id") or "").strip()
+        if spectrum_id in exclude:
+            continue
+        path = spectra_dir / str(row["file"])
+        if not path.is_file():
+            skipped += 1
+            continue
+        state = str(row.get("phase") or row.get("state") or state_from_jcamp(path))
+        phase = phase_from_state(state)
+        test_split = str(row.get("test_split") or "").strip() in {"1", "true", "True"}
+        use_ml = args.ml_mode == "both" and test_split
         try:
             calls = run_rules(
-                Path(row["file"]),
-                phase=row["phase"],
-                title=row["title"],
+                path,
+                phase=phase,
+                title=str(row.get("title") or spectrum_id),
                 ml_mode="both" if use_ml else "none",
             )
         except Exception:
-            skipped["pipeline"] += 1
+            skipped += 1
             continue
-        scored.append({**row, "calls": calls, "ml_applied": use_ml})
-        if i % 100 == 0:
-            print(f"scored {i}/{len(selected)}", flush=True)
+        scored.append(
+            {
+                "spectrum_id": spectrum_id,
+                "cas": str(row.get("cas") or ""),
+                "nist_index": str(row.get("nist_index") or ""),
+                "phase": phase,
+                "test_split": test_split,
+                "labels": labels_for_row(row),
+                "calls": calls,
+                "ml_applied": use_ml,
+            }
+        )
+        if i % 200 == 0:
+            print(f"read {i}/{len(listed)} scored {len(scored)}", flush=True)
+
+    if args.require_n and len(scored) != args.require_n:
+        raise SystemExit(
+            f"required {args.require_n} spectra, scored {len(scored)}; refusing a different corpus"
+        )
 
     test_rows = [row for row in scored if row["test_split"]]
-    held_rows = [row for row in scored if not row["panel"]]
     report = {
-        "seed": args.seed,
-        "test_size": args.test_size,
-        "split": args.split,
-        "ml_mode": args.ml_mode,
-        "n_corpus": len(prepared),
+        "n_listed": len(listed),
         "n_scored": len(scored),
+        "n_skipped": skipped,
+        "n_excluded": len(exclude),
         "n_test_split": len(test_rows),
-        "n_panel_flagged": sum(1 for row in scored if row["panel"]),
-        "panel_cas": sorted(panel_cas),
-        "skipped": dict(skipped),
+        "ml_mode": args.ml_mode,
         "all": {
             "supported": score_counts(scored, TRAINABLE_SPECIFIC_V4, "supported"),
             "supported_or_tentative": score_counts(scored, TRAINABLE_SPECIFIC_V4, "tentative"),
@@ -308,15 +234,42 @@ def main() -> None:
             "supported": score_counts(test_rows, TRAINABLE_SPECIFIC_V4, "supported"),
             "supported_or_tentative": score_counts(test_rows, TRAINABLE_SPECIFIC_V4, "tentative"),
         },
-        "excluding_panel_spectra": {
-            "supported": score_counts(held_rows, TRAINABLE_SPECIFIC_V4, "supported"),
-            "supported_or_tentative": score_counts(held_rows, TRAINABLE_SPECIFIC_V4, "tentative"),
-        },
+        "rows": [
+            {
+                "spectrum_id": row["spectrum_id"],
+                "cas": row["cas"],
+                "nist_index": row["nist_index"],
+                "phase": row["phase"],
+                "test_split": row["test_split"],
+                "labels": row["labels"],
+                "calls": row["calls"],
+            }
+            for row in scored
+        ],
     }
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(json.dumps({"n_corpus": len(prepared), "n_scored": len(scored), "out": str(out)}))
+    rows_out = Path(args.rows_out) if args.rows_out else out.with_suffix(".rows.csv")
+    with rows_out.open("w", newline="", encoding="utf-8") as handle:
+        fieldnames = ["spectrum_id", "cas", "nist_index", "phase", "test_split"]
+        for label in TRAINABLE_SPECIFIC_V4:
+            fieldnames.extend([f"label_{label}", f"call_{label}"])
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
+        writer.writeheader()
+        for row in scored:
+            flat = {
+                "spectrum_id": row["spectrum_id"],
+                "cas": row["cas"],
+                "nist_index": row["nist_index"],
+                "phase": row["phase"],
+                "test_split": int(bool(row["test_split"])),
+            }
+            for label in TRAINABLE_SPECIFIC_V4:
+                flat[f"label_{label}"] = row["labels"][label]
+                flat[f"call_{label}"] = row["calls"][label]
+            writer.writerow(flat)
+    print(json.dumps({"n_scored": len(scored), "out": str(out), "rows_out": str(rows_out)}))
 
 
 if __name__ == "__main__":
