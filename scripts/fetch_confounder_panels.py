@@ -35,6 +35,10 @@ def main() -> None:
     parser.add_argument("--out", required=True, help="Output directory outside the repository")
     args = parser.parse_args()
     out = Path(args.out)
+    repo = Path(__file__).resolve().parents[1]
+    resolved = out.resolve()
+    if resolved == repo or repo in resolved.parents:
+        raise SystemExit("output directory must be outside the repository")
     out.mkdir(parents=True, exist_ok=True)
     seen: set[str] = set()
     for path in sorted(Path(args.manifests).glob("*.json")):
