@@ -164,7 +164,9 @@ _REGION_ANNOTATION_LABELS: dict[str, str] = {
 }
 
 _CONFIDENCE_SUMMARY: dict[str, tuple[str, str]] = {
+    "very_strong": ("Very strong evidence", "conf-strong"),
     "strong": ("Strong evidence", "conf-strong"),
+    "band_match_only": ("Band match only", "conf-overlap"),
     "supported": ("Supported with overlap", "conf-supported"),
     "tentative": ("Tentative subclass", "conf-tentative"),
     "local_possible": ("Local overlap only", "conf-overlap"),
@@ -205,7 +207,7 @@ def _chip_class_for_label(lab: str, cc: str) -> str:
             grp = f"chip chip-group-{g}"
             break
     cc_l = str(cc or "").lower()
-    if cc_l == "strong":
+    if cc_l in {"strong", "very_strong"}:
         return f"{grp} chip-strong"
     if cc_l == "supported":
         return f"{grp} chip-supported"
@@ -223,8 +225,10 @@ def _status_display(ent: dict[str, Any], pipeline: dict[str, Any], lab: str) -> 
         if n_si < 2:
             return "Local overlap"
     mapping = {
+        "very_strong": "Very strong",
         "strong": "Supported",
         "supported": "Supported",
+        "band_match_only": "Band match only",
         "tentative": "Tentative",
         "local_possible": "Local overlap",
         "local_motif_only": "Local overlap",
@@ -257,7 +261,7 @@ def extract_product_interpretation(pipeline: dict[str, Any], *, ml_enabled: bool
             continue
         disp = chemistry_label(lab, pipeline, ent)
         cc = str(ent.get("confidence_class") or "")
-        suffix = "tentative" if cc == "tentative" else ("supported" if cc in ("strong", "supported") else "partial")
+        suffix = "tentative" if cc == "tentative" else ("supported" if cc in ("very_strong", "strong", "supported") else "partial")
         likely.append((disp, suffix))
     caut_raw = collect_pipeline_cautions(pipeline, max_total=12)
     maj, _ = split_major_minor_cautions(caut_raw)
@@ -271,12 +275,15 @@ def extract_product_interpretation(pipeline: dict[str, Any], *, ml_enabled: bool
     best_cc = "not_supported"
     for _lab, ent in ranked[:5]:
         cc = str(ent.get("confidence_class") or "")
-        if cc == "strong":
+        if cc == "very_strong":
+            best_cc = "very_strong"
+            break
+        if cc == "strong" and best_cc != "very_strong":
             best_cc = "strong"
             break
-        if cc == "supported" and best_cc not in ("strong",):
+        if cc == "supported" and best_cc not in ("very_strong", "strong"):
             best_cc = "supported"
-        elif cc == "tentative" and best_cc not in ("strong", "supported"):
+        elif cc == "tentative" and best_cc not in ("very_strong", "strong", "supported"):
             best_cc = "tentative"
     conf_title, conf_cls = _CONFIDENCE_SUMMARY.get(best_cc, ("Interpretation", "conf-overlap"))
     return {

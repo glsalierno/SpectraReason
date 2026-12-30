@@ -3,9 +3,9 @@
   "issue_count": 0,
   "issues": [],
   "stats": {
-    "canonical_peak_count": 11,
-    "plotted_peak_count": 11,
-    "labeled_peak_count": 11,
+    "canonical_peak_count": 13,
+    "plotted_peak_count": 13,
+    "labeled_peak_count": 13,
     "evidence_rows_raw": 19,
     "evidence_rows_deduped": 17,
     "label_min_height": 0.05

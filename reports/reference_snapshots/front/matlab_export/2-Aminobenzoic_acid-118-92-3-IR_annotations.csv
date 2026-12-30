@@ -1,0 +1,13 @@
+peak_position_cm1,peak_height,annotation_text,category,hover_text
+1726.00,1.000000,1726,carbonyl,<b>1726 cm⁻¹</b><br>Band: ketone<br>Category: carbonyl
+1618.00,0.582334,1618,aromatic,<b>1618 cm⁻¹</b><br>Band: aromatic<br>Category: aromatic
+1162.00,0.519341,1162,c_o,<b>1162 cm⁻¹</b><br>Band: ester<br>Category: c_o
+1086.00,0.331181,1086,c_o,<b>1086 cm⁻¹</b><br>Band: ether<br>Category: c_o
+1330.00,0.219317,1330,other,<b>1330 cm⁻¹</b><br>Band: nitro<br>Category: other
+642.00,0.212512,642,other,<b>642 cm⁻¹</b><br>Local peak (no strong band match)
+3390.00,0.178199,3390,hydroxy,<b>3390 cm⁻¹</b><br>Band: broad_OH<br>Category: hydroxy
+1490.00,0.133088,1490,aromatic,<b>1490 cm⁻¹</b><br>Band: aromatic<br>Category: aromatic
+3522.00,0.120750,3522,hydroxy,<b>3522 cm⁻¹</b><br>Band: broad_OH<br>Category: hydroxy
+702.00,0.163857,702,other,<b>702 cm⁻¹</b><br>Local peak (no strong band match)
+1254.00,0.136456,1254,other,<b>1254 cm⁻¹</b><br>Band: ester<br>Category: other
+3062.00,0.066381,3062,other,<b>3062 cm⁻¹</b><br>Local peak (no strong band match)

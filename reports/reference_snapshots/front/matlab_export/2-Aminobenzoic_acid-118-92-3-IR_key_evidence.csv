@@ -1,0 +1,13 @@
+assignment_label,key_bands_cm1,confidence_status,ontology_category,score,notes
+Carbonyl-containing,,Very strong,fallback,0.9000,
+Aromatic,,Very strong,specific_fg,0.7538,
+Aromatic system,,Very strong,fallback,0.7538,
+Hydroxy-containing,,Very strong,fallback,0.7433,
+Primary Amine,,Very strong,specific_fg,0.6124,
+Nitrogen-containing,,Very strong,fallback,0.6124,
+Enamine Region,,Supported,local_motif,0.9138,
+Ketone,,Supported,specific_fg,0.9000,
+Carbonyl Region,,Supported,local_motif,0.9000,
+Phenol,,Supported,specific_fg,0.8686,
+Heterocyclic N O Region,,Supported,local_motif,0.8338,
+N Oxide Confounded Region,,Supported,local_motif,0.8338,

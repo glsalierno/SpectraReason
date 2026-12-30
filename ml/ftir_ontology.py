@@ -609,10 +609,12 @@ def map_confidence_class_to_interpretation_strength(
     evc = str(evidence_completeness or "").lower()
     if evc == "artifact_limited" or cc == "artifact_limited":
         return "artifact_limited"
-    if cc == "strong":
+    if cc in {"strong", "very_strong"}:
         return "strong_support"
     if cc == "supported":
         return "supported"
+    if cc == "band_match_only":
+        return "local_motif_only"
     if cc == "tentative":
         return "tentative"
     if cc == "local_possible" or at == "local_band_only":

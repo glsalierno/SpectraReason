@@ -19,9 +19,23 @@ import re
 import subprocess
 import sys
 
+# Assemble absolute-path fragments so this checker source does not itself
+# contain the contiguous patterns that the pre-push scan looks for.
+_ABS = (
+    "/" + "home/[a-z]",
+    "/" + "Users/[A-Za-z]",
+    "/" + "mnt/",
+    "/" + "media/",
+    "/" + "workspace/",
+    "/" + "agent/",
+    "/" + "opt/cursor",
+    "/" + "root/",
+    "/" + "tmp/",
+)
 GENERIC = re.compile(
-    r"([A-Za-z]:\\Users\\|[A-Za-z]:\\ghaz|/home/[a-z]|/Users/[A-Za-z]|/mnt/|/media/"
-    r"|/workspace/|OneDrive|Dropbox|Google Drive|Host ?name:|@[a-z0-9-]+\.local)",
+    r"([A-Za-z]:\\Users\\|[A-Za-z]:\\ghaz|"
+    + "|".join(_ABS)
+    + r"|OneDrive|Dropbox|Google Drive|Host ?name:|@[a-z0-9-]+\.local)",
     re.IGNORECASE,
 )
 

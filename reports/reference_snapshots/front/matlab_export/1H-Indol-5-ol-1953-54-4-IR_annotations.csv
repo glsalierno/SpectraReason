@@ -28,4 +28,4 @@ peak_position_cm1,peak_height,annotation_text,category,hover_text
 1065.00,0.091233,1065,c_o,<b>1065 cm⁻¹</b><br>Band: ether<br>Category: c_o
 1417.00,0.089319,1417,other,<b>1417 cm⁻¹</b><br>Local peak (no strong band match)
 425.00,0.069542,425,other,<b>425 cm⁻¹</b><br>Local peak (no strong band match)
-2860.00,0.062922,2860,hydroxy,<b>2860 cm⁻¹</b><br>Band: carboxylic_acid_OH<br>Category: hydroxy
+2860.00,0.062922,2860,other,<b>2860 cm⁻¹</b><br>Local peak (no strong band match)

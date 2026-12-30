@@ -1,0 +1,13 @@
+assignment_label,key_bands_cm1,confidence_status,ontology_category,score,notes
+Primary Amine,,Very strong,specific_fg,0.4400,
+Aromatic,,Very strong,specific_fg,0.4400,
+Hydroxy-containing,,Very strong,fallback,0.4400,
+Carbonyl-containing,,Very strong,fallback,0.4400,
+Nitrogen-containing,,Very strong,fallback,0.4400,
+Aromatic system,,Very strong,fallback,0.4400,
+Phenol,,Supported,specific_fg,0.4400,
+Ketone,,Supported,specific_fg,0.4400,
+Secondary Amine,,Supported,specific_fg,0.4400,
+Pyrrole Like Nh,,Supported,specific_fg,0.4400,
+Cyclic Amine,,Supported,specific_fg,0.4400,
+Alcohol,,Supported,specific_fg,0.4400,

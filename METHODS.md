@@ -168,6 +168,7 @@ In addition to the 577-D LinearSVC baseline, SpectraReason bundles the Stage B p
   - **NIST held-out (3,183):** Family (8h) Val-F1 **0.9043** / PR-AUC **0.9535** / ROC-AUC **0.9819** / Micro ECE **0.0087**; Core Specific (26h) Val-F1 **0.7990** / PR-AUC **0.8631** / ROC-AUC **0.9764** / Micro ECE **0.0057**; Full Specific (35h) Val-F1 **0.7553** / PR-AUC **0.8105** / ROC-AUC **0.9690** / Micro ECE **0.0063**; New Specific (9h) Val-F1 **0.6289** / PR-AUC **0.6583** / ROC-AUC **0.9475** / Micro ECE **0.0090**; 33-edge DAG binary spectrum any-violation **1.04%**.
   - **Zero-shot Chemotion ATR (2,085, std):** Family (8h) Val-F1 **0.6168** / PR-AUC **0.7220** / Micro ECE **0.0522**; Core Specific (26h) Val-F1 **0.4431** / PR-AUC **0.5110** / Micro ECE **0.0324**; Full Specific (35h) Val-F1 **0.4121** / PR-AUC **0.4746** / Micro ECE **0.0310**; New Specific (9h) Val-F1 **0.3261** / PR-AUC **0.3733** / Micro ECE **0.0313**; 33-edge DAG binary spectrum any-violation **0.82%**.
   - **Zero-shot Chemotion ATR (2,085, pure-spectral `x_ev = 0`):** Family (8h) Val-F1 **0.6211** / PR-AUC **0.7202** / Micro ECE **0.0547**; Core Specific (26h) Val-F1 **0.4381** / PR-AUC **0.5041** / Micro ECE **0.0338**; Full Specific (35h) Val-F1 **0.4031** / PR-AUC **0.4666** / Micro ECE **0.0328**; 33-edge DAG binary spectrum any-violation **0.96%**.
+- **KD confidence gate:** variant B is on by default. A knowledge-distillation probability may promote a rule call that is tentative, overlap-limited, or supported, and only when the key bands are present (`p >= 0.66` tentative, `p >= 0.85` strong, `p >= 0.95` very strong). A supported call becomes strong at `p >= 0.85` and very strong at `p >= 0.95`. Not-supported, local-possible, and band-match-only calls are never promoted. Variant B demotes a rule-only tentative call to band-match-only when `p <= 0.05`. Supported and strong calls are not demoted. `--kd-gate none` or `SPECTRAREASON_KD_GATE=none` disables the gate. If the 66-head ONNX model cannot be loaded, the pipeline keeps the rules-only calls and records a warning.
 - **Fallback behavior:** `--ml-backend auto` prefers `student_hybrid_cnn_4ch_stageb_clean_66h_wide` whenever `onnxruntime` is installed and the 66-head Git LFS binary is fetched. If that artifact is missing or still an LFS pointer, `auto` falls back to `student_hybrid_cnn_4ch_stageb_clean_43h`, then to the bundled 26-head 577-D LinearSVC `.joblib` models when `onnxruntime` is absent (or when explicit `.joblib` paths / `--ml-backend svm` are specified). Pass `--student-heads 43` to keep the 43-head student.
 
 ---
@@ -275,7 +276,7 @@ cd SpectraReason
 export PYTHONPATH="$(pwd)"
 
 python reports/structural_fg_svm_kronecker_report.py batch \
-  --inputs examples/spectra/Pyrrole_109-97-7-IR.jdx \
+  --inputs examples/spectra/Benzotriazole_95-14-7-IR.jdx \
   --ontology v4 --guardrails v3 --ml-mode both \
   --family-model ml/runs/struct_fg_family_v4_ontology_latest.joblib \
   --specific-model ml/runs/struct_fg_specific_v4_ontology_latest.joblib \
