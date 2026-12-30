@@ -1,5 +1,5 @@
 peak_position_cm1,peak_height,annotation_text,category,hover_text
-1684.00,1.000000,1684,carbonyl,<b>1684 cm⁻¹</b><br>Band: ketone<br>Category: carbonyl
+1684.00,1.000000,1684,carbonyl,<b>1684 cm⁻¹</b><br>Band: carboxylic_acid<br>Category: carbonyl
 706.00,0.944956,706,other,<b>706 cm⁻¹</b><br>Local peak (no strong band match)
 1291.00,0.700132,1291,other,<b>1291 cm⁻¹</b><br>Band: aryl_ether<br>Category: other
 1324.00,0.579585,1324,other,<b>1324 cm⁻¹</b><br>Band: nitro<br>Category: other

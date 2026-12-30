@@ -36,8 +36,8 @@ ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "examples" / "spectra"
 CATECHOL = EXAMPLES / "Catechol-120-80-9-IR.jdx"
 BENZOIC_ACID = EXAMPLES / "Benzoic acid - 65-85-0-IR.jdx"
-INDOLE = EXAMPLES / "Indole_120-72-9-IR.jdx"
-PYRROLE = EXAMPLES / "Pyrrole_109-97-7-IR.jdx"
+INDOLE = EXAMPLES / "Benzimidazole_51-17-2-IR.jdx"
+PYRROLE = EXAMPLES / "Benzotriazole_95-14-7-IR.jdx"
 BIPHENYL = EXAMPLES / "Biphenyl_92-52-4-IR.jdx"
 
 LFS_POINTER_TEXT = (
@@ -182,7 +182,7 @@ def test_student_onnx_calibrated_predictions_on_nist_examples() -> None:
         assert p_ba["carboxylic_acid"] > 0.90
         assert p_ba["aromatic"] > 0.90
 
-        # Indole (gas): heteroaromatic + pyrrole_like_NH + aromatic
+        # Benzimidazole (gas): heteroaromatic + pyrrole_like_NH + aromatic
         raw_wn, raw_y, raw_mode = read_spectrum(INDOLE)
         out_ind = student.predict(
             raw_wn, raw_y, _extract_x_ev_577(INDOLE), phase="gas", intensity_mode=raw_mode

@@ -1,0 +1,13 @@
+peak_position_cm1,peak_height,annotation_text,category,hover_text
+738.00,1.000000,738,other,<b>738 cm⁻¹</b><br>Local peak (no strong band match)
+3510.00,0.666833,3510,hydroxy,<b>3510 cm⁻¹</b><br>Band: broad_OH<br>Category: hydroxy
+1258.00,0.633405,1258,c_o,<b>1258 cm⁻¹</b><br>Band: ester<br>Category: c_o
+1386.00,0.532091,1386,other,<b>1386 cm⁻¹</b><br>Band: heteroaromatic<br>Category: other
+862.00,0.470554,862,other,<b>862 cm⁻¹</b><br>Local peak (no strong band match)
+3070.00,0.380299,3070,hydroxy,<b>3070 cm⁻¹</b><br>Band: carboxylic_acid_OH<br>Category: hydroxy
+1498.00,0.374578,1498,other,<b>1498 cm⁻¹</b><br>Band: aromatic<br>Category: other
+1450.00,0.351882,1450,other,<b>1450 cm⁻¹</b><br>Band: aromatic<br>Category: other
+950.00,0.207331,950,other,<b>950 cm⁻¹</b><br>Local peak (no strong band match)
+1074.00,0.196288,1074,c_o,<b>1074 cm⁻¹</b><br>Band: ether<br>Category: c_o
+1002.00,0.104883,1002,si_o,<b>1002 cm⁻¹</b><br>Band: siloxane<br>Category: si_o
+1618.00,0.077978,1618,other,<b>1618 cm⁻¹</b><br>Band: aromatic<br>Category: other

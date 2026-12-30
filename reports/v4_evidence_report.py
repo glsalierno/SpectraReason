@@ -14,12 +14,15 @@ SCORE_TOOLTIP = (
 )
 
 _CONF_RANK = {
-    "strong": 0,
-    "supported": 1,
-    "tentative": 2,
-    "local_possible": 3,
-    "not_supported": 4,
-    "local_motif_only": 5,
+    "very_strong": 0,
+    "strong": 1,
+    "supported": 2,
+    "tentative": 3,
+    "overlap_limited": 4,
+    "local_possible": 5,
+    "band_match_only": 6,
+    "not_supported": 7,
+    "local_motif_only": 8,
 }
 _EVID_RANK = {
     "complete": 0,
@@ -290,11 +293,13 @@ def _support_status_for_labels(labels: list[str], assigns: dict[str, Any], evide
     best = "local only"
     for lab in labels:
         cc = str((assigns.get(lab) or {}).get("confidence_class") or "")
-        if cc == "strong":
-            return "strong"
-        if cc == "supported":
+        if cc == "very_strong":
+            return "very strong"
+        if cc == "strong" and best != "very strong":
+            best = "strong"
+        elif cc == "supported" and best not in ("very strong", "strong"):
             best = "supported"
-        elif cc == "tentative" and best not in ("strong", "supported"):
+        elif cc == "tentative" and best not in ("very strong", "strong", "supported"):
             best = "tentative"
     return best
 

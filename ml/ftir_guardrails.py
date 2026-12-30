@@ -440,7 +440,7 @@ def _set_rule_call(
         return
     ent["score"] = round(float(score), 4)
     ent["confidence_class"] = confidence_class
-    ent["evidence_completeness"] = "complete" if confidence_class in {"supported", "strong"} else "partial"
+    ent["evidence_completeness"] = "complete" if confidence_class in {"supported", "strong", "very_strong"} else "partial"
     ent["human_readable_summary"] = summary
     if caution not in (ent.get("caution_flags") or []):
         ent.setdefault("caution_flags", []).append(caution)
@@ -583,7 +583,7 @@ def apply_phase_aware_carbonyl_nitrile_rules(
             summary="Phase-aware carboxylic acid: carbonyl paired with free or dimer O–H / C–O evidence.",
             caution="Carboxylic acid windows are phase-aware: gas monomer C=O and free O–H, condensed dimer C=O with C–O or broad O–H.",
         )
-    elif str((assignments.get("carboxylic_acid") or {}).get("confidence_class") or "") in {"supported", "strong"}:
+    elif str((assignments.get("carboxylic_acid") or {}).get("confidence_class") or "") in {"supported", "strong", "very_strong"}:
         _set_rule_call(
             assignments,
             "carboxylic_acid",
@@ -592,6 +592,9 @@ def apply_phase_aware_carbonyl_nitrile_rules(
             summary="Carbonyl present without phase-appropriate carboxylic acid O–H / C–O pairing.",
             caution="Acid call withdrawn: aldehyde, ketone, ester, or anhydride evidence is a better match.",
         )
+        acid_after = assignments.get("carboxylic_acid")
+        if isinstance(acid_after, dict):
+            acid_after["hard_exclusion"] = True
 
     if aldehyde_ok:
         _set_rule_call(
@@ -602,7 +605,7 @@ def apply_phase_aware_carbonyl_nitrile_rules(
             summary="Aldehyde C=O with the aldehydic C–H Fermi doublet.",
             caution="Aldehyde requires C=O plus both Fermi components near 2720 and 2820 cm⁻¹.",
         )
-    elif acid_ok and str((assignments.get("aldehyde") or {}).get("confidence_class") or "") in {"supported", "strong"}:
+    elif acid_ok and str((assignments.get("aldehyde") or {}).get("confidence_class") or "") in {"supported", "strong", "very_strong"}:
         _set_rule_call(
             assignments,
             "aldehyde",
@@ -621,13 +624,18 @@ def apply_phase_aware_carbonyl_nitrile_rules(
             summary=f"Sharp nitrile C≡N near {cn_wn:.0f} cm⁻¹.",
             caution="Nitrile requires a sharp C≡N band; alkyne, CO₂, and isocyanate can overlap this window.",
         )
+    elif cn_rel >= 0.12:
+        nitrile = assignments.get("nitrile")
+        if isinstance(nitrile, dict):
+            # Alkyne C–H, CO2, or isocyanate is a chemically decisive nitrile exclusion.
+            nitrile["hard_exclusion"] = True
 
     apply_phenol_aromatic_imide_rules(assignments, evidence)
     demote_ketone_for_paired_carbonyl(assignments, evidence, acid_ok=acid_ok, aldehyde_ok=aldehyde_ok)
     alkene = assignments.get("alkene")
     alkene_ch = peak(3005.0, 3100.0)[1]
     if isinstance(alkene, dict) and (aldehyde_ok or acid_ok) and alkene_ch < 0.08:
-        if str(alkene.get("confidence_class") or "") in {"supported", "strong"}:
+        if str(alkene.get("confidence_class") or "") in {"supported", "strong", "very_strong"}:
             _set_rule_call(
                 assignments,
                 "alkene",
@@ -655,7 +663,7 @@ def apply_phenol_aromatic_imide_rules(
     gas = _evidence_is_gas(evidence)
     phenol = assignments.get("phenol")
     acid = assignments.get("carboxylic_acid") or {}
-    acid_supported = str(acid.get("confidence_class") or "") in {"supported", "strong"}
+    acid_supported = str(acid.get("confidence_class") or "") in {"supported", "strong", "very_strong"}
     carbonyl = float(evidence.get("carbonyl_1650_1725_rel", 0) or 0)
     if isinstance(phenol, dict) and not acid_supported and carbonyl < 0.45:
         if gas:
@@ -675,7 +683,7 @@ def apply_phenol_aromatic_imide_rules(
                 float(((evidence.get("regions") or {}).get("oh_nh_broad") or {}).get("rel_max", 0) or 0),
             )
             phenol_ok = (
-                str(phenol.get("confidence_class") or "") in {"tentative", "supported", "strong"}
+                str(phenol.get("confidence_class") or "") in {"tentative", "supported", "strong", "very_strong"}
                 and float(evidence.get("phenol_co_rel", 0) or 0) >= 0.45
                 and float(evidence.get("phenol_ring_rel", 0) or 0) >= 0.30
                 and oh_rel >= 0.15
@@ -692,7 +700,7 @@ def apply_phenol_aromatic_imide_rules(
             )
         elif (
             not gas
-            and str(phenol.get("confidence_class") or "") in {"supported", "strong"}
+            and str(phenol.get("confidence_class") or "") in {"supported", "strong", "very_strong"}
         ):
             _set_rule_call(
                 assignments,
@@ -713,7 +721,7 @@ def apply_phenol_aromatic_imide_rules(
         pair = ring_hi >= 0.06 and ring_lo >= 0.10
         aromatic_ok = (arom_ch >= 0.12 and ring) or pair or (oop >= 0.20 and ring)
         current = str(aromatic.get("confidence_class") or "")
-        if aromatic_ok and current not in {"supported", "strong"}:
+        if aromatic_ok and current not in {"supported", "strong", "very_strong"}:
             _set_rule_call(
                 assignments,
                 "aromatic",
@@ -722,7 +730,7 @@ def apply_phenol_aromatic_imide_rules(
                 summary="Aromatic ring modes, aromatic C–H, or out-of-plane C–H.",
                 caution="Aromatic calls need ring modes near 1600/1500 cm⁻¹, not a single fingerprint band.",
             )
-        elif (not aromatic_ok) and current in {"supported", "strong"}:
+        elif (not aromatic_ok) and current in {"supported", "strong", "very_strong"}:
             _set_rule_call(
                 assignments,
                 "aromatic",
@@ -736,7 +744,7 @@ def apply_phenol_aromatic_imide_rules(
     if (
         gas
         and isinstance(amide, dict)
-        and str(amide.get("confidence_class") or "") in {"supported", "strong"}
+        and str(amide.get("confidence_class") or "") in {"supported", "strong", "very_strong"}
         and float(evidence.get("high_carbonyl_rel", 0) or 0) >= 0.55
         and 1740.0 <= float(evidence.get("high_carbonyl_wn", 0) or 0) <= 1792.0
         and float(evidence.get("amide_ii_window_rel", 0) or 0) < 0.08
@@ -750,6 +758,9 @@ def apply_phenol_aromatic_imide_rules(
             summary="High carbonyl without amide II or aliphatic C–H is not called amide.",
             caution="Cyclic imide carbonyls can fall in the gas amide I window.",
         )
+        amide_after = assignments.get("amide")
+        if isinstance(amide_after, dict):
+            amide_after["hard_exclusion"] = True
 
 
 def demote_ketone_for_paired_carbonyl(
@@ -776,12 +787,12 @@ def demote_ketone_after_tertiary_amide(
     amide = assignments.get("amide") or {}
     if not amide.get("tertiary_amide_path"):
         return
-    if str(amide.get("confidence_class") or "") not in {"supported", "strong"}:
+    if str(amide.get("confidence_class") or "") not in {"supported", "strong", "very_strong"}:
         return
     ketone = assignments.get("ketone")
     if not isinstance(ketone, dict):
         return
-    if str(ketone.get("confidence_class") or "") not in {"supported", "strong"}:
+    if str(ketone.get("confidence_class") or "") not in {"supported", "strong", "very_strong"}:
         return
     _set_rule_call(
         assignments,
@@ -801,7 +812,7 @@ def apply_tertiary_amide_path(
     ent = assignments.get("amide")
     if not isinstance(ent, dict):
         return
-    if str(ent.get("confidence_class") or "") in {"supported", "strong"}:
+    if str(ent.get("confidence_class") or "") in {"supported", "strong", "very_strong"}:
         return
     motif = tertiary_amide_motif(evidence)
     if not motif["matched"]:
@@ -1083,7 +1094,7 @@ def apply_nitro_noxide_confounder_guardrails(
             paired
             and confounder < 0.42
             and float(ent_n.get("score", 0) or 0) >= 0.38
-            and str(ent_n.get("confidence_class") or "") in ("strong", "supported")
+            and str(ent_n.get("confidence_class") or "") in ("very_strong", "strong", "supported")
         )
 
     _demote_no2_local_motifs(assignments, nitro_supported=nitro_supported)
@@ -1212,7 +1223,7 @@ def apply_amide_overlap_guardrails(
     # A supported amide needs a phase-correct carbonyl plus the matching N–H
     # context. Condensed spectra also need amide II, because O–H bands overlap
     # the N–H window. Weaker pairs stay tentative.
-    if str(ent.get("confidence_class") or "") in {"supported", "strong"}:
+    if str(ent.get("confidence_class") or "") in {"supported", "strong", "very_strong"}:
         peaks = evidence.get("peaks") or []
         gas = _evidence_is_gas(evidence)
         if gas:
@@ -1246,7 +1257,7 @@ def apply_urethane_overlap_guardrails(
     ent = assignments.get("urethane")
     if not isinstance(ent, dict):
         return
-    if str(ent.get("confidence_class") or "") not in {"supported", "strong"}:
+    if str(ent.get("confidence_class") or "") not in {"supported", "strong", "very_strong"}:
         return
     peaks = evidence.get("peaks") or []
     gas = _evidence_is_gas(evidence)
@@ -1262,7 +1273,7 @@ def apply_urethane_overlap_guardrails(
         nh_min = 0.08
     carbamate_co = _best_peak_rel(peaks, 1210.0, 1285.0)[1]
     amide = assignments.get("amide") or {}
-    amide_supported = str(amide.get("confidence_class") or "") in {"supported", "strong"}
+    amide_supported = str(amide.get("confidence_class") or "") in {"supported", "strong", "very_strong"}
     ok = co >= 0.35 and nh >= nh_min and (not amide_supported or carbamate_co >= 0.35 or gas)
     if ok:
         return
@@ -1384,7 +1395,7 @@ def apply_silicon_soft_gates(
                 ent.setdefault("caution_flags", []).append(
                     "ATR context: paired Si regions present but organic C–O competitors remain strong."
                 )
-            elif atr_sensitive and str(ent.get("confidence_class") or "") in ("strong", "supported"):
+            elif atr_sensitive and str(ent.get("confidence_class") or "") in ("very_strong", "strong", "supported"):
                 score = min(score, 0.55)
                 ent["confidence_class"] = "tentative"
                 ent["evidence_completeness"] = "artifact_limited"

@@ -1,0 +1,13 @@
+assignment_label,key_bands_cm1,confidence_status,ontology_category,score,notes
+Aromatic system,,Very strong,fallback,0.5824,
+Aromatic,,Very strong,specific_fg,0.4831,
+Hydroxy-containing,,Supported,fallback,0.9800,
+Broad Oh Nh Region,,Supported,local_motif,0.9000,
+Nitrogen-containing,,Supported,fallback,0.9000,
+Pyrrole N Oxide Like,,Supported,local_motif,0.7236,
+N Oxide Confounded Region,,Supported,local_motif,0.7236,
+C O Fingerprint Region,,Supported,local_motif,0.6847,
+C–O-containing,,Supported,fallback,0.6847,
+Enamine Region,,Supported,local_motif,0.6624,
+Heterocyclic N O Region,,Supported,local_motif,0.6436,
+Aromatic Cc Region,,Tentative,local_motif,0.5824,

@@ -9,6 +9,7 @@
 *.json text
 *.csv text
 *.html text
+reports/reference_snapshots/**/REPORT.html filter=lfs diff=lfs merge=lfs -text
 *.jdx text linguist-detectable=false
 
 # Shell scripts

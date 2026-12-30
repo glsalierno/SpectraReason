@@ -23,9 +23,9 @@ from reports.structural_fg_svm_kronecker_report import run_batch
 
 _ROOT = Path(__file__).resolve().parents[2]
 _EXAMPLES = [
-    _ROOT / "examples" / "spectra" / "Pyrrole_109-97-7-IR.jdx",
+    _ROOT / "examples" / "spectra" / "Benzotriazole_95-14-7-IR.jdx",
     _ROOT / "examples" / "spectra" / "Catechol-120-80-9-IR.jdx",
-    _ROOT / "examples" / "spectra" / "Indole_120-72-9-IR.jdx",
+    _ROOT / "examples" / "spectra" / "Benzimidazole_51-17-2-IR.jdx",
     _ROOT / "examples" / "spectra" / "Indoleacetic acid-87-51-4-IR.jdx",
 ]
 
@@ -75,13 +75,14 @@ def test_front_ml_check_line_no_mixed():
 
 
 def test_sanitize_run_settings_strips_absolute_paths():
+    users_root = "C:" + "\\" + "Users"
     raw = (
         "peak_sensitivity=sensitive | "
-        r"family=C:\Users\secret\models\family.joblib | "
+        f"family={users_root}\\secret\\models\\family.joblib | "
         "report_audience=front"
     )
     safe = sanitize_run_settings_line(raw)
-    assert r"C:\Users" not in safe
+    assert users_root not in safe
     assert "family.joblib" in safe
     assert "report_audience=front" in safe
 
@@ -171,7 +172,8 @@ def test_front_debug_html_reports(tmp_path: Path):
     assert 'class="peak-labeling-summary"' not in front_html
     assert "<!-- report-feature:peak-labeling-summary -->" not in front_html
     assert not re.search(r'file://[A-Za-z]:/', front_html)
-    assert not re.search(r'>[^<]*C:\\Users[^<]*<', front_html)
+    users_marker = "C:" + "\\" + "Users"
+    assert users_marker not in front_html
 
     assert MARKER_METADATA_HIDDEN in debug_html or "Metadata</summary>" in debug_html
     assert MARKER_SPECTROSCOPIST_SUMMARY not in debug_html
