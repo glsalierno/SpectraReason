@@ -11,8 +11,8 @@ browser without a server.
 | benzoic_acid | `examples/spectra/Benzoic acid - 65-85-0-IR.jdx` | canonical |
 | pyrrole_carboxylic | `examples/spectra/1H-Pyrrole-2-carboxylic acid-634-97-9-IR.jdx` | canonical |
 | indol_5_ol | `examples/spectra/1H-Indol-5-ol-1953-54-4-IR.jdx` | canonical |
-| indole | `examples/spectra/Indole_120-72-9-IR.jdx` | canonical |
-| pyrrole | `examples/spectra/Pyrrole_109-97-7-IR.jdx` | canonical |
+| benzimidazole | `examples/spectra/Benzimidazole_51-17-2-IR.jdx` | canonical |
+| benzotriazole | `examples/spectra/Benzotriazole_95-14-7-IR.jdx` | canonical |
 
 ## Regenerate
 

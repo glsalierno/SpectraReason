@@ -23,9 +23,9 @@ from reports.structural_fg_svm_kronecker_report import run_batch
 
 _ROOT = Path(__file__).resolve().parents[2]
 _EXAMPLES = [
-    _ROOT / "examples" / "spectra" / "Pyrrole_109-97-7-IR.jdx",
+    _ROOT / "examples" / "spectra" / "Benzotriazole_95-14-7-IR.jdx",
     _ROOT / "examples" / "spectra" / "Catechol-120-80-9-IR.jdx",
-    _ROOT / "examples" / "spectra" / "Indole_120-72-9-IR.jdx",
+    _ROOT / "examples" / "spectra" / "Benzimidazole_51-17-2-IR.jdx",
     _ROOT / "examples" / "spectra" / "Indoleacetic acid-87-51-4-IR.jdx",
 ]
 

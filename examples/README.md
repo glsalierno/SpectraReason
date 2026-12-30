@@ -10,9 +10,9 @@ for demos, tests, and reference snapshots. **No lab powder libraries** are commi
 | `Catechol-120-80-9-IR.jdx` | Aromatic + phenolic O–H |
 | `Benzoic acid - 65-85-0-IR.jdx` | Carboxylic acid (not nitro) |
 | `1H-Indol-5-ol-1953-54-4-IR.jdx` | Heteroaromatic + O–H ambiguity |
-| `Indole_120-72-9-IR.jdx` | Aromatic N–H region |
+| `Benzimidazole_51-17-2-IR.jdx` | Aromatic N–H region |
 | `1H-Pyrrole-2-carboxylic acid-634-97-9-IR.jdx` | Amide / pyrrole overlap |
-| `Pyrrole_109-97-7-IR.jdx` | Heteroaromatic baseline |
+| `Benzotriazole_95-14-7-IR.jdx` | Heteroaromatic baseline |
 | `DopamineHCl_B6008951-IR.jdx` | Public-style reference JDX (not lab powder CSV) |
 
 ## Provenance of the example spectra
@@ -29,13 +29,18 @@ source and copyright headers unchanged:
 
 | File | Header fields (verbatim) |
 |------|--------------------------|
-| `Indole_120-72-9-IR.jdx` | `##ORIGIN=Sadtler Research Labs Under US-EPA Contract`; `##OWNER=NIST Standard Reference Data Program`; `##$NIST SOURCE=MSDC-IR`; `##STATE=gas` |
-| `Pyrrole_109-97-7-IR.jdx` | `##ORIGIN=Sadtler Research Labs Under US-EPA Contract`; `##OWNER=NIST Standard Reference Data Program`; `##$NIST SOURCE=MSDC-IR`; `##STATE=gas` |
+| `Benzimidazole_51-17-2-IR.jdx` | CAS 51-17-2; WebBook IR index 0; `##ORIGIN=NIST Mass Spectrometry Data Center`; `##$NIST SOURCE=MSDC-IR`; `##STATE=gas` |
+| `Benzotriazole_95-14-7-IR.jdx` | CAS 95-14-7; WebBook IR index 0; `##ORIGIN=NIST Mass Spectrometry Data Center`; `##$NIST SOURCE=MSDC-IR`; `##STATE=gas` |
 | `Benzoic acid - 65-85-0-IR.jdx` | `##CLASS=COBLENTZ III`; `##ORIGIN=DOW CHEMICAL COMPANY`; `##OWNER=COPYRIGHT (C) 1988 by COBLENTZ SOCIETY INC.`; `##SOURCE REFERENCE=COBLENTZ NO. 06267`; `##$NIST SOURCE=COBLENTZ` |
 | `DopamineHCl_B6008951-IR.jdx` | `##TITLE=4-(2-Aminoethyl)catechol, hydrochloride`; `##CLASS=COBLENTZ II`; `##ORIGIN=DOW CHEMICAL COMPANY`; `##OWNER=COPYRIGHT (C) 1988 by COBLENTZ SOCIETY INC.`; `##SOURCE REFERENCE=COBLENTZ NO. 08951`; `##$NIST ID=B6008951`; `##$NIST SOURCE=COBLENTZ` |
+| `ml/tests/fixtures/ethyl_formate_109_94_4_gas.jdx` | CAS 109-94-4; WebBook IR index 0; `##ORIGIN=NIST Mass Spectrometry Data Center`; `##$NIST SOURCE=MSDC-IR`; `##STATE=gas` |
 
-- **Indole and Pyrrole** come from the Sadtler gas-phase collection measured under US-EPA
-  contract and are owned, per the header, by the NIST Standard Reference Data Program.
+- **Benzimidazole and benzotriazole** are NIST Mass Spectrometry Data Center gas-phase
+  spectra. They replace the previous indole and pyrrole examples, whose only usable
+  WebBook JCAMP records had a different origin. Both keep the aromatic N–H and
+  heteroaromatic coverage.
+- **Ethyl formate** is a NIST Mass Spectrometry Data Center gas-phase ester. It replaces the
+  previous n-heptyl acetate fixture, whose only WebBook JCAMP record had a different origin.
 - **Benzoic acid and dopamine hydrochloride** are Coblentz Society spectra (Dow Chemical
   Company measurements, digitized by the Coblentz Society) whose headers carry the
   1988 Coblentz Society copyright statement.

@@ -1,5 +1,5 @@
 peak_position_cm1,peak_height,annotation_text,category,hover_text
-1749.58,1.000000,1750,carbonyl,<b>1750 cm⁻¹</b><br>Band: ketone<br>Category: carbonyl
+1749.58,1.000000,1750,carbonyl,<b>1750 cm⁻¹</b><br>Band: aldehyde<br>Category: carbonyl
 1099.52,0.633637,1100,c_o,<b>1100 cm⁻¹</b><br>Band: ether<br>Category: c_o
 1423.59,0.385035,1424,aromatic,<b>1424 cm⁻¹</b><br>Band: heteroaromatic<br>Category: aromatic
 3587.90,0.291290,3588,hydroxy,<b>3588 cm⁻¹</b><br>Band: broad_OH<br>Category: hydroxy

@@ -276,7 +276,7 @@ cd SpectraReason
 export PYTHONPATH="$(pwd)"
 
 python reports/structural_fg_svm_kronecker_report.py batch \
-  --inputs examples/spectra/Pyrrole_109-97-7-IR.jdx \
+  --inputs examples/spectra/Benzotriazole_95-14-7-IR.jdx \
   --ontology v4 --guardrails v3 --ml-mode both \
   --family-model ml/runs/struct_fg_family_v4_ontology_latest.joblib \
   --specific-model ml/runs/struct_fg_specific_v4_ontology_latest.joblib \

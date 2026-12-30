@@ -28,8 +28,8 @@ REFERENCE_SPECTRA: list[tuple[str, str]] = [
     ("benzoic_acid", str(ROOT / "examples" / "spectra" / "Benzoic acid - 65-85-0-IR.jdx")),
     ("pyrrole_carboxylic", str(ROOT / "examples" / "spectra" / "1H-Pyrrole-2-carboxylic acid-634-97-9-IR.jdx")),
     ("indol_5_ol", str(ROOT / "examples" / "spectra" / "1H-Indol-5-ol-1953-54-4-IR.jdx")),
-    ("indole", str(ROOT / "examples" / "spectra" / "Indole_120-72-9-IR.jdx")),
-    ("pyrrole", str(ROOT / "examples" / "spectra" / "Pyrrole_109-97-7-IR.jdx")),
+    ("benzimidazole", str(ROOT / "examples" / "spectra" / "Benzimidazole_51-17-2-IR.jdx")),
+    ("benzotriazole", str(ROOT / "examples" / "spectra" / "Benzotriazole_95-14-7-IR.jdx")),
 ]
 
 ARCHIVE_CANDIDATES: list[tuple[str, str]] = [

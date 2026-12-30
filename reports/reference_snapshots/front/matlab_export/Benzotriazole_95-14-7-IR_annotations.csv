@@ -1,0 +1,9 @@
+peak_position_cm1,peak_height,annotation_text,category,hover_text
+3494.00,1.000000,3494,hydroxy,<b>3494 cm⁻¹</b><br>Band: broad_OH<br>Category: hydroxy
+746.00,0.945324,746,other,<b>746 cm⁻¹</b><br>Local peak (no strong band match)
+1214.00,0.384878,1214,c_o,<b>1214 cm⁻¹</b><br>Band: ester<br>Category: c_o
+682.00,0.345239,682,other,<b>682 cm⁻¹</b><br>Local peak (no strong band match)
+918.00,0.303636,918,other,<b>918 cm⁻¹</b><br>Local peak (no strong band match)
+1302.00,0.267480,1302,c_o,<b>1302 cm⁻¹</b><br>Band: aryl_ether<br>Category: c_o
+3074.00,0.261444,3074,hydroxy,<b>3074 cm⁻¹</b><br>Band: carboxylic_acid_OH<br>Category: hydroxy
+570.00,0.127345,570,other,<b>570 cm⁻¹</b><br>Local peak (no strong band match)

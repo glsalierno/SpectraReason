@@ -33,7 +33,7 @@ if ~exist(outDir, 'dir')
     mkdir(outDir);
 end
 
-spectrumList = {'Catechol-120-80-9-IR', 'Benzoic_acid_-_65-85-0-IR'};
+spectrumList = {'Catechol-120-80-9-IR', 'Benzoic_acid_-_65-85-0-IR', '1H-Pyrrole-2-carboxylic_acid-634-97-9-IR'};
 
 for si = 1:numel(spectrumList)
     stem = normalizeStem(spectrumList{si});

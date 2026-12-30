@@ -84,7 +84,7 @@ def test_bundled_examples_contain_no_csv_spectra() -> None:
 
 
 def test_nitrogen_examples_keep_nitrogen_in_front_summary() -> None:
-    for name in ("Indole_120-72-9-IR.jdx", "Pyrrole_109-97-7-IR.jdx", "DopamineHCl_B6008951-IR.jdx"):
+    for name in ("Benzimidazole_51-17-2-IR.jdx", "Benzotriazole_95-14-7-IR.jdx", "DopamineHCl_B6008951-IR.jdx"):
         summary, table = _front_text(name)
         # A promoted phenol or hydroxy call can lead the headline. Nitrogen still
         # has to remain visible in the front summary or the evidence table.

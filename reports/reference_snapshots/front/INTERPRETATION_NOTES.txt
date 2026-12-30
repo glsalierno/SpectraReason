@@ -1,0 +1,26 @@
+## Catechol-120-80-9-IR
+
+Edit your interpretation for Catechol-120-80-9-IR.jdx here.
+
+## Benzoic_acid_-_65-85-0-IR
+
+Edit your interpretation for Benzoic acid - 65-85-0-IR.jdx here.
+
+## 1H-Pyrrole-2-carboxylic_acid-634-97-9-IR
+
+Edit your interpretation for 1H-Pyrrole-2-carboxylic acid-634-97-9-IR.jdx here.
+
+## 1H-Indol-5-ol-1953-54-4-IR
+
+Edit your interpretation for 1H-Indol-5-ol-1953-54-4-IR.jdx here.
+
+## Benzimidazole_51-17-2-IR
+
+Edit your interpretation for Benzimidazole_51-17-2-IR.jdx here.
+
+## Benzotriazole_95-14-7-IR
+
+Edit your interpretation for Benzotriazole_95-14-7-IR.jdx here.
+
+Re-run with:
+  --interpretation-notes "/agent/repos/SpectraReason/reports/reference_snapshots/front/INTERPRETATION_NOTES.txt"
