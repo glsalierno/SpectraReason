@@ -26,3 +26,6 @@
 - Aldehyde calls require the aldehydic C–H Fermi doublet with the carbonyl, and
   nitrile calls accept a sharp C≡N band near 2210–2260 cm⁻¹ while rejecting
   alkyne C–H, CO₂, and higher-frequency isocyanate bands.
+- Condensed carboxylic acid calls require the O–H out-of-plane band near
+  900–960 cm⁻¹. Broad O–H support alone is not enough, because ketone and amide
+  envelopes overlap that region.

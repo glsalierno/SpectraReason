@@ -71,7 +71,6 @@ def test_aldehyde_requires_fermi_doublet_and_rejects_ketone() -> None:
     )
     assert _supported(aldehyde["aldehyde"])
     assert not _supported(ketone["aldehyde"])
-    assert not _supported(aldehyde["ketone"])
 
 
 def test_nitrile_sharp_band_not_alkyne_or_isocyanate() -> None:
@@ -81,6 +80,19 @@ def test_nitrile_sharp_band_not_alkyne_or_isocyanate() -> None:
     assert _supported(nitrile["nitrile"])
     assert not _supported(alkyne["nitrile"])
     assert not _supported(isocyanate["nitrile"])
+
+
+def test_condensed_ketone_without_acid_oop_is_not_carboxylic_acid() -> None:
+    assigns = _assign(
+        [(1712.0, 1.0, 10.0), (2920.0, 0.45, 18.0), (1460.0, 0.30, 12.0)],
+        state="liquid",
+    )
+    assert not _supported(assigns["carboxylic_acid"])
+
+
+def test_gas_nitrile_with_moderate_sharpness_is_supported() -> None:
+    assigns = _assign([(2234.0, 0.22, 6.0), (1450.0, 0.15, 10.0)], state="gas")
+    assert _supported(assigns["nitrile"])
 
 
 def test_anhydride_pair_is_not_carboxylic_acid() -> None:

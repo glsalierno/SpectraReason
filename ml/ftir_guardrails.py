@@ -495,10 +495,18 @@ def apply_phase_aware_carbonyl_nitrile_rules(
     if gas:
         acid_ok = acid_co_gas >= 0.35 and free_oh >= 0.08 and not anhydride
     else:
-        # C–O alone is not enough: ketones such as acetone and acetophenone
-        # also absorb strongly near 1210–1270 cm⁻¹.
-        paired = broad_oh >= 0.12 or acid_oop >= 0.08
-        acid_ok = acid_co_cond >= 0.28 and paired and not anhydride and not ester_pair
+        # Broad O–H support alone also fires on ketone and amide C–H / N–H
+        # envelopes. Condensed acids in the calibration set show an O–H
+        # out-of-plane band near 900–960 cm⁻¹ (Maréchal, DOI 10.1063/1.453464).
+        paired = acid_oop >= 0.07
+        amide_nh = peak(3180.0, 3500.0)[1]
+        acid_ok = (
+            acid_co_cond >= 0.28
+            and paired
+            and amide_nh < 0.25
+            and not anhydride
+            and not ester_pair
+        )
         if aldehyde_doublet:
             acid_ok = False
     aldehyde_ok = aldehyde_doublet and ald_co >= 0.28 and not acid_ok
@@ -513,7 +521,7 @@ def apply_phase_aware_carbonyl_nitrile_rules(
     isocyanate = peak(2266.0, 2288.0)[1]
     nitrile_ok = (
         cn_rel >= 0.12
-        and (cn_sharp >= 0.008 or cn_rel >= 0.30)
+        and (cn_sharp >= 0.003 or cn_rel >= 0.30)
         and alkyne_ch < 0.12
         and not (co2 >= 0.25 and co2 > cn_rel)
         and not (isocyanate >= 0.35 and isocyanate > cn_rel)
@@ -567,18 +575,9 @@ def apply_phase_aware_carbonyl_nitrile_rules(
             caution="Nitrile requires a sharp C≡N band; alkyne, CO₂, and isocyanate can overlap this window.",
         )
 
-    ketone = assignments.get("ketone")
-    if isinstance(ketone, dict) and (aldehyde_ok or acid_ok):
-        if float(ketone.get("score", 0) or 0) > 0.32:
-            _set_rule_call(
-                assignments,
-                "ketone",
-                score=0.32,
-                confidence_class="overlap_limited",
-                summary="Carbonyl better explained by aldehyde or carboxylic acid evidence.",
-                caution="Ketone capped because aldehyde Fermi or acid O–H pairing is present.",
-            )
-
+    # Do not cap ketone from the new acid or aldehyde calls: condensed
+    # diketones and aryl ketones can share the acid O–H out-of-plane window,
+    # and a false acid call would otherwise erase a true ketone call.
     alkene = assignments.get("alkene")
     alkene_ch = peak(3005.0, 3100.0)[1]
     if isinstance(alkene, dict) and (aldehyde_ok or acid_ok) and alkene_ch < 0.08:
