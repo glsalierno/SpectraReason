@@ -218,9 +218,11 @@ def main() -> None:
         exclude_ids, exclude_keys = load_exclude_list(Path(args.exclude_list))
     scored: list[dict[str, Any]] = []
     skipped = 0
+    excluded = 0
     for i, row in enumerate(listed, start=1):
         spectrum_id = str(row.get("spectrum_id") or "").strip()
         if row_is_excluded(row, exclude_ids, exclude_keys):
+            excluded += 1
             continue
         path = spectra_dir / str(row["file"])
         if not path.is_file():
@@ -265,7 +267,8 @@ def main() -> None:
         "n_listed": len(listed),
         "n_scored": len(scored),
         "n_skipped": skipped,
-        "n_excluded": len(exclude_ids) + len(exclude_keys),
+        "n_excluded": excluded,
+        "n_exclude_entries": len(exclude_ids) + len(exclude_keys),
         "n_test_split": len(test_rows),
         "ml_mode": args.ml_mode,
         "all": {

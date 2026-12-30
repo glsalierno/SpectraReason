@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import csv
 import importlib.util
+import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,6 +60,80 @@ def test_output_inside_repository_is_refused() -> None:
         assert "outside the repository" in str(exc)
     else:
         raise AssertionError("expected output inside the repository to be refused")
+
+
+def test_excluded_rows_are_counted_separately_from_exclude_list_size(tmp_path: Path) -> None:
+    mod = _load()
+    spectrum_list = tmp_path / "spectrum_list.csv"
+    exclude_list = tmp_path / "exclude.csv"
+    out = tmp_path / "report.json"
+    with spectrum_list.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(
+            handle,
+            fieldnames=["spectrum_id", "file", "cas", "nist_index", "phase", "smiles"],
+        )
+        writer.writeheader()
+        writer.writerow(
+            {
+                "spectrum_id": "keep",
+                "file": "Benzoic acid - 65-85-0-IR.jdx",
+                "cas": "65-85-0",
+                "nist_index": "0",
+                "phase": "condensed",
+                "smiles": "O=C(O)c1ccccc1",
+            }
+        )
+        writer.writerow(
+            {
+                "spectrum_id": "drop",
+                "file": "Benzoic acid - 65-85-0-IR.jdx",
+                "cas": "100-00-5",
+                "nist_index": "0",
+                "phase": "gas",
+                "smiles": "c1ccccc1",
+            }
+        )
+        writer.writerow(
+            {
+                "spectrum_id": "missing",
+                "file": "missing.jdx",
+                "cas": "50-00-0",
+                "nist_index": "0",
+                "phase": "gas",
+                "smiles": "C=O",
+            }
+        )
+    with exclude_list.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["cas", "nist_index", "phase"])
+        writer.writeheader()
+        writer.writerow({"cas": "100-00-5", "nist_index": "0", "phase": "gas"})
+        writer.writerow({"cas": "999-99-9", "nist_index": "0", "phase": "gas"})
+    argv = [
+        "eval_full_nist_split.py",
+        "--spectra",
+        str(ROOT / "examples" / "spectra"),
+        "--spectrum-list",
+        str(spectrum_list),
+        "--exclude-list",
+        str(exclude_list),
+        "--out",
+        str(out),
+        "--rows-out",
+        str(tmp_path / "rows.csv"),
+    ]
+    old_argv = sys.argv
+    sys.argv = argv
+    try:
+        mod.main()
+    finally:
+        sys.argv = old_argv
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["n_listed"] == 3
+    assert report["n_scored"] == 1
+    assert report["n_skipped"] == 1
+    assert report["n_excluded"] == 1
+    assert report["n_exclude_entries"] == 2
+    assert report["n_listed"] == report["n_scored"] + report["n_skipped"] + report["n_excluded"]
 
 
 def test_phase_from_state() -> None:
