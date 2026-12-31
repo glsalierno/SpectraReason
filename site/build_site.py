@@ -83,6 +83,7 @@ def main() -> None:
     copy("site/style.css", "style.css")
     copy("site/site.js", "site.js")
     copy("site/og-preview.png", "assets/og-preview.png")
+    copy("site/example-report.webp", "assets/example-report.webp")
     vendor = ROOT / "site" / "vendor"
     for path in sorted(vendor.rglob("*")):
         if path.is_file():

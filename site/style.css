@@ -486,3 +486,31 @@ pre:focus-visible { outline-offset: -3px; }
   .cardlet, figure { break-inside: avoid; }
   html.js .reveal { opacity: 1; transform: none; }
 }
+
+/* Example report showcase */
+#example-report { padding-block: 3.5rem; }
+.report-showcase {
+  padding: clamp(0.75rem, 2.5vw, 1.75rem);
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-radius: 22px;
+}
+.report-showcase-head {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 1rem 2rem;
+  padding: 0.25rem 0.25rem 1.5rem;
+}
+.report-showcase-head h2 { margin-bottom: 0.5rem; }
+.report-showcase-head p:last-child { margin: 0; color: var(--muted); }
+.report-showcase-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem 1.25rem; }
+.report-showcase-preview { margin: 0; }
+.report-showcase-image { display: block; border-radius: 12px; }
+.report-showcase-image img { display: block; width: 100%; height: auto; background: #fff; border-radius: 12px; }
+.report-showcase-image:hover img { outline: 2px solid var(--accent); outline-offset: -2px; }
+.report-showcase-preview figcaption { padding: 0.85rem 0.25rem 0; color: var(--muted); font-size: 0.92rem; }
+@media (max-width: 800px) {
+  #example-report { padding-block: 2.5rem; }
+  .report-showcase-head > :first-child { padding: 0.25rem; }
+  .report-showcase-actions { width: 100%; }
+  .report-showcase-actions .btn { width: 100%; }
+}
