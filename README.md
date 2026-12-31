@@ -21,6 +21,7 @@ scores alongside them (`fusion-mode annotate`).
 
 ## Start here
 
+- **Project website:** [SpectraReason website](https://glsalierno.github.io/SpectraReason/), with the [example report](https://glsalierno.github.io/SpectraReason/reports/front/REPORT.html) available online.
 - **Preview without installing:** [Open the example report file on GitHub](reports/reference_snapshots/front/REPORT.html), select **Download raw file**, then open the downloaded `REPORT.html` in your browser. The reference `REPORT.html` snapshots are stored in Git LFS; run `git lfs pull` if the checkout only has a pointer. For a quicker look, [see the screenshot](#screenshot).
 - **Run one spectrum:** [Generate a report from the bundled catechol example](#quickstart-with-ml) on Windows, macOS, or Linux.
 - **Use a tagged version:** [Browse releases](https://github.com/glsalierno/SpectraReason/releases). When citing a generated report, record the commit in its metadata.
