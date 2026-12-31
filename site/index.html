@@ -5,11 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SpectraReason — Evidence-first, ambiguity-aware FTIR interpretation</title>
   <meta name="description" content="SpectraReason is an evidence-first, ambiguity-aware pipeline for FTIR interpretation with explainable spectroscopy reports and optional machine-learning advisory layers.">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#070b12" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f7f9fb" media="(prefers-color-scheme: light)">
+  <link rel="canonical" href="https://glsalierno.github.io/SpectraReason/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SpectraReason">
+  <meta property="og:title" content="SpectraReason — Evidence-first, ambiguity-aware FTIR interpretation">
+  <meta property="og:description" content="SpectraReason is an evidence-first, ambiguity-aware pipeline for FTIR interpretation with explainable spectroscopy reports and optional machine-learning advisory layers.">
+  <meta property="og:url" content="https://glsalierno.github.io/SpectraReason/">
+  <meta property="og:image" content="https://glsalierno.github.io/SpectraReason/assets/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SpectraReason report figure of the benzoic acid infrared spectrum with labeled peaks">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SpectraReason — Evidence-first, ambiguity-aware FTIR interpretation">
+  <meta name="twitter:description" content="SpectraReason is an evidence-first, ambiguity-aware pipeline for FTIR interpretation with explainable spectroscopy reports and optional machine-learning advisory layers.">
+  <meta name="twitter:image" content="https://glsalierno.github.io/SpectraReason/assets/og-preview.png">
+  <meta name="twitter:image:alt" content="SpectraReason report figure of the benzoic acid infrared spectrum with labeled peaks">
   <link rel="icon" href="favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48 64x64">
   <link rel="icon" href="icon_dark_32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="icon_dark_180.png" sizes="180x180">
+  <link rel="preload" href="vendor/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/pico-2.1.1.jade.min.css">
   <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.classList.add("js");</script>
   <script>
     // Preserve bookmarks to sections of the report that used to be the site index.
     (function () {
@@ -44,6 +64,7 @@
 
   <main id="main">
     <section class="intro" aria-labelledby="title">
+      <div class="hero-glow" aria-hidden="true"></div>
       <div class="wrap intro-grid">
         <div>
           <p class="release-line"><a class="version" href="https://github.com/glsalierno/SpectraReason/releases/tag/v1.4.1">v1.4.1</a></p>
@@ -99,7 +120,7 @@
           <div class="commands">
             <div class="terminal">
               <h4>Windows (PowerShell)</h4>
-              <pre tabindex="0" role="region" aria-label="Windows installation and usage commands"><code>git lfs install
+              <div class="codeblock"><button type="button" class="copy-btn" data-copy hidden aria-label="Copy Windows installation and usage commands">Copy</button><pre tabindex="0" role="region" aria-label="Windows installation and usage commands"><code>git lfs install
 git clone https://github.com/glsalierno/SpectraReason.git
 cd SpectraReason
 git lfs pull
@@ -114,11 +135,11 @@ $env:PYTHONPATH = (Get-Location).Path
   --fusion-mode annotate --ml-guardrails strict `
   --report-style product_v1 --report-audience front `
   --visual-theme matlab --show-region-ruler `
-  --out reports/demo_front/REPORT.html</code></pre>
+  --out reports/demo_front/REPORT.html</code></pre></div>
             </div>
             <div class="terminal">
               <h4>macOS or Linux (Bash)</h4>
-              <pre tabindex="0" role="region" aria-label="macOS and Linux installation and usage commands"><code>git lfs install
+              <div class="codeblock"><button type="button" class="copy-btn" data-copy hidden aria-label="Copy macOS and Linux installation and usage commands">Copy</button><pre tabindex="0" role="region" aria-label="macOS and Linux installation and usage commands"><code>git lfs install
 git clone https://github.com/glsalierno/SpectraReason.git
 cd SpectraReason
 git lfs pull
@@ -133,16 +154,16 @@ bash scripts/setup_bundled_artifacts.sh
   --fusion-mode annotate --ml-guardrails strict \
   --report-style product_v1 --report-audience front \
   --visual-theme matlab --show-region-ruler \
-  --out reports/demo_front/REPORT.html</code></pre>
+  --out reports/demo_front/REPORT.html</code></pre></div>
             </div>
           </div>
           <p class="note">Open <code>reports/demo_front/REPORT.html</code> in your browser to see the spectrum, its band evidence, and a consensus table that distinguishes supported from tentative assignments.</p>
           <details class="optional">
             <summary>Optional: install the spectrareason command</summary>
-            <pre tabindex="0" role="region" aria-label="Optional command-line installation"><code>python -m pip install -e .        # Windows: .\.venv\Scripts\python.exe -m pip install -e .
+            <div class="codeblock"><button type="button" class="copy-btn" data-copy hidden aria-label="Copy optional command-line installation">Copy</button><pre tabindex="0" role="region" aria-label="Optional command-line installation"><code>python -m pip install -e .        # Windows: .\.venv\Scripts\python.exe -m pip install -e .
 spectrareason --help
 spectrareason report batch --help   # same options as reports/structural_fg_svm_kronecker_report.py batch
-spectrareason svm --help            # same subcommands as python -m ml.structural_fg_svm</code></pre>
+spectrareason svm --help            # same subcommands as python -m ml.structural_fg_svm</code></pre></div>
             <p>The editable install puts the <code>lib</code>, <code>ml</code>, and <code>reports</code> packages on the import path, so <code>PYTHONPATH</code> is not needed for <code>spectrareason</code>.</p>
           </details>
         </div>
@@ -313,6 +334,18 @@ spectrareason svm --help            # same subcommands as python -m ml.structura
         <div class="citation">
           <p><strong>Salierno, Gabriel. SpectraReason: Evidence-first, ambiguity-aware FTIR interpretation.</strong> Software, version 1.4.1, 2026.</p>
           <p class="citation-note">When citing a generated report, also record the commit in its metadata. Full metadata: <a href="https://github.com/glsalierno/SpectraReason/blob/main/CITATION.cff">CITATION.cff</a>.</p>
+          <div class="codeblock citation-bib">
+            <p class="codeblock-label" id="bibtex-label">BibTeX</p>
+            <button type="button" class="copy-btn" data-copy hidden aria-label="Copy BibTeX citation">Copy</button>
+            <pre tabindex="0" role="region" aria-labelledby="bibtex-label"><code>@software{salierno_spectrareason_2026,
+  author  = {Salierno, Gabriel},
+  title   = {{SpectraReason}: Evidence-first, ambiguity-aware FTIR interpretation},
+  year    = {2026},
+  version = {1.4.1},
+  doi     = {10.5281/zenodo.21007593},
+  url     = {https://github.com/glsalierno/SpectraReason}
+}</code></pre>
+          </div>
           <ul class="citation-links">
             <li><span>All versions:</span><a href="https://doi.org/10.5281/zenodo.21007593">10.5281/zenodo.21007593</a></li>
             <li><span>Version 1.4.0:</span><a href="https://doi.org/10.5281/zenodo.25794076">10.5281/zenodo.25794076</a></li>
@@ -336,5 +369,6 @@ spectrareason svm --help            # same subcommands as python -m ml.structura
       </nav>
     </div>
   </footer>
+  <script src="site.js" defer></script>
 </body>
 </html>

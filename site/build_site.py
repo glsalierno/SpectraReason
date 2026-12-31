@@ -81,6 +81,12 @@ def main() -> None:
     DEST.mkdir(parents=True)
     copy("site/index.html", "index.html")
     copy("site/style.css", "style.css")
+    copy("site/site.js", "site.js")
+    copy("site/og-preview.png", "assets/og-preview.png")
+    vendor = ROOT / "site" / "vendor"
+    for path in sorted(vendor.rglob("*")):
+        if path.is_file():
+            copy(str(path.relative_to(ROOT)), str(path.relative_to(ROOT / "site")))
     copy("site/reports.css", "reports.css")
     for icon in ("favicon.ico", "icon_dark_32.png", "icon_dark_180.png"):
         copy(f"docs/assets/logo/{icon}", icon)
