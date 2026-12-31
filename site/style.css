@@ -420,7 +420,8 @@ pre:focus-visible { outline-offset: -3px; }
 .citation-links li, .file-list li, .topbar nav li { list-style: none; }
 .citation-links li { padding: 0; }
 .citation-links li::before { content: ""; display: inline-block; width: 0.4rem; height: 0.4rem; margin-right: 0.55rem; border-radius: 50%; background: var(--accent); vertical-align: 0.1em; }
-.citation-bib pre, .citation-bib pre code { overflow-wrap: break-word; word-break: normal; white-space: pre-wrap; }
+.citation-bib pre { overflow-x: auto; white-space: pre; }
+.citation-bib pre, .citation-bib pre code { overflow-wrap: normal; word-break: normal; white-space: pre; }
 .citation-links span { color: var(--muted); margin-right: 0.4rem; }
 .citation-note { margin-bottom: 0; color: var(--muted); }
 
