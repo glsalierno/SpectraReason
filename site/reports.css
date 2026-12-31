@@ -1,0 +1,146 @@
+/* Presentation overrides for published copies of the reference reports.
+   The scientific content and plot colors of the original reports are unchanged. */
+:root {
+  --pub-bg: #f6f7f4;
+  --pub-surface: #ffffff;
+  --pub-soft: #edf1ef;
+  --pub-ink: #102033;
+  --pub-muted: #455466;
+  --pub-line: #d6dedb;
+  --pub-accent: #0b5f63;
+  --pub-tint: #e2f0ed;
+}
+
+body.product-v1.visual-matlab {
+  background: var(--pub-bg);
+  color: var(--pub-ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.pub-header {
+  background: var(--pub-bg);
+  border-bottom: 1px solid var(--pub-line);
+  color: var(--pub-ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.pub-inner {
+  width: min(100% - 3rem, 1400px);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.5rem;
+  padding: 0.85rem 0;
+}
+body.product-v1 .pub-header a {
+  color: var(--pub-muted);
+  text-decoration: none;
+  font-size: 0.93rem;
+  font-weight: 550;
+}
+body.product-v1 .pub-header a:hover,
+body.product-v1 .pub-header a[aria-current="page"] {
+  color: var(--pub-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+body.product-v1 .pub-header .pub-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--pub-ink);
+  font-size: 1.1rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+.pub-header nav, .pub-footer nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
+.pub-header img { display: block; border-radius: 8px; }
+.pub-header a:focus-visible, .pub-footer a:focus-visible { outline: 3px solid #b45309; outline-offset: 3px; }
+
+body.product-v1.visual-matlab #sidebar {
+  box-sizing: border-box;
+  flex: 0 0 272px;
+  background: var(--pub-soft);
+  border-right: 1px solid var(--pub-line);
+  padding: 1.25rem 1rem;
+}
+body.product-v1.visual-matlab #sidebar a { color: var(--pub-accent); overflow-wrap: anywhere; }
+body.product-v1.visual-matlab #sidebar .nav-section-title { color: var(--pub-muted); }
+body.product-v1.visual-matlab main {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 1280px;
+  padding: 2rem 2rem 3rem;
+}
+body.product-v1.visual-matlab main > h1 {
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--pub-ink);
+  margin-bottom: 0.65rem;
+}
+body.product-v1.visual-matlab .card {
+  border: 1px solid var(--pub-line);
+  border-radius: 16px;
+  padding: 1.25rem;
+  margin: 1.5rem 0;
+  background: var(--pub-surface);
+  box-shadow: none;
+}
+body.product-v1.visual-matlab .tbl th { background: var(--pub-tint); color: var(--pub-ink); }
+body.product-v1.visual-matlab .tbl td { border-color: var(--pub-line); }
+body.product-v1.visual-matlab .tbl th { border-color: var(--pub-line); }
+body.product-v1.visual-matlab main a { color: var(--pub-accent); }
+body.product-v1 .summary-table-wrap,
+body.product-v1 .table-scroll { max-width: 100%; overflow-x: auto; }
+body.product-v1 .plot-wrap { max-width: 100%; }
+body.product-v1.visual-matlab .spectroscopist-summary {
+  background: var(--pub-soft);
+  border-left-color: var(--pub-accent);
+  color: var(--pub-ink);
+}
+
+.pub-footer {
+  background: #0e2038;
+  color: #f4f7fa;
+  margin-top: 2rem;
+  padding: 0.8rem 0;
+}
+.pub-footer p { margin: 0; color: #c9d5e2; font-size: 0.92rem; }
+body.product-v1 .pub-footer a { color: #a8e6dc; font-size: 0.92rem; font-weight: 600; text-underline-offset: 0.2em; }
+
+@media (prefers-color-scheme: dark) {
+  .pub-header {
+    --pub-bg: #0b1220;
+    --pub-ink: #edf2f7;
+    --pub-muted: #b5c2d0;
+    --pub-line: #2b3b4e;
+    --pub-accent: #83d8ca;
+  }
+}
+
+@media (max-width: 800px) {
+  .pub-inner { width: min(100% - 2rem, 1400px); }
+  body.product-v1.visual-matlab .layout { flex-direction: column; }
+  body.product-v1.visual-matlab #sidebar {
+    position: static;
+    width: 100%;
+    flex: none;
+    max-height: 18rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--pub-line);
+  }
+  body.product-v1.visual-matlab main { width: 100%; padding: 1.25rem 0.75rem 2rem; overflow-wrap: anywhere; }
+  body.product-v1.visual-matlab .card { padding: 0.8rem; }
+  body.product-v1.front-audience.visual-matlab .plot-wrap .plotly-graph-div,
+  body.product-v1.visual-matlab .plot-wrap .plotly-graph-div { max-width: 100%; }
+  body.product-v1 .plot-wrap { overflow-x: auto; }
+  body.product-v1 table.tbl { display: block; max-width: 100%; overflow-x: auto; }
+  body.product-v1 .fg-highlights,
+  body.product-v1 .fg-highlights dl { max-width: 100%; }
+}
+
+@media print {
+  .pub-header, .pub-footer { display: none; }
+}

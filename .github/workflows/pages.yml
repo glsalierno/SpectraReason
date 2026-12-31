@@ -1,33 +1,45 @@
 name: pages
 
-# Publishes the bundled front-facing example report as the GitHub Pages site.
-# The report is copied into the Pages artifact at build time, so the 21 MB HTML
-# file stays stored once in the repository.
-#
+# Publishes the landing page and the reference reports as the GitHub Pages site.
+# Reports are copied from Git LFS into the Pages artifact at build time, so each
+# large HTML file stays stored once in the repository.
+
 # One-time setup: Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
 
 on:
   push:
     branches: [main]
     paths:
-      - reports/reference_snapshots/front/REPORT.html
+      - site/**
+      - reports/reference_snapshots/*/REPORT.html
       - docs/assets/logo/**
+      - docs/assets/screenshots/**
+      - .github/workflows/pages.yml
+  pull_request:
+    paths:
+      - site/**
+      - reports/reference_snapshots/*/REPORT.html
+      - docs/assets/logo/**
+      - docs/assets/screenshots/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   deploy:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -36,28 +48,26 @@ jobs:
         with:
           persist-credentials: false
           lfs: true
-      - name: Stage the example report as the site index
-        run: |
-          mkdir -p _site
-          cp docs/assets/logo/favicon.ico docs/assets/logo/icon_dark_32.png docs/assets/logo/icon_dark_180.png _site/
-          # Add icons only to the published copy, preserving the reference snapshot.
-          python3 - <<'PY'
-          from pathlib import Path
-
-          source = Path("reports/reference_snapshots/front/REPORT.html").read_bytes()
-          icons = (
-              b'<link rel="icon" href="favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48 64x64">'
-              b'<link rel="icon" href="icon_dark_32.png" type="image/png" sizes="32x32">'
-              b'<link rel="apple-touch-icon" href="icon_dark_180.png" sizes="180x180">'
-          )
-          if source.count(b"</head>") != 1:
-              raise SystemExit("Expected exactly one </head> in the front report")
-          Path("_site/index.html").write_bytes(source.replace(b"</head>", icons + b"</head>", 1))
-          PY
-          touch _site/.nojekyll
+      - name: Build the landing page and reference reports
+        run: python3 site/build_site.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  check:
+    name: pages-build
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          lfs: true
+      - name: Build the landing page and reference reports
+        run: python3 site/build_site.py

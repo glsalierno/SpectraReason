@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpectraReason — Evidence-first, ambiguity-aware FTIR interpretation</title>
+  <meta name="description" content="SpectraReason is an evidence-first, ambiguity-aware pipeline for FTIR interpretation with explainable spectroscopy reports and optional machine-learning advisory layers.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" href="icon_dark_32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="icon_dark_180.png" sizes="180x180">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Preserve bookmarks to sections of the report that used to be the site index.
+    (function () {
+      function forward() {
+        var h = window.location.hash;
+        if (/^#(?:spec-\d+-|all-spectra$|summary-table$)/.test(h)) {
+          window.location.replace("reports/front/REPORT.html" + h);
+        }
+      }
+      forward();
+      window.addEventListener("hashchange", forward);
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#main"><img src="assets/icon_dark_64.png" alt="" width="36" height="36">SpectraReason</a>
+      <nav aria-label="Main">
+        <ul>
+          <li><a href="#download">Download</a></li>
+          <li><a href="#workflow">How it works</a></li>
+          <li><a href="#docs">Documentation</a></li>
+          <li><a href="#reports">Reports</a></li>
+          <li><a href="#examples">Examples</a></li>
+          <li><a href="https://github.com/glsalierno/SpectraReason">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="intro" aria-labelledby="title">
+      <div class="wrap intro-grid">
+        <div>
+          <p class="release-line"><a class="version" href="https://github.com/glsalierno/SpectraReason/releases/tag/v1.4.1">v1.4.1</a><span aria-hidden="true">/</span><!-- Single location for the affiliation line --><span id="affiliation">TURI · UMass Lowell</span></p>
+          <h1 id="title">SpectraReason</h1>
+          <p class="summary">Evidence-first, ambiguity-aware FTIR interpretation with explainable spectroscopy reports and optional machine-learning advisory layers.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#download">Get SpectraReason</a>
+            <a class="btn" href="reports/front/REPORT.html">Open example report</a>
+            <a class="btn" href="https://github.com/glsalierno/SpectraReason">View source</a>
+          </div>
+          <p class="intro-meta">Python 3.10–3.12 on Windows, macOS, and Linux · MIT-licensed software</p>
+        </div>
+        <figure class="preview">
+          <a href="reports/front/REPORT.html"><img src="assets/matlab_spectrum_peaks.png" alt="SpectraReason report figure of the benzoic acid infrared spectrum, showing normalized absorbance against wavenumber and labeled peaks" width="3178" height="1767"></a>
+          <figcaption>From the reference report: benzoic acid spectrum with labeled peaks.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="block" id="download" aria-labelledby="download-title">
+      <div class="wrap">
+        <div class="block-head">
+          <p class="kicker">Latest release · December 30, 2026</p>
+          <h2 id="download-title">Download v1.4.1</h2>
+          <p>SpectraReason runs from source. Install from a Git clone and run <code>git lfs pull</code> to fetch the bundled machine-learning files.</p>
+        </div>
+        <div class="cards">
+          <article class="cardlet featured">
+            <p class="tag">Recommended</p>
+            <h3>Clone with Git LFS</h3>
+            <p>Get the code together with the bundled models and reference reports for Windows, macOS, or Linux.</p>
+            <p class="card-end"><a href="#install">See installation commands →</a></p>
+          </article>
+          <article class="cardlet">
+            <p class="tag">Source release</p>
+            <h3>ZIP archive</h3>
+            <p>GitHub source archive for the v1.4.1 tag. The bundled machine-learning models are stored separately in Git LFS.</p>
+            <p class="card-end"><a href="https://github.com/glsalierno/SpectraReason/archive/refs/tags/v1.4.1.zip">Download source .zip →</a></p>
+          </article>
+          <article class="cardlet">
+            <p class="tag">Source release</p>
+            <h3>TAR.GZ archive</h3>
+            <p>Compressed source tarball for the v1.4.1 tag. The bundled machine-learning models are stored separately in Git LFS.</p>
+            <p class="card-end"><a href="https://github.com/glsalierno/SpectraReason/archive/refs/tags/v1.4.1.tar.gz">Download source .tar.gz →</a></p>
+          </article>
+        </div>
+        <p class="note"><a href="https://github.com/glsalierno/SpectraReason/releases/tag/v1.4.1">v1.4.1 release page</a> · <a href="https://github.com/glsalierno/SpectraReason/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/glsalierno/SpectraReason/releases">All releases</a></p>
+
+        <div class="install" id="install">
+          <h3>Install and run one spectrum</h3>
+          <p>Install Git, <a href="https://git-lfs.com/">Git LFS</a>, and Python 3.10–3.12 (3.11 recommended). Python 3.13+ is not yet supported because of <code>mordred</code> dependency constraints.</p>
+          <p>The default <code>--ml-backend auto</code> uses the bundled 66-head ONNX student. Install it with <code>pip install -e ".[onnx]"</code> or <code>pip install onnxruntime</code>. Without <code>onnxruntime</code>, automatic selection falls back to the bundled LinearSVC models.</p>
+          <div class="commands">
+            <div class="terminal">
+              <h4>Windows (PowerShell)</h4>
+              <pre tabindex="0" role="region" aria-label="Windows installation and usage commands"><code>git lfs install
+git clone https://github.com/glsalierno/SpectraReason.git
+cd SpectraReason
+git lfs pull
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:PYTHONPATH = (Get-Location).Path
+.\scripts\setup_bundled_artifacts.ps1
+
+.\.venv\Scripts\python.exe reports/structural_fg_svm_kronecker_report.py batch `
+  --inputs examples/spectra/Catechol-120-80-9-IR.jdx `
+  --ontology v4 --guardrails v3 --ml-mode both `
+  --fusion-mode annotate --ml-guardrails strict `
+  --report-style product_v1 --report-audience front `
+  --visual-theme matlab --show-region-ruler `
+  --out reports/demo_front/REPORT.html</code></pre>
+            </div>
+            <div class="terminal">
+              <h4>macOS or Linux (Bash)</h4>
+              <pre tabindex="0" role="region" aria-label="macOS and Linux installation and usage commands"><code>git lfs install
+git clone https://github.com/glsalierno/SpectraReason.git
+cd SpectraReason
+git lfs pull
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+export PYTHONPATH=&quot;$(pwd)&quot;
+bash scripts/setup_bundled_artifacts.sh
+
+.venv/bin/python reports/structural_fg_svm_kronecker_report.py batch \
+  --inputs examples/spectra/Catechol-120-80-9-IR.jdx \
+  --ontology v4 --guardrails v3 --ml-mode both \
+  --fusion-mode annotate --ml-guardrails strict \
+  --report-style product_v1 --report-audience front \
+  --visual-theme matlab --show-region-ruler \
+  --out reports/demo_front/REPORT.html</code></pre>
+            </div>
+          </div>
+          <p class="note">Open <code>reports/demo_front/REPORT.html</code> in your browser to see the spectrum, its band evidence, and a consensus table that distinguishes supported from tentative assignments.</p>
+          <details class="optional">
+            <summary>Optional: install the spectrareason command</summary>
+            <pre tabindex="0" role="region" aria-label="Optional command-line installation"><code>python -m pip install -e .        # Windows: .\.venv\Scripts\python.exe -m pip install -e .
+spectrareason --help
+spectrareason report batch --help   # same options as reports/structural_fg_svm_kronecker_report.py batch
+spectrareason svm --help            # same subcommands as python -m ml.structural_fg_svm</code></pre>
+            <p>The editable install puts the <code>lib</code>, <code>ml</code>, and <code>reports</code> packages on the import path, so <code>PYTHONPATH</code> is not needed for <code>spectrareason</code>.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="block block-tint" id="workflow" aria-labelledby="workflow-title">
+      <div class="wrap">
+        <div class="block-head">
+          <p class="kicker">How it works</p>
+          <h2 id="workflow-title">From a spectrum to an explainable report</h2>
+          <p>Every assignment remains traceable to spectral evidence. Local motifs, functional groups, and the consensus interpretation are kept distinct.</p>
+        </div>
+        <ol class="steps">
+          <li><h3>Load and preprocess</h3><p>Read a CSV or JCAMP-DX spectrum and apply baseline correction, Savitzky–Golay smoothing, and normalization.</p></li>
+          <li><h3>Extract band evidence</h3><p>Detect peaks, link them to the band library, and flag possible artifacts such as baseline tilt or saturation.</p></li>
+          <li><h3>Apply rules and guardrails</h3><p>Map band support to functional-group calls. In v1.4.1, a knowledge-distillation confidence gate adjusts eligible calls by default and can be disabled.</p></li>
+          <li><h3>Add ML advisory scores</h3><p>Optional models add predicted scores. In the default <code>annotate</code> mode, rules remain the primary basis for assignments.</p></li>
+          <li><h3>Read the consensus</h3><p>Review supported and tentative assignments, key evidence, and cautions in an HTML report.</p></li>
+        </ol>
+        <figure class="diagram">
+          <svg class="wide" viewBox="0 0 1080 290" role="img" aria-labelledby="dg-wide-title dg-wide-desc">
+<title id="dg-wide-title">SpectraReason processing flow</title>
+<desc id="dg-wide-desc">A JDX or CSV spectrum is preprocessed and peaks are found. Band evidence feeds rules and guardrails, which produce the front-facing HTML report. Family and specific SVM models also use the evidence and add advisory annotations to the report.</desc>
+<defs><marker id="arr-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-arrow" d="M0 0 L10 5 L0 10Z"/></marker></defs>
+<rect class="dg-box" x="10" y="30" width="172" height="86" rx="12"/><text class="dg-title" x="96" y="68">JDX / CSV</text><text class="dg-sub" x="96" y="93">Input spectrum</text>
+<path class="dg-line" d="M182 73 H228" marker-end="url(#arr-w)"/>
+<rect class="dg-box" x="232" y="30" width="172" height="86" rx="12"/><text class="dg-title" x="318" y="68">Preprocess + peaks</text><text class="dg-sub" x="318" y="93">Spectral preparation</text>
+<path class="dg-line" d="M404 73 H450" marker-end="url(#arr-w)"/>
+<rect class="dg-box" x="454" y="30" width="172" height="86" rx="12"/><text class="dg-title" x="540" y="68">Evidence v2</text><text class="dg-sub" x="540" y="93">+ band library YAML</text>
+<path class="dg-line" d="M626 73 H672" marker-end="url(#arr-w)"/>
+<rect class="dg-main" x="676" y="30" width="172" height="86" rx="12"/><text class="dg-title" x="762" y="68">Rules + guardrails</text><text class="dg-sub" x="762" y="93">v3 guardrails</text>
+<path class="dg-line" d="M848 73 H894" marker-end="url(#arr-w)"/>
+<rect class="dg-main" x="898" y="30" width="172" height="86" rx="12"/><text class="dg-title" x="984" y="68">Front-facing HTML</text><text class="dg-sub" x="984" y="93">Explainable report</text>
+<rect class="dg-box" x="454" y="190" width="394" height="76" rx="12"/>
+<text class="dg-title" x="651" y="223">Family and specific SVM models</text>
+<text class="dg-sub" x="651" y="247">Optional advisory scores</text>
+<path class="dg-line" d="M540 116 V186" marker-end="url(#arr-w)"/>
+<path class="dg-line dg-dash" d="M848 228 H984 V120" marker-end="url(#arr-w)"/>
+<text class="dg-sub" x="916" y="215">annotate</text>
+</svg>
+<svg class="narrow" viewBox="0 0 320 710" role="img" aria-labelledby="dg-narrow-title dg-narrow-desc">
+<title id="dg-narrow-title">SpectraReason processing flow</title>
+<desc id="dg-narrow-desc">A JDX or CSV spectrum is preprocessed, band evidence is extracted, and rules and guardrails produce an HTML report. SVM models provide advisory annotations.</desc>
+<defs><marker id="arr-n" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-arrow" d="M0 0 L10 5 L0 10Z"/></marker></defs>
+<rect class="dg-box" x="10" y="10" width="300" height="70" rx="12"/><text class="dg-title" x="160" y="39">JDX / CSV</text><text class="dg-sub" x="160" y="63">Input spectrum</text>
+<path class="dg-line" d="M160 80 V111" marker-end="url(#arr-n)"/>
+<rect class="dg-box" x="10" y="115" width="300" height="70" rx="12"/><text class="dg-title" x="160" y="144">Preprocess + peaks</text><text class="dg-sub" x="160" y="168">Spectral preparation</text>
+<path class="dg-line" d="M160 185 V216" marker-end="url(#arr-n)"/>
+<rect class="dg-box" x="10" y="220" width="300" height="70" rx="12"/><text class="dg-title" x="160" y="249">Evidence v2</text><text class="dg-sub" x="160" y="273">+ band library YAML</text>
+<path class="dg-line" d="M160 290 V321" marker-end="url(#arr-n)"/>
+<rect class="dg-main" x="10" y="325" width="300" height="70" rx="12"/><text class="dg-title" x="160" y="354">Rules + guardrails</text><text class="dg-sub" x="160" y="378">v3 guardrails</text>
+<path class="dg-line" d="M160 395 V426" marker-end="url(#arr-n)"/>
+<rect class="dg-main" x="10" y="430" width="300" height="70" rx="12"/><text class="dg-title" x="160" y="459">Front-facing HTML</text><text class="dg-sub" x="160" y="483">Explainable report</text>
+<path class="dg-line dg-dash" d="M160 606 V536" marker-end="url(#arr-n)"/>
+<text class="dg-sub" x="215" y="575">annotate</text>
+<rect class="dg-box" x="10" y="610" width="300" height="86" rx="12"/>
+<text class="dg-title" x="160" y="643">Family and specific SVMs</text>
+<text class="dg-sub" x="160" y="670">Advisory scores from Evidence v2</text>
+</svg>
+          <figcaption>Processing flow based on the README architecture diagram. Solid arrows show the evidence path; the dashed arrow shows advisory annotation. See <a href="https://github.com/glsalierno/SpectraReason/blob/main/METHODS.md">Methods</a> and the <a href="https://github.com/glsalierno/SpectraReason/blob/main/README.md#knowledge-distillation-confidence-gate">confidence gate</a> for details.</figcaption>
+        </figure>
+        <p class="note">FTIR detects functional groups, not full molecular structure. Results are advisory interpretations and do not replace expert spectroscopic confirmation.</p>
+      </div>
+    </section>
+
+    <section class="block" id="docs" aria-labelledby="docs-title">
+      <div class="wrap">
+        <div class="block-head">
+          <p class="kicker">Guides and reference</p>
+          <h2 id="docs-title">Documentation</h2>
+          <p>Start with the collaborator guide, then consult the methods and reference documents.</p>
+        </div>
+        <ul class="doc-list">
+          <li><a href="https://github.com/glsalierno/SpectraReason/blob/main/docs/COLLABORATOR_QUICKSTART.md"><div><strong>Quickstart guide</strong><span>Clone, set up, and run the demo.</span></div></a></li>
+          <li><a href="https://github.com/glsalierno/SpectraReason/blob/main/METHODS.md"><div><strong>Methods</strong><span>Evidence extraction, rules, models, and reporting.</span></div></a></li>
+          <li><a href="https://github.com/glsalierno/SpectraReason/blob/main/docs/API.md"><div><strong>API reference</strong><span>Python API and command-line reference.</span></div></a></li>
+          <li><a href="https://github.com/glsalierno/SpectraReason/blob/main/docs/COMMANDS.md"><div><strong>Commands</strong><span>Command-line usage.</span></div></a></li>
+          <li><a href="https://github.com/glsalierno/SpectraReason/blob/main/docs/PRODUCTION_DEFAULTS.md"><div><strong>Production defaults</strong><span>Default settings for the production pipeline.</span></div></a></li>
+          <li><a href="https://github.com/glsalierno/SpectraReason/blob/main/docs/ML_ARTIFACTS.md"><div><strong>Machine-learning artifacts</strong><span>Models, NPZ layouts, and v4 versus v7.</span></div></a></li>
+          <li><a href="https://github.com/glsalierno/SpectraReason/blob/main/docs/REPRODUCIBILITY.md"><div><strong>Reproducibility</strong><span>Hashes and frozen defaults.</span></div></a></li>
+          <li><a href="https://github.com/glsalierno/SpectraReason/blob/main/data/README_DATA.md"><div><strong>Data policy</strong><span>Documentation for the repository's data.</span></div></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="block block-tint" id="reports" aria-labelledby="reports-title">
+      <div class="wrap">
+        <div class="block-head">
+          <p class="kicker">Preview without installing</p>
+          <h2 id="reports-title">Reference reports</h2>
+          <p>Three views of the reference snapshots, generated with SpectraReason's production defaults.</p>
+        </div>
+        <div class="cards">
+          <article class="cardlet">
+            <p class="tag">Front-facing</p>
+            <h3>Summary report</h3>
+            <p>Spectra, key evidence, and a concise interpretation for spectroscopists and review.</p>
+            <p class="card-end"><a href="reports/front/REPORT.html">Open front-facing report →</a></p>
+          </article>
+          <article class="cardlet">
+            <p class="tag">Debug / audit</p>
+            <h3>Detailed report</h3>
+            <p>Full key evidence, band evidence maps, assignments, ML probabilities, and diagnostics.</p>
+            <p class="card-end"><a href="reports/debug/REPORT.html">Open debug report →</a></p>
+          </article>
+          <article class="cardlet">
+            <p class="tag">Static figures</p>
+            <h3>Static-figures report</h3>
+            <p>A reference report with static figures of the example spectra.</p>
+            <p class="card-end"><a href="reports/static_figures/REPORT.html">Open static-figures report →</a></p>
+          </article>
+        </div>
+        <div class="gallery">
+          <figure>
+            <a class="image-frame" href="assets/front_report.png"><img src="assets/front_report.png" alt="Combined catechol report figure with FTIR region ruler, processed spectrum, labeled peaks, and peak heights" width="3210" height="2993" loading="lazy"></a>
+            <figcaption>Catechol: combined front-facing figure. Select the image to view it full size.</figcaption>
+          </figure>
+          <figure>
+            <a class="image-frame" href="assets/region_ruler.png"><img src="assets/region_ruler.png" alt="FTIR region guide showing tentative wavenumber ranges for characteristic infrared bands" width="3096" height="1328" loading="lazy"></a>
+            <figcaption>FTIR region ruler with tentative ranges. Select the image to view it full size.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="examples" aria-labelledby="examples-title">
+      <div class="wrap">
+        <div class="block-head">
+          <p class="kicker">Examples and configuration</p>
+          <h2 id="examples-title">Try it with reference data</h2>
+          <p>Download reference spectra for a first run, or start from one of the optional rule presets.</p>
+        </div>
+        <div class="cards cards-2">
+          <article class="cardlet list-card">
+            <h3>Reference spectra (JCAMP-DX)</h3>
+            <p>Gas-phase spectra from the NIST Mass Spectrometry Data Center, distributed by the NIST Chemistry WebBook.</p>
+            <ul class="file-list">
+              <li><a href="https://github.com/glsalierno/SpectraReason/raw/main/examples/spectra/Catechol-120-80-9-IR.jdx" download>Catechol .jdx</a><span>Aromatic + phenolic O–H</span></li>
+              <li><a href="https://github.com/glsalierno/SpectraReason/raw/main/examples/spectra/Benzimidazole_51-17-2-IR.jdx" download>Benzimidazole .jdx</a><span>Aromatic N–H region</span></li>
+              <li><a href="https://github.com/glsalierno/SpectraReason/raw/main/examples/spectra/2-Aminobenzoic%20acid-118-92-3-IR.jdx" download>2-Aminobenzoic acid .jdx</a><span>Carboxylic acid with amine N–H</span></li>
+              <li><a href="https://github.com/glsalierno/SpectraReason/raw/main/examples/spectra/Benzotriazole_95-14-7-IR.jdx" download>Benzotriazole .jdx</a><span>Heteroaromatic baseline</span></li>
+            </ul>
+          </article>
+          <div>
+            <article class="cardlet list-card">
+              <h3>Rule presets and configuration</h3>
+              <p>Optional JSON presets adjust rule thresholds. The feedback configuration is a template that needs its placeholder URL replaced.</p>
+              <ul class="file-list">
+                <li><a href="https://github.com/glsalierno/SpectraReason/raw/main/configs/rule_presets/conservative.json" download>conservative.json</a><span>Higher thresholds; fewer tentative assignments</span></li>
+                <li><a href="https://github.com/glsalierno/SpectraReason/raw/main/configs/rule_presets/sensitive.json" download>sensitive.json</a><span>Lower thresholds; more tentative hits</span></li>
+                <li><a href="https://github.com/glsalierno/SpectraReason/raw/main/configs/rule_presets/phenol_alcohol_strict.json" download>phenol_alcohol_strict.json</a><span>Stricter phenol versus alcohol rules</span></li>
+                <li><a href="https://github.com/glsalierno/SpectraReason/raw/main/configs/feedback.example.json" download>feedback.example.json</a><span>Opt-in molecule-feedback template</span></li>
+              </ul>
+            </article>
+          </div>
+        </div>
+        <p class="note">The MIT license covers the SpectraReason software, not third-party reference spectra. See the <a href="https://github.com/glsalierno/SpectraReason/blob/main/examples/README.md">examples and provenance notes</a>, and cite the <a href="https://doi.org/10.18434/T4D303">NIST Chemistry WebBook</a> when reusing them.</p>
+      </div>
+    </section>
+
+    <section class="block block-tint" id="cite" aria-labelledby="cite-title">
+      <div class="wrap">
+        <div class="block-head">
+          <p class="kicker">Cite this software</p>
+          <h2 id="cite-title">Citation</h2>
+        </div>
+        <div class="citation">
+          <p><strong>Salierno, Gabriel. SpectraReason: Evidence-first, ambiguity-aware FTIR interpretation.</strong> Software, version 1.4.1, 2026.</p>
+          <p class="citation-note">When citing a generated report, also record the commit in its metadata. Full metadata: <a href="https://github.com/glsalierno/SpectraReason/blob/main/CITATION.cff">CITATION.cff</a>.</p>
+          <ul class="citation-links">
+            <li><span>All versions:</span><a href="https://doi.org/10.5281/zenodo.21007593">10.5281/zenodo.21007593</a></li>
+            <li><span>Version 1.4.0:</span><a href="https://doi.org/10.5281/zenodo.25794076">10.5281/zenodo.25794076</a></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <div class="wrap bottom-inner">
+      <div>
+        <p class="bottom-title">SpectraReason v1.4.1</p>
+        <p>Software released under the <a href="https://github.com/glsalierno/SpectraReason/blob/main/LICENSE">MIT License</a>.</p>
+      </div>
+      <nav class="bottom-links" aria-label="Contact and project links">
+        <a href="https://github.com/glsalierno/SpectraReason/issues">Contact via GitHub comment</a>
+        <a href="https://github.com/glsalierno/SpectraReason/issues/new">Open a new issue</a>
+        <a href="https://github.com/glsalierno/SpectraReason/blob/main/CONTRIBUTING.md">Contributing</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
