@@ -63,7 +63,7 @@ def publish_report(name: str, label: str) -> None:
         '<footer class="pub-footer"><div class="pub-inner">'
         f'<p>SpectraReason · {html.escape(label)} · Reference snapshot</p>'
         f'<nav aria-label="Contact"><a href="../../index.html">Back to home</a>'
-        f'<a href="{REPO}/issues">Contact via GitHub comment</a></nav>'
+        f'<a href="{REPO}/issues">Contact via GitHub comment</a><a href="https://orcid.org/0000-0002-2903-0575">ORCID</a></nav>'
         "</div></footer>"
     ).encode("utf-8")
 
